@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitepress';
+import { indexTokenize, queryTokenize } from './search-tokenizer';
 
 const rawBase = process.env.VITEPRESS_BASE || '/modern-java-guidelines/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const siteOrigin = 'https://zhanglx-kiko.github.io';
 
 function gfmSlugify(str: string): string {
   return str
@@ -30,7 +32,10 @@ export default defineConfig({
         property: 'og:description',
         content: '面向 JDK 8 / 21 / 25 团队与 AI Coding Agent 的可执行 Java 开发规范与零插件 IDEA 检查方案'
       }
-    ]
+    ],
+    ['meta', { property: 'og:image', content: `${siteOrigin}${base}images/social-preview.png` }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: `${siteOrigin}${base}images/social-preview.png` }]
   ],
 
   markdown: {
@@ -54,6 +59,10 @@ export default defineConfig({
           {
             text: '下载 IDEA 设置 ZIP（同源直连）',
             link: `pathname://${base}downloads/lingxiao-idea-settings.zip`
+          },
+          {
+            text: 'GitHub Releases（含书签版 PDF）',
+            link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.2'
           },
           {
             text: '浏览 GitHub 仓库',
@@ -111,17 +120,16 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
+        detailedView: true,
         miniSearch: {
           options: {
-            tokenize: (text) => {
-              const matches = text.match(/[A-Za-z]+-\d+|[A-Za-z0-9_]+|[\u4e00-\u9fa5]/g);
-              return matches ?? [];
-            }
+            tokenize: indexTokenize
           },
           searchOptions: {
-            fuzzy: 0.1,
-            prefix: true,
-            boost: { title: 4, text: 2, titles: 1 }
+            tokenize: queryTokenize,
+            combineWith: 'AND',
+            fuzzy: false,
+            boost: { title: 4, titles: 2, text: 1 }
           }
         },
         translations: {
@@ -130,6 +138,7 @@ export default defineConfig({
             buttonAriaLabel: '搜索文档'
           },
           modal: {
+            displayDetails: '显示详细摘要',
             noResultsText: '未找到相关条款',
             resetButtonTitle: '清除查询条件',
             footer: {

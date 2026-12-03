@@ -1,0 +1,30 @@
+# 现代 Java 开发手册（凌霄版）EditorConfig [FMT-01]
+# 启用 EditorConfig 支持的编辑器会读取本文件。ij_java_* 选项由 JetBrains IDE 识别。
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.java]
+indent_style = space
+indent_size = 4
+continuation_indent_size = 8
+max_line_length = 120
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+
+[*.{xml,yml,yaml,json,kts,gradle}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{bat,cmd}]
+end_of_line = crlf

@@ -1,0 +1,41 @@
+<templateSet group="Lingxiao">
+  <template name="lxlog" value="private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger($CLASS$.class);$END$" description="[LOG-01] 为当前类声明 SLF4J 日志记录器" toReformat="true" toShortenFQNames="true">
+    <variable name="CLASS" expression="className()" defaultValue="" alwaysStopAt="false" />
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+  <template name="lxnull" value="@org.jspecify.annotations.NullMarked&#10;package $PACKAGE$;&#10;$END$" description="[NUL-02] 在 package-info.java 中声明 @NullMarked" toReformat="true" toShortenFQNames="true">
+    <variable name="PACKAGE" expression="currentPackage()" defaultValue="" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="lxlock" value="$LOCK$.lock();&#10;try {&#10;    $END$&#10;} finally {&#10;    $LOCK$.unlock();&#10;}" description="[CON-03] 获取锁并在 finally 中释放" toReformat="true" toShortenFQNames="true">
+    <variable name="LOCK" expression="" defaultValue="lock" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_STATEMENT" value="true" />
+    </context>
+  </template>
+  <template name="lxbd" value="java.math.BigDecimal.valueOf($CENTS$, 2)$END$" description="[NUM-02] 将整数分转换为以元为单位的 BigDecimal" toReformat="true" toShortenFQNames="true">
+    <variable name="CENTS" expression="" defaultValue="&quot;100L&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_EXPRESSION" value="true" />
+    </context>
+  </template>
+  <template name="lxtodo" value="// TODO($OWNER$, $DATE$): $REASON$$END$" description="[CMT-04] 填写 TODO 的责任人、日期和清理条件" toReformat="false" toShortenFQNames="false">
+    <variable name="OWNER" expression="user()" defaultValue="owner" alwaysStopAt="true" />
+    <variable name="DATE" expression="date(&quot;yyyy-MM-dd&quot;)" defaultValue="" alwaysStopAt="false" />
+    <variable name="REASON" expression="" defaultValue="待办原因与清理条件" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="lxtest" value="@org.junit.jupiter.api.Test&#10;void should$BEHAVIOR$When$CONDITION$() {&#10;    $END$&#10;}" description="[TST-03] 按行为和条件命名 JUnit Jupiter 测试方法" toReformat="true" toShortenFQNames="true">
+    <variable name="BEHAVIOR" expression="" defaultValue="RejectRequest" alwaysStopAt="true" />
+    <variable name="CONDITION" expression="" defaultValue="InputInvalid" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+</templateSet>

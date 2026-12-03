@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="Lingxiao Example Scenarios" pattern="file:src/main/java/com/lingxiao/guidelines/violations/NumericAndTimeViolations.java||file:src/main/java/com/lingxiao/guidelines/violations/ConcurrencyAndResourceViolations.java||file:src/main/java/com/lingxiao/guidelines/violations/OrderExportViolations.java||file:src/main/java/com/lingxiao/guidelines/compliant/OrderMoneyAllocator.java||file:src/main/java/com/lingxiao/guidelines/compliant/RefundDecisionShowcase.java||file:src/main/java/com/lingxiao/guidelines/compliant/OrderExportExample.java" />
+</component>

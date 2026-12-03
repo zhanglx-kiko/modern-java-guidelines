@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Lingxiao Modern Java PMD 7 Ruleset"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.net/ruleset_2_0_0.xsd">
+
+  <description>
+    《现代 Java 开发手册（凌霄版）》v2.3.2 的 PMD 规则集，适用于 PMD 7.16 及以上版本。
+    可在 Maven 的 maven-pmd-plugin、Gradle 的 pmd 插件或支持自定义规则集的 IDE 插件中加载。
+  </description>
+
+  <!-- 1. 数值安全与集合/对象比较 [NUM-02][NUM-03][COL-01] -->
+  <rule ref="category/java/errorprone.xml/AvoidDecimalLiteralsInBigDecimalConstructor" />
+  <rule ref="category/java/errorprone.xml/CompareObjectsWithEquals" />
+  <rule ref="category/java/errorprone.xml/OverrideBothEqualsAndHashcode" />
+  <rule ref="category/java/bestpractices.xml/MissingOverride" />
+
+  <!-- 2. 异常处理与资源生命周期 [EXC-01][EXC-03][RES-01][RES-04] -->
+  <rule ref="category/java/errorprone.xml/EmptyCatchBlock" />
+  <rule ref="category/java/errorprone.xml/AvoidCatchingThrowable" />
+  <rule ref="category/java/errorprone.xml/ReturnFromFinallyBlock" />
+  <rule ref="category/java/errorprone.xml/CloseResource" />
+  <rule ref="category/java/errorprone.xml/UseLocaleWithCaseConversions" />
+
+  <!-- 3. 控制流、复杂度与代码整洁度 [CTL-01][AGT-09][FMT-02] -->
+  <rule ref="category/java/codestyle.xml/ControlStatementBraces" />
+  <rule ref="category/java/codestyle.xml/EmptyControlStatement" />
+  <rule ref="category/java/design.xml/AvoidDeeplyNestedIfStmts">
+    <properties>
+      <property name="problemDepth" value="4" />
+    </properties>
+  </rule>
+  <rule ref="category/java/design.xml/CognitiveComplexity">
+    <properties>
+      <property name="reportLevel" value="16" />
+    </properties>
+  </rule>
+  <!-- PMD 内置 ExcessiveParameterList 会跳过所有 private 构造器；此处也检查私有业务构造器。 -->
+  <rule name="ExcessiveParameterList" language="java" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+        message="[AGT-09] 业务方法或非注入构造器的形参超过 5 个。">
+    <description>业务方法和普通构造器最多五个形参。Spring 注入构造器豁免。</description>
+    <priority>3</priority>
+    <properties>
+      <!-- [AGT-09] 注入构造器豁免。只有使用下列组件注解且仅有一个构造器时，才按隐式注入处理。
+           使用自定义组合注解的项目可将其全限定名加入组件列表。 -->
+      <property name="xpath">
+        <value>//FormalParameters[count(FormalParameter) gt 5][not(parent::ConstructorDeclaration[
+          (some $a in ('org.springframework.beans.factory.annotation.Autowired', 'jakarta.inject.Inject', 'javax.inject.Inject')
+           satisfies pmd-java:hasAnnotation($a))
+          or ../parent::ClassDeclaration[count(ClassBody/ConstructorDeclaration) = 1][
+            some $a in ('org.springframework.stereotype.Component', 'org.springframework.stereotype.Service',
+                        'org.springframework.stereotype.Repository', 'org.springframework.stereotype.Controller',
+                        'org.springframework.web.bind.annotation.RestController', 'org.springframework.context.annotation.Configuration',
+                        'org.springframework.web.bind.annotation.ControllerAdvice', 'org.springframework.web.bind.annotation.RestControllerAdvice',
+                        'org.springframework.boot.SpringBootConfiguration', 'org.springframework.boot.autoconfigure.SpringBootApplication',
+                        'jakarta.inject.Named', 'javax.inject.Named')
+            satisfies pmd-java:hasAnnotation($a)]
+        ])]</value>
+      </property>
+    </properties>
+  </rule>
+
+  <!-- 4. 日志与基础最佳实践 [LOG-01][EXC-02] -->
+  <rule ref="category/java/bestpractices.xml/SystemPrintln" />
+  <rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace" />
+  <rule ref="category/java/bestpractices.xml/PreserveStackTrace" />
+  <rule ref="category/java/bestpractices.xml/UnusedLocalVariable" />
+
+</ruleset>

@@ -1,0 +1,506 @@
+<profile version="1.0">
+  <option name="myName" value="Lingxiao-JDK25" />
+  <!-- 现代 Java 开发手册（凌霄版）v2.3.2 · IntelliJ IDEA 检查方案 [JDK 25] -->
+  <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
+
+  <!-- IDEA 内置 Java 检查 -->
+  <inspection_tool class="UNUSED_IMPORT" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="LongLiteralsEndingWithLowercaseL" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="FloatingPointEquality" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="BigDecimalEquals" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="BigDecimalMethodWithoutRoundingCalled" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="BigDecimalLegacyMethod" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="NumberEquality" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="SuspiciousMethodCalls" enabled="true" level="ERROR" enabled_by_default="true">
+    <option name="REPORT_CONVERTIBLE_METHOD_CALLS" value="true" />
+  </inspection_tool>
+  <inspection_tool class="MissingOverrideAnnotation" enabled="true" level="ERROR" enabled_by_default="true">
+    <option name="ignoreObjectMethods" value="false" />
+    <option name="ignoreAnonymousClassMethods" value="false" />
+  </inspection_tool>
+  <inspection_tool class="PatternVariableCanBeUsed" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="DeconstructionCanBeUsed" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="OptionalGetWithoutIsPresent" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="OptionalUsedAsFieldOrParameterType" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="DataFlowIssue" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="SuspiciousDateFormat" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="MalformedFormatString" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="EqualsAndHashcode" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="SizeReplaceableByIsEmpty" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="SimplifyStreamApiCallChains" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="ControlFlowStatementWithoutBraces" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="FallthruInSwitchStatement" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="EnhancedSwitchMigration" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="NestedConditionalExpression" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="NestingDepth" enabled="true" level="ERROR" enabled_by_default="true">
+    <option name="m_limit" value="3" />
+  </inspection_tool>
+  <!-- ParametersPerMethod 检查独立声明的方法。构造器参数数量由配套 PMD 规则检查。 -->
+  <inspection_tool class="ParametersPerMethod" enabled="true" level="ERROR" enabled_by_default="true">
+    <option name="m_limit" value="5" />
+  </inspection_tool>
+  <!-- 以下两项检查统计非注释语句数。Sonar S138 和 S5612 分别按行数检查方法和 Lambda。 -->
+  <inspection_tool class="NonCommentSourceStatements" enabled="true" level="WARNING" enabled_by_default="true">
+    <option name="m_limit" value="80" />
+  </inspection_tool>
+  <inspection_tool class="OverlyLongLambda" enabled="true" level="WARNING" enabled_by_default="true">
+    <option name="m_limit" value="5" />
+  </inspection_tool>
+  <inspection_tool class="CatchMayIgnoreException" enabled="true" level="ERROR" enabled_by_default="true">
+    <option name="m_ignoreCatchBlocksWithComments" value="false" />
+  </inspection_tool>
+  <inspection_tool class="ThrowableNotThrown" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="ReturnFromFinallyBlock" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="ContinueOrBreakFromFinallyBlock" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="ThrowFromFinallyBlock" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="TryFinallyCanBeTryWithResources" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="AutoCloseableResource" enabled="true" level="WARNING" enabled_by_default="true" />
+  <inspection_tool class="CharsetObjectCanBeUsed" enabled="true" level="ERROR" enabled_by_default="true" />
+
+  <!-- 结构化搜索和替换检查 -->
+  <inspection_tool class="SSBasedInspection" enabled="true" level="ERROR" enabled_by_default="true">
+
+    <searchConfiguration name="[NAM-03] 移除布尔字段的 is 前缀"
+                         uuid="0f5d42a1-2501-4e7a-9b01-7e5c30025001"
+                         description="JavaBeans 工具可能从字段和访问器推导出不同的属性名。"
+                         suppressId="LingxiaoNam03BooleanPrefix"
+                         problemDescriptor="[NAM-03] 将布尔字段改为不带 is 前缀的名称，例如将 isActive 改为 active"
+                         text="$Type$ $field$ = $init$;"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="member"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="Type" regexp="boolean|Boolean|java\.lang\.Boolean" within="" contains="" />
+      <constraint name="field" regexp="is[A-Z].*" within="" contains="" />
+      <constraint name="init" minCount="0" maxCount="1" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[NUM-02] 从十进制文本或整数构造 BigDecimal"
+                         uuid="0f5d42a1-2502-4e7a-9b01-7e5c30025002"
+                         description="传入 float 或 double 时，BigDecimal(double) 会保留二进制浮点数的实际值，可能偏离原始十进制金额。"
+                         suppressId="LingxiaoNum02BigDecimalDouble"
+                         problemDescriptor="[NUM-02] 金额应从原始十进制文本构造，以分为单位的整数可用 BigDecimal.valueOf(cents, 2)"
+                         text="new java.math.BigDecimal($val$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="val" nameOfExprType="double|float|java\.lang\.Double|java\.lang\.Float" within="" contains="" />
+    </searchConfiguration>
+
+    <replaceConfiguration name="[NUM-02] 用 toPlainString() 绑定 JDBC 十进制文本参数"
+                          uuid="0f5d42a1-2503-4e7a-9b01-7e5c30025003"
+                          description="BigDecimal.toString() 可能产生科学计数法。向 PreparedStatement.setString 传递十进制文本时应保留普通十进制表示。"
+                          suppressId="LingxiaoNum02BigDecimalToString"
+                          problemDescriptor="[NUM-02] 将传给 setString 的 BigDecimal.toString() 改为 toPlainString()"
+                          text="$statement$.setString($index$, $bd$.toString())"
+                          recursive="false"
+                          caseInsensitive="false"
+                          type="JAVA"
+                          pattern_context="default"
+                          search_injected="false"
+                          reformatAccordingToStyle="false"
+                          shortenFQN="true"
+                          replacement="$statement$.setString($index$, $bd$.toPlainString())">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="statement" nameOfExprType="java\.sql\.PreparedStatement" within="" contains="" />
+      <constraint name="index" within="" contains="" />
+      <constraint name="bd" nameOfExprType="java\.math\.BigDecimal" within="" contains="" />
+    </replaceConfiguration>
+
+    <searchConfiguration name="[DOP-10] 将 @Autowired 字段改为构造器注入"
+                         uuid="0f5d42a1-2504-4e7a-9b01-7e5c30025004"
+                         description="通过构造器传入 Spring Bean 的依赖，创建对象时即可确定必需的依赖项。"
+                         suppressId="LingxiaoDop10FieldInjection"
+                         problemDescriptor="[DOP-10] 移除字段上的 @Autowired，通过构造器给 private final 字段赋值"
+                         text="@org.springframework.beans.factory.annotation.Autowired $Type$ $field$;"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="member"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="Type" within="" contains="" />
+      <constraint name="field" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[DOP-10] 显式处理 @SneakyThrows 隐藏的受检异常"
+                         uuid="0f5d42a1-2505-4e7a-9b01-7e5c30025005"
+                         description="@SneakyThrows 允许受检异常以原类型抛出，但调用方无法从方法签名得知。"
+                         suppressId="LingxiaoDop10SneakyThrows"
+                         problemDescriptor="[DOP-10] 移除 @SneakyThrows，在方法签名中声明受检异常，或按业务含义转换异常并保留原始原因"
+                         text="@lombok.SneakyThrows"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[DOP-10] 按模型需要替换 Lombok @Data"
+                         uuid="0f5d42a1-2506-4e7a-9b01-7e5c30025006"
+                         description="@Data 会同时生成访问器、equals、hashCode 和 toString。双向关联的实体可能因此出现递归调用。"
+                         suppressId="LingxiaoDop10LombokData"
+                         problemDescriptor="[DOP-10] 移除 @Data，按需声明访问器。JDK 21 及以上的新建 DTO 使用 record"
+                         text="@lombok.Data"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[DOP-10] 显式声明锁对象和加锁范围"
+                         uuid="0f5d42a1-2507-4e7a-9b01-7e5c30025007"
+                         description="@Synchronized 生成锁字段，代码中难以看出哪些操作共享同一把锁。"
+                         suppressId="LingxiaoDop10LombokSynchronized"
+                         problemDescriptor="[DOP-10] 移除 @Synchronized，显式指定锁对象和加锁范围"
+                         text="@lombok.Synchronized"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[DOP-10] 用 try-with-resources 管理资源"
+                         uuid="0f5d42a1-2508-4e7a-9b01-7e5c30025008"
+                         description="try-with-resources 在退出作用域时调用 AutoCloseable.close()，即使处理过程抛出异常也会关闭资源。"
+                         suppressId="LingxiaoDop10LombokCleanup"
+                         problemDescriptor="[DOP-10] 移除 @Cleanup，在 try-with-resources 中声明需要关闭的资源"
+                         text="@lombok.Cleanup"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-01] 用 DateTimeFormatter 格式化日期时间"
+                         uuid="0f5d42a1-2509-4e7a-9b01-7e5c30025009"
+                         description="SimpleDateFormat 无法安全地跨线程共享。新代码使用不可变的 DateTimeFormatter，可将固定格式声明为 static final。"
+                         suppressId="LingxiaoTim01SimpleDateFormat"
+                         problemDescriptor="[TIM-01] 使用 DateTimeFormatter 替换 SimpleDateFormat，并按新格式器的规则核对日期模式"
+                         text="new java.text.SimpleDateFormat($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-01] 用 Instant 表示当前时刻"
+                         uuid="0f5d42a1-2526-4e7a-9b01-7e5c30025026"
+                         description="无参 java.util.Date() 读取系统时钟。新业务代码通过构造器注入 Clock，以便在测试中固定时间。"
+                         suppressId="LingxiaoTim01LegacyCurrentDate"
+                         problemDescriptor="[TIM-01] 在业务代码中使用 Instant.now(clock) 获取当前时刻"
+                         text="new java.util.Date()"
+                         recursive="false" caseInsensitive="false" type="JAVA" pattern_context="default" search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-03] 显式指定业务时区"
+                         uuid="0f5d42a1-2510-4e7a-9b01-7e5c30025010"
+                         description="ZoneId.systemDefault() 取决于运行环境的默认时区，同一段代码部署到不同机器可能得到不同结果。"
+                         suppressId="LingxiaoTim03SystemDefaultZone"
+                         problemDescriptor="[TIM-03] 使用业务约定的 ZoneId 替换 ZoneId.systemDefault()"
+                         text="java.time.ZoneId.systemDefault()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-06] 通过 Clock 获取业务日期时间"
+                         uuid="0f5d42a1-2511-4e7a-9b01-7e5c30025011"
+                         description="无参 LocalDateTime.now() 使用系统时钟和默认时区。业务组件应通过构造器注入带有业务时区的 Clock。"
+                         suppressId="LingxiaoTim06LocalDateTimeNow"
+                         problemDescriptor="[TIM-06] 在业务代码中使用 LocalDateTime.now(clock)"
+                         text="java.time.LocalDateTime.now()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-06] 通过 Clock 获取业务日期"
+                         uuid="0f5d42a1-2512-4e7a-9b01-7e5c30025012"
+                         description="无参 LocalDate.now() 使用系统时钟和默认时区。业务组件应通过构造器注入带有业务时区的 Clock。"
+                         suppressId="LingxiaoTim06LocalDateNow"
+                         problemDescriptor="[TIM-06] 在业务代码中使用 LocalDate.now(clock)"
+                         text="java.time.LocalDate.now()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TIM-06] 通过 Clock 获取当前业务时刻"
+                         uuid="0f5d42a1-2513-4e7a-9b01-7e5c30025013"
+                         description="无参 Instant.now() 直接读取系统时钟。业务组件应通过构造器注入 Clock，以便在测试中固定时刻。"
+                         suppressId="LingxiaoTim06InstantNow"
+                         problemDescriptor="[TIM-06] 在业务代码中使用 Instant.now(clock)"
+                         text="java.time.Instant.now()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+    <replaceConfiguration name="[COL-05] 用 HashMap.newHashMap 替换容量计算公式"
+                          uuid="0f5d42a1-2514-4e7a-9b01-7e5c30025014"
+                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于按 Collection.size() 和默认负载因子计算容量、且能保留显式键值类型的构造器调用。"
+                          suppressId="LingxiaoCol05NewHashMap"
+                          problemDescriptor="[COL-05] 将源集合的 size() 传给 HashMap.newHashMap，省略负载因子计算"
+                          text="new java.util.HashMap&lt;$key$, $value$&gt;((int) ($items$.size() / 0.75F + 1.0F))"
+                          recursive="false"
+                          caseInsensitive="false"
+                          type="JAVA"
+                          pattern_context="default"
+                          search_injected="false"
+                          reformatAccordingToStyle="false"
+                          shortenFQN="true"
+                          replacement="java.util.HashMap.&lt;$key$, $value$&gt;newHashMap($items$.size())">
+      <constraint name="__context__" script="&quot;__context__ instanceof com.intellij.psi.PsiNewExpression &amp;&amp; __context__.anonymousClass == null &amp;&amp; __context__.classReference?.parameterList?.typeParameterElements?.length == 2&quot;" within="" contains="" />
+      <constraint name="key" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
+      <constraint name="value" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
+      <constraint name="items" nameOfExprType="java\.util\.Collection" exprTypeWithinHierarchy="true" within="" contains="" />
+    </replaceConfiguration>
+
+    <searchConfiguration name="[COL-05] 用 HashMap.newHashMap 指定预期元素数"
+                         uuid="0f5d42a1-2527-4e7a-9b01-7e5c30025027"
+                         description="Collection.size() 或 Map.size() 返回元素个数，HashMap(int) 的参数表示初始容量。"
+                         suppressId="LingxiaoCol05SourceSize"
+                         problemDescriptor="[COL-05] 将源集合或映射的 size() 传给 HashMap.newHashMap"
+                         text="new java.util.HashMap&lt;$key$, $value$&gt;($source$.size())"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains=""
+                  script="&quot;__context__ instanceof com.intellij.psi.PsiNewExpression
+                          &amp;&amp; __context__.anonymousClass == null
+                          &amp;&amp; __context__.resolveConstructor()?.containingClass?.qualifiedName == 'java.util.HashMap'&quot;" />
+      <constraint name="key" within="" contains="" />
+      <constraint name="value" within="" contains="" />
+      <constraint name="source" within="" contains=""
+                  script="&quot;source instanceof com.intellij.psi.PsiExpression
+                          &amp;&amp; source.type != null
+                          &amp;&amp; ['java.util.Collection', 'java.util.Map'].any { com.intellij.psi.util.InheritanceUtil.isInheritor(source.type, it) }&quot;" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[COL-09] 在线请求中使用顺序流或显式执行器"
+                         uuid="0f5d42a1-2515-4e7a-9b01-7e5c30025015"
+                         description="parallelStream() 通常使用共享线程池，阻塞操作可能拖慢其他请求，工作线程也可能缺少请求上下文。"
+                         suppressId="LingxiaoCol09ParallelStream"
+                         problemDescriptor="[COL-09] 在 Web 或 RPC 请求中改用顺序流。确需并行时使用受控执行器并显式传递上下文"
+                         text="$col$.parallelStream()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="col" nameOfExprType="java\.util\.Collection" exprTypeWithinHierarchy="true" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[CON-01] 限制平台线程池的线程数和排队任务数"
+                         uuid="0f5d42a1-2516-4e7a-9b01-7e5c30025016"
+                         description="Executors 的固定、单线程和调度线程池使用无界队列，缓存线程池可以持续创建线程。"
+                         suppressId="LingxiaoCon01Executors"
+                         problemDescriptor="[CON-01] 显式配置平台线程池的线程数、有界队列、拒绝策略和线程工厂"
+                         text="java.util.concurrent.Executors.$method$($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[CON-04] 为 ScopedValue 选择非空默认值或处理未绑定状态"
+                         uuid="0f5d42a1-2525-4e7a-9b01-7e5c30025025"
+                         description="JDK 25 的 ScopedValue.orElse(null) 在检查绑定状态前会抛出 NullPointerException。"
+                         suppressId="LingxiaoCon04ScopedValueOrElseNull"
+                         problemDescriptor="[CON-04] 上下文必需时用 orElseThrow，可选时用 isBound() 判断或向 orElse 传入非空默认值"
+                         text="$sv$.orElse(null)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="sv" nameOfExprType="java\.lang\.ScopedValue" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[RES-04] 格式化机器可读文本时显式使用 Locale.ROOT"
+                         uuid="0f5d42a1-2517-4e7a-9b01-7e5c30025017"
+                         description="String.formatted() 使用默认区域设置。协议中的小数分隔符等字符可能随运行环境变化。"
+                         suppressId="LingxiaoRes04StringFormatted"
+                         problemDescriptor="[RES-04] 生成机器可读文本时使用 String.format(Locale.ROOT, ...)"
+                         text="$str$.formatted($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="str" nameOfExprType="java\.lang\.String" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[LOG-01] 用 SLF4J 替换 System.out.println 日志"
+                         uuid="0f5d42a1-2518-4e7a-9b01-7e5c30025018"
+                         description="直接写入标准输出无法通过应用的日志配置按级别筛选消息。"
+                         suppressId="LingxiaoLog01SystemOut"
+                         problemDescriptor="[LOG-01] 记录应用日志时，将 System.out.println 改为相应级别的 SLF4J 调用"
+                         text="java.lang.System.out.println($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="1" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[LOG-01] 用 SLF4J 替换 System.err.println 日志"
+                         uuid="0f5d42a1-2519-4e7a-9b01-7e5c30025019"
+                         description="直接写入标准错误流无法通过应用的日志配置按级别筛选消息。"
+                         suppressId="LingxiaoLog01SystemErr"
+                         problemDescriptor="[LOG-01] 记录应用日志时，将 System.err.println 改为相应级别的 SLF4J 调用"
+                         text="java.lang.System.err.println($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="1" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[LOG-01] 通过 SLF4J 记录异常堆栈"
+                         uuid="0f5d42a1-2520-4e7a-9b01-7e5c30025020"
+                         description="无参 printStackTrace() 会将堆栈写入标准错误流。应在负责记录异常的边界保留业务上下文和原始异常。"
+                         suppressId="LingxiaoLog01PrintStackTrace"
+                         problemDescriptor="[LOG-01] 在负责记录日志的边界将异常作为最后一个参数传给 SLF4J"
+                         text="$ex$.printStackTrace()"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="ex" nameOfExprType="java\.lang\.Throwable" exprTypeWithinHierarchy="true" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[AGT-08] 按完成条件等待异步结果"
+                         uuid="0f5d42a1-2521-4e7a-9b01-7e5c30025021"
+                         description="固定休眠时间无法保证异步任务已经完成。测试中的等待应遵循 [TST-03]。"
+                         suppressId="LingxiaoAgt08ThreadSleep"
+                         problemDescriptor="[AGT-08] 等待异步结果时使用完成回调或同步信号，测试中使用 Awaitility 等待条件成立"
+                         text="java.lang.Thread.sleep($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="1" maxCount="2" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[ARC-02] 在核心业务中显式映射对象属性"
+                         uuid="0f5d42a1-2522-4e7a-9b01-7e5c30025022"
+                         description="Spring BeanUtils.copyProperties 按属性匹配，未匹配的属性可能被跳过。显式映射能让字段变更更容易被发现。"
+                         suppressId="LingxiaoArc02BeanUtilsCopy"
+                         problemDescriptor="[ARC-02] 在核心业务中用显式 Assembler 或 MapStruct 替换 BeanUtils.copyProperties"
+                         text="org.springframework.beans.BeanUtils.copyProperties($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="2" maxCount="4" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[SEC-04] 用 SecureRandom 生成安全敏感随机值"
+                         uuid="0f5d42a1-2523-4e7a-9b01-7e5c30025023"
+                         description="java.util.Random 的随机序列可预测，不适合生成验证码、会话凭证等需要不可预测性的值。"
+                         suppressId="LingxiaoSec04WeakRandom"
+                         problemDescriptor="[SEC-04] 生成验证码、会话凭证等安全敏感值时使用 java.security.SecureRandom"
+                         text="new java.util.Random($args$)"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+      <constraint name="args" minCount="0" maxCount="1" within="" contains="" />
+    </searchConfiguration>
+
+    <searchConfiguration name="[TST-05] 用 @MockitoBean 替换 @MockBean"
+                         uuid="0f5d42a1-2524-4e7a-9b01-7e5c30025024"
+                         description="Spring Boot 3.4 弃用 @MockBean，4.0 已移除此注解。替代注解 @MockitoBean 由 Spring Framework 提供。"
+                         suppressId="LingxiaoTst05MockBean"
+                         problemDescriptor="[TST-05] 在 Spring Boot 3.4 及以上版本中使用 Spring Framework 的 @MockitoBean"
+                         text="@org.springframework.boot.test.mock.mockito.MockBean"
+                         recursive="false"
+                         caseInsensitive="false"
+                         type="JAVA"
+                         pattern_context="default"
+                         search_injected="false">
+      <constraint name="__context__" within="" contains="" />
+    </searchConfiguration>
+
+  </inspection_tool>
+  <!-- 规则级别和启用状态。依赖业务场景的检查默认关闭，可在适用范围内启用。 -->
+  <inspection_tool class="0f5d42a1-2501-4e7a-9b01-7e5c30025001" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2502-4e7a-9b01-7e5c30025002" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2503-4e7a-9b01-7e5c30025003" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2504-4e7a-9b01-7e5c30025004" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2505-4e7a-9b01-7e5c30025005" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2506-4e7a-9b01-7e5c30025006" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2507-4e7a-9b01-7e5c30025007" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2508-4e7a-9b01-7e5c30025008" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2509-4e7a-9b01-7e5c30025009" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2526-4e7a-9b01-7e5c30025026" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2510-4e7a-9b01-7e5c30025010" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2511-4e7a-9b01-7e5c30025011" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2512-4e7a-9b01-7e5c30025012" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2513-4e7a-9b01-7e5c30025013" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2514-4e7a-9b01-7e5c30025014" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2527-4e7a-9b01-7e5c30025027" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2515-4e7a-9b01-7e5c30025015" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2516-4e7a-9b01-7e5c30025016" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2525-4e7a-9b01-7e5c30025025" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2517-4e7a-9b01-7e5c30025017" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2518-4e7a-9b01-7e5c30025018" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2519-4e7a-9b01-7e5c30025019" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2520-4e7a-9b01-7e5c30025020" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2521-4e7a-9b01-7e5c30025021" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2522-4e7a-9b01-7e5c30025022" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2523-4e7a-9b01-7e5c30025023" enabled="false" level="WARNING" enabled_by_default="false" />
+  <inspection_tool class="0f5d42a1-2524-4e7a-9b01-7e5c30025024" enabled="false" level="WARNING" enabled_by_default="false" />
+</profile>

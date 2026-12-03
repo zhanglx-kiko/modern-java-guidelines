@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  现代 Java 开发手册（凌霄版）v2.3.2 · SonarQube Quality Profile [JDK 21]
+  本方案选用手册附录中的 JDK 21 规则，并配置 [AGT-09] 的复杂度阈值。
+  在 SonarQube 的 Quality Profiles 页面选择 Restore，导入本文件。
+  说明：
+    1. JDK 21 模块使用本 Profile，并设置 sonar.java.source=21。JDK 8 / 25 模块应按附录选择对应 Profile 与源码版本。
+    2. 含 javasecurity:* 污点规则（S5145 / S2083），需要支持安全污点分析的 SonarQube 版本；
+       如果目标实例无法识别这两条规则，可在导入副本中移除它们，并单独安排相应的安全检查。
+    3. JDK 25 专属规则（java:S7467 / java:S7481 / java:S8432）已在文末以注释标出，按需启用。
+-->
+<profile>
+  <name>Lingxiao Modern Java (JDK 21)</name>
+  <language>java</language>
+  <rules>
+    <!-- [NUM-02] 严禁 new BigDecimal(double) -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2111</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!-- [NUM-06] 使用 Math.clamp，并检查上下界顺序 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6885</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6913</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+
+    <!-- [VAR-01] 在上下文能够清楚表明类型时使用 var -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6212</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+
+    <!-- [DOP-04] / [DOP-05] instanceof 模式匹配与 Record Pattern 解构 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6201</key>
+      <priority>MAJOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6878</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+
+    <!-- [DOP-10] 严禁字段注入 @Autowired -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6813</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+
+    <!-- [TIM-02] 严禁误用周历年 YYYY -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S3986</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!-- [COL-06] / [COL-07] Stream.toList() 与 SequencedCollection.reversed() -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6204</key>
+      <priority>MAJOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6876</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6877</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+
+    <!-- [CON-01] / [CON-02] 虚拟线程及 JDK 21 中 synchronized 持有监视器时的载体线程固定问题 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6881</key>
+      <priority>MAJOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6901</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6906</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+
+    <!-- [CTL-01] ~ [CTL-03] / [AGT-09] 复杂度、嵌套、switch 与正则 ReDoS -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S3776</key>
+      <priority>CRITICAL</priority>
+      <parameters>
+        <parameter>
+          <key>Threshold</key>
+          <value>15</value>
+        </parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S134</key>
+      <priority>CRITICAL</priority>
+      <parameters>
+        <parameter>
+          <key>max</key>
+          <value>3</value>
+        </parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6880</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6208</key>
+      <priority>MINOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S128</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S5852</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+
+    <!-- [AGT-09] 复杂度限制。方法行数 <= 80、形参 <= 5、禁嵌套三目、Lambda、布尔开关、单文件 <= 500 LOC -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S138</key>
+      <priority>CRITICAL</priority>
+      <parameters>
+        <parameter>
+          <key>max</key>
+          <value>80</value>
+        </parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S107</key>
+      <priority>CRITICAL</priority>
+      <parameters>
+        <parameter>
+          <key>max</key>
+          <value>5</value>
+        </parameter>
+        <!-- S107 无法区分普通构造器与隐式 Spring 注入；配套 PMD 规则检查普通构造器是否超过五个形参。 -->
+        <parameter>
+          <key>constructorMax</key>
+          <value>255</value>
+        </parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S3358</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S5612</key>
+      <priority>MAJOR</priority>
+      <parameters>
+        <parameter>
+          <key>Max</key>
+          <value>5</value>
+        </parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2301</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S104</key>
+      <priority>CRITICAL</priority>
+      <parameters>
+        <parameter>
+          <key>Max</key>
+          <value>500</value>
+        </parameter>
+      </parameters>
+    </rule>
+
+    <!-- [CMT-04] 严禁提交大段被注释掉的废弃代码 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S125</key>
+      <priority>MAJOR</priority>
+      <parameters />
+    </rule>
+
+    <!-- [EXC-02] / [EXC-04] 检查创建后未抛出或使用的异常，以及捕获后被忽略的 InterruptedException -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S3984</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2142</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!-- [RES-01] 局部独占资源置于 try-with-resources -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2093</key>
+      <priority>MAJOR</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2095</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!-- [TXN-01] 检查事务方法的类内调用。事务边界是否生效还应通过集成测试验证。 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2229</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+
+    <!-- [SEC-01] ~ [SEC-05] 安全编码规则 -->
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2077</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2245</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S4790</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S5547</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S5542</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S2068</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>java</repositoryKey>
+      <key>S6418</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!-- [LOG-05] / [SEC-03] 这两条规则依赖 javasecurity 污点分析器，导入前应确认目标实例支持。 -->
+    <rule>
+      <repositoryKey>javasecurity</repositoryKey>
+      <key>S5145</key>
+      <priority>CRITICAL</priority>
+      <parameters />
+    </rule>
+    <rule>
+      <repositoryKey>javasecurity</repositoryKey>
+      <key>S2083</key>
+      <priority>BLOCKER</priority>
+      <parameters />
+    </rule>
+
+    <!--
+      [JDK 25] 在 SonarQube 中复制此 Profile 并重命名为 JDK 25，在副本中启用以下规则：
+      - [VAR-02] java:S7467（未使用的 catch 异常改用未命名变量 _）
+      - [COL-08] java:S7481（自定义顺序流聚集器使用 Gatherer.ofSequential）
+      - [CON-04] java:S8432（使用 ScopedValue.where 返回的 Carrier，并确认目标 SonarJava 版本支持此项检查）
+      - 在 JDK 25 副本中停用 JDK 21 专用的 java:S6906。
+    -->
+  </rules>
+</profile>

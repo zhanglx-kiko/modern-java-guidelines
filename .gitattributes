@@ -1,0 +1,12 @@
+# 文本文件使用 LF，Windows 批处理文件使用 CRLF。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 将文档和配置模板标记为 GitHub Linguist 的文档类型。
+*.md linguist-documentation
+*.xml linguist-documentation
+*.kts linguist-documentation
+*.ps1 linguist-documentation
+*.mdc linguist-documentation
+*.config linguist-documentation

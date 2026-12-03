@@ -1,0 +1,40 @@
+<!--
+  现代 Java 开发手册（凌霄版）v2.3.2 · Error Prone + NullAway (JSpecify 模式) Maven 配置片段
+  适用规则为 [NUL-02]、[NUL-04] 和 [BLD-02]。
+    * 使用 @NullMarked 的模块需在项目依赖中声明 org.jspecify:jspecify:1.0.0
+    * 在标注 @NullMarked 的代码中执行空安全检查，发现可能的空指针错误时编译失败
+    * 保留 compilerArgs 中的 compilePolicy 和 should-stop 两个 javac 编译控制参数
+    * 将 -Xplugin:ErrorProne 及所有 -Xep* 选项放在同一个 <arg> 中
+    * 若实际运行 javac 为 OpenJDK 21（21.0.8+），请取消 -XDaddTypeAnnotationsToSymbol=true 注释
+    * 进程内编译时，在 .mvn/jvm.config 中配置 jdk.compiler 所需的 add-exports 和 add-opens 参数。
+      使用 <fork>true</fork> 或通过 Toolchain 启动独立 javac 时，用 -J 前缀传递对应的模块访问参数
+      两种方式所需的完整参数清单见 https://errorprone.info/docs/installation#maven
+-->
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <version>3.14.0</version>
+  <configuration>
+    <release>21</release>
+    <parameters>true</parameters>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>com.google.errorprone</groupId>
+        <artifactId>error_prone_core</artifactId>
+        <version>2.36.0</version>
+      </path>
+      <path>
+        <groupId>com.uber.nullaway</groupId>
+        <artifactId>nullaway</artifactId>
+        <version>0.12.6</version>
+      </path>
+    </annotationProcessorPaths>
+    <compilerArgs>
+      <arg>-XDcompilePolicy=simple</arg>
+      <arg>--should-stop=ifError=FLOW</arg>
+      <!-- OpenJDK 21.0.8+ 运行 javac 且开启 JSpecifyMode=true 时取消下面注释 -->
+      <!-- <arg>-XDaddTypeAnnotationsToSymbol=true</arg> -->
+      <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
+    </compilerArgs>
+  </configuration>
+</plugin>

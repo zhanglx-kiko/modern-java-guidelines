@@ -1,0 +1,79 @@
+<!--
+  现代 Java 开发手册（凌霄版）v2.3.2 · Maven Spotless 配置片段
+  适用规则为 [FMT-01] 至 [FMT-04] 和 [GATE-01]。
+    - 格式化器为 palantir-java-format 2.103.0，使用 PALANTIR 风格。
+    - spotless:apply 格式化生产与测试源码。verify 分别检查两类源码的导入。
+    - 生产源码禁止通配符导入（目标 JDK 25 另启用 <forbidModuleImports/>）
+    - 测试源码仅允许 [FMT-02] 指定的三个静态通配符导入，具体声明见下方 lintSuppressions。
+    - ratchetFrom 将检查范围限定为相对于 origin/main 有变更的文件 [AGT-03]。
+-->
+<plugin>
+  <groupId>com.diffplug.spotless</groupId>
+  <artifactId>spotless-maven-plugin</artifactId>
+  <version>3.1.0</version>
+  <configuration>
+    <ratchetFrom>origin/main</ratchetFrom>
+    <java>
+      <includes>
+        <include>src/main/java/**/*.java</include>
+        <include>src/test/java/**/*.java</include>
+      </includes>
+      <palantirJavaFormat>
+        <version>2.103.0</version>
+        <style>PALANTIR</style>
+      </palantirJavaFormat>
+      <removeUnusedImports />
+    </java>
+  </configuration>
+  <executions>
+    <execution>
+      <id>spotless-check-main</id>
+      <phase>verify</phase>
+      <goals>
+        <goal>check</goal>
+      </goals>
+      <configuration>
+        <java>
+          <includes combine.self="override">
+            <include>src/main/java/**/*.java</include>
+          </includes>
+          <forbidWildcardImports />
+          <!-- [JDK 25] 目标字节码为 25 时取消下面注释，禁止 import module ...; -->
+          <!-- <forbidModuleImports /> -->
+        </java>
+      </configuration>
+    </execution>
+    <execution>
+      <id>spotless-check-test</id>
+      <phase>verify</phase>
+      <goals>
+        <goal>check</goal>
+      </goals>
+      <configuration>
+        <java>
+          <includes combine.self="override">
+            <include>src/test/java/**/*.java</include>
+          </includes>
+          <forbidWildcardImports />
+        </java>
+        <lintSuppressions>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+          </lintSuppression>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+          </lintSuppression>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.mockito.Mockito.*;</shortCode>
+          </lintSuppression>
+        </lintSuppressions>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>

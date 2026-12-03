@@ -1,0 +1,40 @@
+# Maven / Gradle build outputs
+target/
+build/
+.gradle/
+
+# 本机 IDE 和 MCP 配置仅在本地使用。示例工程共享检查方案及其作用域。
+/.idea/
+/examples/.codex/
+!/examples/.idea/
+/examples/.idea/*
+!/examples/.idea/inspectionProfiles/
+/examples/.idea/inspectionProfiles/*
+!/examples/.idea/inspectionProfiles/Lingxiao_Examples_JDK21.xml
+!/examples/.idea/inspectionProfiles/profiles_settings.xml
+!/examples/.idea/scopes/
+/examples/.idea/scopes/*
+!/examples/.idea/scopes/Lingxiao_Example_Scenarios.xml
+
+# 在全局忽略 .idea/ 的环境中仍纳入团队模板。
+!/idea/project-template/.idea/
+/idea/project-template/.idea/**
+!/idea/project-template/.idea/codeStyles/
+!/idea/project-template/.idea/codeStyles/Project.xml
+!/idea/project-template/.idea/codeStyles/codeStyleConfig.xml
+!/idea/project-template/.idea/inspectionProfiles/
+!/idea/project-template/.idea/inspectionProfiles/Project_Default.xml
+!/idea/project-template/.idea/inspectionProfiles/profiles_settings.xml
+*.iml
+*.ipr
+*.iws
+out/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & dumps
+*.log
+*.hprof

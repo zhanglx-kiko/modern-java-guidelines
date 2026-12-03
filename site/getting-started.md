@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress';
+</script>
+
 # 快速接入指南（AI / IDEA / CI）
 
 本页汇总将《现代 Java 开发手册（凌霄版）》v2.3.2 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
@@ -20,15 +24,16 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 覆盖上述工具及 JetBrains Junie、GitHub Copilot（适合团队随代码库统一版本控制）：
 
 1. 按下表将适用的指引文件复制到目标业务仓库的指定路径；
-2. 将本仓库根目录的 **`现代 Java 开发手册（凌霄版）.md` 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（`ai/` 下全部 5 份指引均按该文件名关联手册正文；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
+2. 将本仓库根目录的 **`现代 Java 开发手册（凌霄版）.md` 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（纯英文协作仓库可单独使用 [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md)、[`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc) 与 [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |
-| Codex、Antigravity 及支持 `AGENTS.md` 的工具 | [`ai/AGENTS.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.md) | `AGENTS.md` |
-| Claude Code | [`ai/CLAUDE.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/CLAUDE.md) | `CLAUDE.md` |
-| Cursor | [`ai/.cursor/rules/lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
+| Codex、Antigravity 及支持 `AGENTS.md` 的工具（中文） | [`ai/AGENTS.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.md) | `AGENTS.md` |
+| Codex、Antigravity 及支持 `AGENTS.md` / `CLAUDE.md` 的工具（英文） | [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) | `AGENTS.md`（或 `CLAUDE.md`） |
+| Claude Code（中文） | [`ai/CLAUDE.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/CLAUDE.md) | `CLAUDE.md` |
+| Cursor（中文 / 英文） | [`lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) · [`lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie | [`ai/.junie/guidelines.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.junie/guidelines.md) | `.junie/guidelines.md` |
-| GitHub Copilot | [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+| GitHub Copilot（英文） | [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
 
 ---
 
@@ -36,18 +41,18 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ### 导入设置 ZIP
 
-1. 下载 <a href="./downloads/lingxiao-idea-settings.zip" download>IDEA 设置 ZIP（本站直连）</a>（或从 [GitHub Raw 下载](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip)）。在 IDEA 中选择 **文件 → 管理 IDE 设置 → 导入设置**（`File → Manage IDE Settings → Import Settings`），直接选择未解压的 ZIP 原文件，按提示重启。
+1. 下载 <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA 设置 ZIP（本站直连）</a>（或从 [GitHub Raw 下载](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip)）。在 IDEA 中选择 **文件 → 管理 IDE 设置 → 导入设置**（`File → Manage IDE Settings → Import Settings`），直接选择未解压的 ZIP 原文件，按提示重启。
 2. 在 **设置 → 编辑器 → 检查**（`Settings → Editor → Inspections`）中按模块的目标字节码版本选择方案：
    - 目标为 JDK 8、21、25 的项目分别选择 `Lingxiao-JDK8`、`Lingxiao-JDK21` 或 `Lingxiao-JDK25`；
    - **过渡期 JDK 11 / 17 项目请选择 `Lingxiao-JDK8` 作为基础方案**（该方案不会拦截 `var`、`record`、`List.of`、`Stream.toList()` 等已放行语法，仅不启用 JDK 19+/21+ 的 `HashMap.newHashMap` 与记录模式解构提示；语法放行白名单见[凡例第 2 节](/guide/overview#2-版本作用域标签集合语义与优先级裁决)）。
    - 在 **设置 → 编辑器 → 代码样式 → Java** 中选择 `Lingxiao` 代码样式。
-3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队共享时请勾选 **Share scope** 并将 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/creating-custom-inspections.html)）：
-   - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（改用构造器注入的 `Clock`）；
+3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队通过 Git 共享时，请先将该检查方案 `Copy to Project` 转为项目级方案，勾选自定义作用域的 **Share scope**，并将 `.idea/inspectionProfiles/` 与 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/configuring-scopes-and-file-colors.html)）：
+   - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（`LocalDate`、`LocalDateTime`、`Instant`，改用构造器注入的 `Clock`；`ZonedDateTime.now()` 另由 ArchUnit 覆盖）；
    - `COL-09`：对在线 Web/RPC 请求包启用禁用 `parallelStream()` 检查；
    - `SEC-04`：对验证码、令牌等安全敏感模块启用 `SecureRandom` 检查；
    - `AGT-08`：对异步等待场景启用禁用 `Thread.sleep` 检查；
    - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：对机器协议模块启用显式 `Locale.ROOT` 格式化检查；
-   - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 4 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
+   - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 3.4+ / 4.x 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
 
 ::: info 环境前提与版本升级说明
 - **无需第三方插件，保持内置插件启用**：ZIP 兼容 IDEA Community 与 Ultimate 版本。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件。如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的两项 `[COL-05]` 脚本检查不会运行。
@@ -80,7 +85,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 用 IntelliJ IDEA 打开仓库的 [`examples`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) 目录并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。浏览[正例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant)和[反例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations)，对照源码注释查看预期诊断；在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议；本机已安装 Maven 并将当前终端 `JAVA_HOME` 指向 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/guidelines/compliant)（或直接在 IDEA 中运行测试）。
 
-`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()`（需手动改写）或手算 `(int) (size / 0.75F + 1.0F)` 容量公式（支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改用 `HashMap.newHashMap(orderNos.size())`：
+`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()`（需手动改写）或带显式键值类型手算 `(int) (size / 0.75F + 1.0F)` 容量公式（如搭配 `var` 的 `new HashMap<K, V>(...)`，支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改用 `HashMap.newHashMap(orderNos.size())`：
 
 ![同一检查下，固定容量 16 没有诊断，直接传入 orderNos.size() 的构造器被标出](/images/idea-col05-capacity.png)
 

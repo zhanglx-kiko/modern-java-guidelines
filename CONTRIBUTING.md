@@ -19,9 +19,9 @@
 
 | 修改的源文件 | 必须同步运行的命令与需核对的关联文件 |
 | --- | --- |
-| [现代 Java 开发手册（凌霄版）.md](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) | 1. **必跑切片同步**：在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`，更新 [`skills/modern-java-guidelines/references/`](./skills/modern-java-guidelines/references/)；<br>2. **按变更性质联动核对**：若新增、删除或修改了【强制】条款、量化阈值、跨版本适用边界或自动化门禁映射，请同步核对手册「附录门禁表」、[`skills/modern-java-guidelines/SKILL.md`](./skills/modern-java-guidelines/SKILL.md)、[`ai/`](./ai/) 下 5 份项目指引、[`idea/`](./idea/) 检查规则、[`configs/`](./configs/) 门禁配置、[`examples/`](./examples/) 配对示例及 [`README.md`](./README.md) 中的统计说明。 |
-| [`idea/codestyle/`](./idea/codestyle/) · [`idea/inspections/`](./idea/inspections/) · [`idea/templates/`](./idea/templates/) | 1. **必跑归档打包**：在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`，重新生成 [`idea/project-template/`](./idea/project-template/)（代码样式与 JDK 21 默认检查方案）、[`examples/.idea/`](./examples/.idea/) 示例检查方案及 [`idea/dist/lingxiao-idea-settings.zip`](./idea/dist/lingxiao-idea-settings.zip)；<br>2. 若新增或修改了实时代码模板（`Lingxiao.xml`）或默认关闭的上下文检查项，请同步更新 [`README.md`](./README.md) 与 [`site/getting-started.md`](./site/getting-started.md) 中对应的说明表格。 |
-| [`README.md`](./README.md) 中的接入说明 | 若改动涉及 AI、IDEA 或 CI 接入步骤，请同步保持在线文档站 [`site/getting-started.md`](./site/getting-started.md) 口径一致。 |
+| [现代 Java 开发手册（凌霄版）.md](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) | 1. **必跑切片同步**：在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`，更新 [`skills/modern-java-guidelines/references/`](./skills/modern-java-guidelines/references/)；<br>2. **按变更性质联动核对**：若新增、删除或修改了规则编号、【强制】条款、量化阈值、跨版本适用边界或自动化门禁映射，请同步核对手册「附录门禁表」、英文规则速查索引 [`site/en/rule-reference.md`](./site/en/rule-reference.md)（`verify-repo.mjs` 会自动对账全部规则编号 1:1 对齐）、[`skills/modern-java-guidelines/SKILL.md`](./skills/modern-java-guidelines/SKILL.md)、[`ai/`](./ai/) 下 7 份中英文项目指引、[`idea/`](./idea/) 检查规则、[`configs/`](./configs/) 门禁配置、[`examples/`](./examples/) 配对示例及 [`README.md`](./README.md) / [`README_EN.md`](./README_EN.md) 中的统计说明。 |
+| [`idea/codestyle/`](./idea/codestyle/) · [`idea/inspections/`](./idea/inspections/) · [`idea/templates/`](./idea/templates/) | 1. **必跑归档打包**：在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`，重新生成 [`idea/project-template/`](./idea/project-template/)（代码样式与 JDK 21 默认检查方案）、[`examples/.idea/`](./examples/.idea/) 示例检查方案及 [`idea/dist/lingxiao-idea-settings.zip`](./idea/dist/lingxiao-idea-settings.zip)；<br>2. 若新增或修改了实时代码模板（`Lingxiao.xml`）或默认关闭的上下文检查项，请同步更新 [`README.md`](./README.md)、[`README_EN.md`](./README_EN.md)、[`site/getting-started.md`](./site/getting-started.md) 与 [`site/en/getting-started.md`](./site/en/getting-started.md) 中对应的说明表格。 |
+| [`README.md`](./README.md) / [`README_EN.md`](./README_EN.md) 中的接入说明 | 若改动涉及 AI、IDEA 或 CI 接入步骤，请保持中英文 README 与在线文档站 [`site/getting-started.md`](./site/getting-started.md)、[`site/en/getting-started.md`](./site/en/getting-started.md) 口径一致。 |
 | [`site/`](./site/) 在线文档站 | `site/guide/` 与 `site/public/` 为构建期自动生成目录（已在 `.gitignore` 中排除），执行 `npm --prefix site run docs:dev` 或 `docs:build` 时会自动从根目录手册正文与 `idea/dist/` 同步（若刚修改过 `idea/`，请先运行 `build-idea-artifacts.ps1` 再构建站点）。 |
 
 ### 条款编写与版本号约定
@@ -66,7 +66,7 @@ git status
 
 `scripts/verify-repo.mjs --with-site` 会自动执行以下 6 项门禁断言：
 1. 全部受管文本文件符合 [`.editorconfig`](./.editorconfig)（UTF-8 无 BOM、非 `.bat`/`.cmd` 统一 `LF` 换行、文件末尾保留换行符）；
-2. 手册规则编号全局唯一，全仓 13 处核心版本标识（含手册、`README.md`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
+2. 手册规则编号全局唯一且与英文规则速查索引 `site/en/rule-reference.md` 1:1 对齐，全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
 3. `SKILL.md` Frontmatter 与 `agents/openai.yaml` 符合 Agent Skills 规范；
 4. 全仓 Markdown 相对路径、徽章与嵌套链接、精确 GitHub 标题锚点及本仓文件 URL 零断链；
 5. `lingxiao-idea-settings.zip` 内部条目顺序、正斜杠路径及解压后字节与 `idea/` 源文件完全一致；

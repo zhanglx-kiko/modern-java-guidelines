@@ -26,6 +26,15 @@ build/
 !/idea/project-template/.idea/inspectionProfiles/
 !/idea/project-template/.idea/inspectionProfiles/Project_Default.xml
 !/idea/project-template/.idea/inspectionProfiles/profiles_settings.xml
+
+# 在全局忽略 .cursor/、.junie/、.github/ 的环境中仍纳入 AI 规则模板。
+!/ai/.cursor/
+!/ai/.cursor/rules/
+!/ai/.cursor/rules/**
+!/ai/.junie/
+!/ai/.junie/**
+!/ai/.github/
+!/ai/.github/**
 *.iml
 *.ipr
 *.iws

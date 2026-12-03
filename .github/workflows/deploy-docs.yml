@@ -6,6 +6,7 @@ on:
     paths:
       - '现代 Java 开发手册（凌霄版）.md'
       - 'README.md'
+      - 'README_EN.md'
       - 'docs/**'
       - 'idea/dist/**'
       - 'ai/**'
@@ -46,6 +47,7 @@ jobs:
         working-directory: site
         env:
           VITEPRESS_BASE: ${{ steps.pages.outputs.base_path }}/
+          VITEPRESS_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
         run: |
           npm ci
           npm run docs:build

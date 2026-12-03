@@ -1,0 +1,123 @@
+<script setup>
+import { withBase } from 'vitepress';
+</script>
+
+# Quick Start Guide (AI / IntelliJ IDEA / CI)
+
+This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.3.2)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
+
+::: tip Language Coverage Note
+- **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 124-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
+- **Configs & Chinese-Authored Text**: IDEA code styles, `.editorconfig`, `configs/**` (`lombok.config`, Spotless, PMD, Error Prone + NullAway, ArchUnit, SonarQube), and `examples/` execute directly in any Java repository, though inline file comments, XML `<description>` tags, Javadocs, custom SSR/ArchUnit/PMD messages, `现代 Java 开发手册（凌霄版）.md`, and the `skills/modern-java-guidelines` Agent Skill are written in Chinese. Every rule message is prefixed with an ASCII rule ID (`[COL-05]`, `[NUM-02]`, `[TXN-04]`) for direct lookup in the [Rule & Gate Reference](/en/rule-reference), and all operational config switches are documented in English below.
+:::
+
+## 1. Connect AI Coding Tools
+
+### Option 1: Commit Repository-Level Instructions (Recommended for English-Only & Team Repos)
+
+Version-controlled repository instructions cover Claude Code, Codex, Antigravity, Cursor, JetBrains Junie, and GitHub Copilot:
+
+1. **English-only repositories** can copy [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) **standalone**. Each file inlines the full JDK 8/11/17/21/25 boundaries, 4-layer dependency rules, Spring Boot / Jakarta / Jackson 3 namespaces, transaction/concurrency/SSRF guardrails, and test import whitelists without requiring the Chinese manual file (for JetBrains Junie in English repos, copy [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) to `.junie/guidelines.md`).
+2. **Bilingual or Chinese repositories** using the `(Chinese)` templates below (or teams wanting agents to look up full clause code samples locally) should also copy [`现代 Java 开发手册（凌霄版）.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) with its original filename to the repository root.
+
+| Tool | Source File | Target Path (Relative to Repo Root) |
+| --- | --- | --- |
+| Codex, Antigravity & `AGENTS.md` tools (English, standalone) | [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) | `AGENTS.md` |
+| Claude Code (English, standalone) | [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) | `CLAUDE.md` |
+| Cursor (English, standalone) | [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc) | `.cursor/rules/lingxiao-java.mdc` |
+| JetBrains Junie (English, standalone) | [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) | `.junie/guidelines.md` |
+| GitHub Copilot (English, standalone) | [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+| Codex, Antigravity & `AGENTS.md` tools (Chinese) | [`ai/AGENTS.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.md) | `AGENTS.md` |
+| Claude Code (Chinese) | [`ai/CLAUDE.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/CLAUDE.md) | `CLAUDE.md` |
+| Cursor (Chinese) | [`ai/.cursor/rules/lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
+| JetBrains Junie (Chinese) | [`ai/.junie/guidelines.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.junie/guidelines.md) | `.junie/guidelines.md` |
+
+### Option 2: Install the Cross-Project Agent Skill
+
+For tools supporting the Agent Skills specification (Claude Code, Codex, Antigravity, Cursor), install `modern-java-guidelines` via Node.js:
+
+```bash
+npx skills add zhanglx-kiko/modern-java-guidelines
+```
+
+- **Language Note**: `SKILL.md`, `references/`, and `agents/openai.yaml` in this skill are authored in Chinese; bilingual LLMs follow them accurately across projects, while strictly English-only setups should prefer Option 1 above.
+- **Offline / Air-Gapped Setup**: Copy [`skills/modern-java-guidelines/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) directly into `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex, Antigravity, Cursor; on Windows, `~` resolves to `%USERPROFILE%`). If both the global Skill and a repo file are present, repository-specific rules take precedence.
+
+---
+
+## 2. Configure IntelliJ IDEA for Projects
+
+### Import Settings ZIP
+
+1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.2)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
+2. Under **`Settings → Editor → Inspections`**, select the profile matching your module's target bytecode:
+   - Choose `Lingxiao-JDK8`, `Lingxiao-JDK21`, or `Lingxiao-JDK25` for JDK 8, 21, or 25 modules.
+   - **Transitional JDK 11 / 17 projects**: Select **`Lingxiao-JDK8`** as the base profile. Language-level syntax bounds are enforced by `javac --release`, so `Lingxiao-JDK8` does **not** flag allowed JDK 11 / 17 syntax while avoiding JDK 19+/21+ migration suggestions (`RES-04` and `TST-05` SSR checks below reside only in `Lingxiao-JDK21`/`JDK25`; see [JDK 11 / 17 Transitional Whitelist](#jdk-11-17-transitional-whitelist)).
+   - Under **`Settings → Editor → Code Style → Java`**, select the `Lingxiao` scheme.
+3. **Enable context-dependent inspections by package scope**: Generic profiles disable checks that depend on architectural role by default. Search by rule ID in `Settings → Editor → Inspections` and enable them on custom scopes (to share across a team in Git, first click `Copy to Project` on the inspection profile, check **Share scope** on custom scopes, and commit both `.idea/inspectionProfiles/` and `.idea/scopes/`; see [JetBrains Scopes Documentation](https://www.jetbrains.com/help/idea/configuring-scopes-and-file-colors.html)):
+   - `TIM-06`: 3 no-arg `now()` SSR checks (`LocalDate`, `LocalDateTime`, `Instant`) for business packages (inject `Clock` instead; `ZonedDateTime.now()` is additionally enforced by ArchUnit);
+   - `COL-09`: Forbid `parallelStream()` in online Web/RPC request packages;
+   - `SEC-04`: Require `SecureRandom` in OTP, token, or security-sensitive modules;
+   - `AGT-08`: Flag `Thread.sleep` when awaiting async conditions;
+   - `RES-04` (`Lingxiao-JDK21` / `JDK25`): Flag locale-sensitive JDK 15+ `String.formatted(...)` calls in machine-readable protocol modules (replace with `String.format(Locale.ROOT, ...)`);
+   - `TST-05` (`Lingxiao-JDK21` / `JDK25`): Replace `@MockBean` with `@MockitoBean` in Spring Boot 3.4+ / 4.x test modules.
+
+::: info IDE Prerequisites & Profile Upgrades
+- **Zero third-party plugins**: Works in both IntelliJ IDEA Community and Ultimate. Use an IDE version supporting your target language level (2022.3+ for JDK 8/11/17, 2023.3+ for JDK 21, 2025.3+ for JDK 25). Keep the bundled **Structural Search** plugin enabled; if the bundled **Groovy** plugin has been disabled, re-enable it, otherwise the two `[COL-05]` script-filtered inspections in `Lingxiao-JDK21` and `Lingxiao-JDK25` will silently not run.
+- **Upgrading profiles**: Re-importing a newer ZIP overwrites global profiles of the same name (use project-level profiles if you customize `<scope>` bindings). Teams committing `.idea/` configs should also update `.idea/inspectionProfiles/` and `.idea/codeStyles/` XMLs while preserving custom `<scope>` nodes and `.idea/scopes/`.
+:::
+
+### JDK 11 / 17 Transitional Whitelist
+
+Transitional JDK 11 / 17 modules use `[JDK 8]` rules as their baseline and unlock only finalized platform primitives:
+
+- **Unlocked on `JDK 11+`**: `var` (when RHS type is explicit), `List.of` / `Set.of` / `Map.of`, `Optional.isEmpty()`, `Optional.orElseThrow()`, `String.isBlank()` / `strip()`, `Collection.toArray(IntFunction)`, and `java.net.http.HttpClient`.
+- **Unlocked on `JDK 17`**: Text blocks (`"""`), `record`, `sealed` classes/interfaces, `instanceof` type patterns, arrow `switch ->`, and `Stream.toList()`.
+- **Still off-limits on `JDK 17`**: `HashMap.newHashMap(n)` / `HashSet.newHashSet(n)` (19+), `Math.clamp` (21+), `SequencedCollection` (`getFirst`/`getLast`/`reversed`, 21+), `switch` type/record pattern matching or `case null` (21+), virtual threads (21+), and all `JDK 25` primitives (`_`, `ScopedValue`, `Gatherers`).
+
+### Individual XML Import & Team Sharing
+
+| Asset | How to Use |
+| --- | --- |
+| [JDK 8 Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk8.xml) · [JDK 21 Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk21.xml) · [JDK 25 Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk25.xml) | In `Settings → Editor → Inspections`, open the gear menu and select `Import Profile` (delete or rename any existing global profile of the same name first). |
+| [IDEA Code Style](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/codestyle/lingxiao-codestyle.xml) · [`.editorconfig`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/.editorconfig) | In `Settings → Editor → Code Style → Java`, select `Import Scheme → IntelliJ IDEA code style XML`. Place `.editorconfig` at your repository root. |
+| [JDK 21 Project Template](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/idea/project-template/.idea) | Commit `codeStyles/` and `inspectionProfiles/` into your repository's `.idea/` directory (`Project Default` uses JDK 21 rules). |
+| JDK 8 / 11 / 17 / 25 Team Projects | Import the base XML (`JDK 8` for 8/11/17, `JDK 25` for 25), click `Copy to Project`, select the project profile, and commit `.idea/inspectionProfiles/` (plus shared `.idea/scopes/` and `.idea/codeStyles/`). Multi-JDK monorepos can set the lowest baseline as project default and layer JDK 21/25 checks by module scope. [JetBrains Profile Docs](https://www.jetbrains.com/help/idea/customizing-profiles.html) |
+
+### Live Templates
+
+Live templates are included automatically when importing the Settings ZIP (for standalone installation, place [`Lingxiao.xml`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/templates/Lingxiao.xml) inside your IDEA config `templates/` folder and restart). Type an abbreviation in a Java file and press `Tab`. `lxlog`, `lxnull`, and `lxtest` assume SLF4J, JSpecify, and JUnit Jupiter are on the classpath:
+
+| Abbreviation | Expansion Purpose | Rule |
+| --- | --- | --- |
+| `lxlog` | Declare `private static final Logger log` via SLF4J | `[LOG-01]` |
+| `lxnull` | Declare `@NullMarked` in `package-info.java` | `[NUL-02]` |
+| `lxlock` | Acquire lock and release inside `try / finally` | `[CON-03]` |
+| `lxbd` | Convert integer cents to 2-scale `BigDecimal` | `[NUM-02]` |
+| `lxtodo` | Structured `TODO(owner, date): cleanup condition` | `[CMT-04]` |
+| `lxtest` | JUnit Jupiter `shouldBehaviorWhenCondition` test method | `[TST-03]` |
+
+### Explore Paired Examples in IDEA
+
+Open [`examples/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) in IntelliJ IDEA as a Maven project with JDK 21+. It preloads `Lingxiao Examples JDK21` with scoped context checks enabled. Browse [compliant](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant) and [violations](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations) Java sources (expected-diagnostic comments combine ASCII rule IDs with Chinese notes), press `Alt+Enter` at `QUICK_FIX` markers, or run `mvn verify` inside `examples/` with `JAVA_HOME` pointing to JDK 21+ to run the [example test suite](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/guidelines/compliant).
+
+`[COL-05]` allows explicit integer-literal capacities (such as `new HashMap<>(16)`, no warning), flags `new HashMap<>(orderNos.size())` for manual rewrite, and provides an `Alt+Enter` quick-fix on explicit-type `new HashMap<K, V>((int) (col.size() / 0.75F + 1.0F))` calls to `HashMap.<K, V>newHashMap(col.size())` on JDK 21+:
+
+![Fixed literal capacity 16 passes cleanly while passing orderNos.size() directly is flagged](/images/idea-col05-capacity.png)
+
+---
+
+## 3. Connect Build & CI Quality Gates
+
+Per `[BLD-01]`, run developer and CI build daemons on **JDK 21 or JDK 25** as the host `JAVA_HOME`, isolating legacy JDK 8 / 11 / 17 bytecode via `<release>` or Toolchains so modern formatter and static analysis plugins run cleanly. Legacy repositories can adopt gates incrementally via Spotless `ratchetFrom`, submodule-scoped `lombok.config`, package-by-package `@NullMarked`, PMD `<exclude-pattern>` entries in `lingxiao-pmd.xml`, ArchUnit `FreezingArchRule.freeze(...)`, and SonarQube New Code Quality Gates.
+
+| Tool | Configuration & Scope |
+| --- | --- |
+| Lombok | [`lombok.config`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/lombok.config) flags `@SneakyThrows`, `@Data`, `@Cleanup`, `val`, and `@Synchronized` as compiler errors (`[DOP-10]`; place at root for greenfield repos or in migrated submodules). |
+| PMD 7.16+ | [PMD Ruleset](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/pmd/lingxiao-pmd.xml) (usable with Maven `maven-pmd-plugin` or Gradle `pmd` plugin) checks numeric precision, locale usage, resource lifecycle, exceptions, and complexity. Limits business methods and ordinary constructors to 5 parameters; single-constructor Spring components and `@Autowired` / `@Inject` constructors are exempt (custom composed Spring annotations are exempt on single-constructor classes when added to the `ClassDeclaration` annotation list in `ExcessiveParameterList`'s XPath; its violation message is prefixed with `[AGT-09]`). |
+| SonarQube | [JDK 21 Quality Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/sonar/lingxiao-sonar-profile-jdk21.xml) (import via `Quality Profiles → Restore`). For **JDK 25** modules, set `sonar.java.source=25`, enable `java:S7467` (`_`), `java:S7481` (`Gatherers`), and `java:S8432` (`ScopedValue`), and disable `java:S6906` (`synchronized` pinning resolved by JEP 491); for **JDK 8 / 11 / 17**, set `sonar.java.source` accordingly. If your SonarQube edition lacks taint analysis, remove the two `<rule>` blocks for `javasecurity:S5145` and `javasecurity:S2083` near the bottom of the XML before importing (note: `S107` sets `constructorMax=255` because constructor parameter caps are enforced by PMD). IDEA method and lambda length checks count **non-comment statements** (`80` per method, `5` per lambda), whereas Sonar enforces **effective lines of code** (`<= 80`, `<= 5`). `./mvnw verify` alone does not block merges via Sonar; run the Sonar scanner and check the Quality Gate (e.g., `-Dsonar.qualitygate.wait=true`). |
+| Spotless | [Maven Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/maven-spotless-snippet.xml) · [Gradle Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/gradle-spotless-snippet.kts). Pins `palantir-java-format` (`2.103.0`), forbids production wildcard imports, and allows only 3 test static wildcard imports: `org.junit.jupiter.api.Assertions.*`, `org.assertj.core.api.Assertions.*`, and `org.mockito.Mockito.*`. On **JDK 25** modules, also uncomment `<forbidModuleImports />` / `forbidModuleImports()` (`[FMT-02]`). |
+| Error Prone & NullAway | [Maven Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/errorprone-nullaway/maven-nullaway-snippet.xml) (for `[JDK 21+]` modules; Gradle projects can pass the same compiler flags). Checks `@NullMarked` packages at compile time using `org.jspecify:jspecify:1.0.0`. Keep `-XDcompilePolicy=simple` and `--should-stop=ifError=FLOW`, keep `-Xplugin:ErrorProne` plus all `-Xep*` flags inside a **single `<arg>` element**, configure both `--add-exports` and `--add-opens` `jdk.compiler` module-access flags via `.mvn/jvm.config` (in-process) or `-J` prefixes (forked / Toolchain `javac`), and on **OpenJDK 21.0.8+**, uncomment `-XDaddTypeAnnotationsToSymbol=true`. [JSpecify Setup](https://jspecify.dev/docs/using/) · [Error Prone Maven Flags](https://errorprone.info/docs/installation#maven) |
+| ArchUnit | [Architecture Test Template](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/archunit/LingxiaoArchitectureTest.java) (`archunit-junit5`; Javadocs and `.because(...)` failure strings are in Chinese prefixed with rule IDs) enforces 4-layer unidirectional dependencies, no field injection, no `System.out`/`java.util.logging`, no no-arg `now()` or `ZoneId.systemDefault()`, no `parallelStream()` in online packages, and no public `ScopedValue` fields. Replace the root package name, scope business/online packages as needed (time rules scan all production classes under the root package by default), and extend custom contract rules (such as raw enums in RPC DTOs) per project; review shared multi-entry code along actual call chains. |
+
+Spotless defaults to `ratchetFrom` `origin/main`; ensure CI checkouts fetch `origin/main` and merge-base history (e.g., `fetch-depth: 0` in `actions/checkout` or `git fetch origin main`), or adjust `ratchetFrom` for other default branch names. Format with `./mvnw spotless:apply` / `./gradlew spotlessApply` and verify with `./mvnw verify` / `./gradlew check`. The IDEA `Lingxiao` code style aligns indentation, 120-column width, and braces during editing, while Spotless serves as the authoritative formatting gate.

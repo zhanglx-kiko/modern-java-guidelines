@@ -4,14 +4,14 @@
 
 ## 修改前核对（Step-0）
 
-1. 检查目标模块及父项目中适用的 `pom.xml`、`build.gradle(.kts)` 和 `.java-version`。确认目标 `<release>`（`8`、`21` 或 `25`；过渡期 `11` / `17` 按手册降级白名单执行）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）与现有依赖。
+1. 检查目标模块及父项目中适用的 `pom.xml`、`build.gradle(.kts)`、`gradle-wrapper.properties` 和 `.java-version`。确认目标 `<release>`（`8`、`21` 或 `25`；过渡期 `11` / `17` 按手册降级白名单执行）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）与现有依赖。
 2. 确认待改类位于 `adapter`、`application`、`domain` 或 `infrastructure` 层。对已向其他进程或依赖方发布的接口和二方包，按 `[DOP-09]` 保持兼容。未经批准不得更改路径、字段名或错误码。
 3. 按目标版本选择语言特性、API 和依赖（`[AGT-04]`）。
-   - 各版本均禁止使用已撤回或仍处于预览阶段的特性，例如 `STR."..."`、`StructuredTaskScope` 和 `StableValue`。在 JDK 25 上，使用 `ScopedValue.where(...)` 返回对象的 `run` 或 `call` 方法；调用 `orElse(null)` 会抛出 `NullPointerException`。
+   - 各版本均禁止使用已撤回或仍处于预览阶段的特性，例如 `STR."..."`、`StructuredTaskScope` 和 `StableValue`。在 JDK 25 上，认证身份 `ScopedValue` 字段须声明为 `private static final` 且绑定入口方法不得设为 `public`，使用 `ScopedValue.where(...)` 返回对象的 `run` 或 `call` 方法；调用 `orElse(null)` 会抛出 `NullPointerException`。
    - JDK 21 禁用未命名变量 `_`、`ScopedValue` 和 `Gatherers`。JDK 8 禁用 `List.of`、`var`、`record` 和 `stream.toList()`。
    - 存量 Spring Boot 2.7 项目的 Servlet、Bean Validation、JPA 和 JTA API 使用 `javax.*`。在 Spring Boot 3.x 和 4.x 中，相应的包为 `jakarta.servlet.*`、`jakarta.validation.*`、`jakarta.persistence.*` 和 `jakarta.transaction.*`。
    - 迁移时逐项核对导入。`javax.sql.*`、`javax.crypto.*`、`javax.net.ssl.*` 和 `javax.transaction.xa.*` 属于 Java SE，各版本均保留原包名。不得引用不存在的 `jakarta.sql.*`。
-   - Spring Boot 4.x 使用 `@MockitoBean` 和 Jackson 3。Jackson 3 的核心包为 `tools.jackson.*`，注解仍在 `com.fasterxml.jackson.annotation.*`。未经批准不得新增第三方依赖，包括 Hutool、Fastjson、Commons Lang3 和 Guava。
+   - Spring Boot 3.4+ 与 4.x 使用 `@MockitoBean` / `@MockitoSpyBean` 替代 `@MockBean`；Spring Boot 4.x 使用 Jackson 3（核心包为 `tools.jackson.*`，注解仍在 `com.fasterxml.jackson.annotation.*`）。未经批准不得新增第三方依赖，包括 Hutool、Fastjson、Commons Lang3 和 Guava。
 
 ## 强制要求
 

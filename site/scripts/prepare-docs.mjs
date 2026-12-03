@@ -53,7 +53,7 @@ function transformMarkdown(markdown, { promoteHeadings = false, rewriteCrossChap
     if (rewriteCrossChapterLinks) {
       updated = updated.replace(
         /\]\(#73-现代-java-端到端标杆代码样板\)/g,
-        '](./ch07-ai-coding#73-现代-java-端到端标杆代码样板)'
+        '](/guide/ch07-ai-coding#73-现代-java-端到端标杆代码样板)'
       );
     }
 

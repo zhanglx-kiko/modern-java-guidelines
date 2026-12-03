@@ -39,6 +39,7 @@ const rawPaths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', 
   .toString('utf8')
   .split('\0')
   .filter((f) => f.length > 0);
+const visibleGitPaths = new Set(rawPaths.map((p) => p.replace(/\\/g, '/')));
 
 let checkedTextFiles = 0;
 for (const relPath of rawPaths) {
@@ -69,7 +70,7 @@ for (const relPath of rawPaths) {
 }
 console.log(`✓ Checked encoding & line endings across ${checkedTextFiles} text files`);
 
-// 2. 从手册正文动态提取权威版本号，校验规则编号唯一性与全仓 13 处版本对齐
+// 2. 从手册正文动态提取权威版本号，校验规则编号唯一性与全仓核心版本标识对齐
 const manualPath = path.join(repoRoot, '现代 Java 开发手册（凌霄版）.md');
 const manualText = fs.readFileSync(manualPath, 'utf8');
 const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)/m);
@@ -97,25 +98,56 @@ if (manualText.includes('modern-java-manual-lingxiao.md')) {
 const versionChecks = [
   ['现代 Java 开发手册（凌霄版）.md', new RegExp(`v${escapedVer}`)],
   ['README.md', new RegExp(`v${escapedVer}`)],
+  ['README_EN.md', new RegExp(`v${escapedVer}`)],
   ['examples/pom.xml', new RegExp(`<version>${escapedVer}</version>`)],
   ['site/package.json', new RegExp(`"version":\\s*"${escapedVer}"`)],
   ['site/index.md', new RegExp(`v${escapedVer}`)],
   ['site/getting-started.md', new RegExp(`v${escapedVer}`)],
+  ['site/en/index.md', new RegExp(`v${escapedVer}`)],
+  ['site/en/getting-started.md', new RegExp(`v${escapedVer}`)],
+  ['site/en/rule-reference.md', new RegExp(`v${escapedVer}`)],
   ['site/.vitepress/config.mts', new RegExp(`releases/tag/v${escapedVer}`)],
   ['skills/modern-java-guidelines/SKILL.md', new RegExp(`v${escapedVer}`)],
   ['ai/AGENTS.md', new RegExp(`v${escapedVer}`)],
+  ['ai/AGENTS.en.md', new RegExp(`v${escapedVer}`)],
   ['ai/CLAUDE.md', new RegExp(`v${escapedVer}`)],
   ['ai/.cursor/rules/lingxiao-java.mdc', new RegExp(`v${escapedVer}`)],
+  ['ai/.cursor/rules/lingxiao-java.en.mdc', new RegExp(`v${escapedVer}`)],
   ['ai/.junie/guidelines.md', new RegExp(`v${escapedVer}`)],
   ['ai/.github/copilot-instructions.md', new RegExp(`v${escapedVer}`)]
 ];
 for (const [rel, pattern] of versionChecks) {
+  if (!visibleGitPaths.has(rel)) {
+    fail(`[Git] Required file "${rel}" is ignored by Git (check .gitignore / global gitignore)`);
+  }
   const txt = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
   if (!pattern.test(txt)) {
     fail(`[Version] Expected version ${expectedVer} missing or mismatched in ${rel}`);
   }
 }
-console.log(`✓ Checked ${seenRules.size} unique rule IDs & version v${expectedVer} alignment across ${versionChecks.length} files`);
+
+// 校验英文规则速查索引 site/en/rule-reference.md 与手册正文规则编号集合 1:1 严格对齐
+const enRuleRefPath = path.join(repoRoot, 'site/en/rule-reference.md');
+const enRuleRefText = fs.readFileSync(enRuleRefPath, 'utf8');
+const enRuleMatches = [...enRuleRefText.matchAll(/\[\*\*\[([A-Z]+-\d+)\]\*\*\]/g)].map((m) => m[1]);
+const seenEnRules = new Set();
+for (const id of enRuleMatches) {
+  if (seenEnRules.has(id)) {
+    fail(`[EN Rule Ref] Duplicate rule ID in site/en/rule-reference.md: ${id}`);
+  }
+  seenEnRules.add(id);
+  if (!seenRules.has(id)) {
+    fail(`[EN Rule Ref] Unknown rule ID "${id}" in site/en/rule-reference.md (not in root manual)`);
+  }
+}
+for (const id of seenRules) {
+  if (!seenEnRules.has(id)) {
+    fail(`[EN Rule Ref] Manual rule ID "${id}" missing from site/en/rule-reference.md`);
+  }
+}
+console.log(
+  `✓ Checked ${seenRules.size} unique rule IDs (1:1 synced with EN reference) & version v${expectedVer} alignment across ${versionChecks.length} files`
+);
 
 // 3. 校验 SKILL.md Frontmatter（兼容多行标量与嵌套映射）与 agents/openai.yaml 规范
 const skillMdPath = path.join(repoRoot, 'skills/modern-java-guidelines/SKILL.md');
@@ -244,8 +276,16 @@ function extractMarkdownLinkTargets(line) {
 
 const mdFilesToVerify = [
   'README.md',
+  'README_EN.md',
   'CONTRIBUTING.md',
   '现代 Java 开发手册（凌霄版）.md',
+  'ai/AGENTS.md',
+  'ai/AGENTS.en.md',
+  'ai/CLAUDE.md',
+  'ai/.junie/guidelines.md',
+  'ai/.github/copilot-instructions.md',
+  'ai/.cursor/rules/lingxiao-java.mdc',
+  'ai/.cursor/rules/lingxiao-java.en.mdc',
   'skills/modern-java-guidelines/SKILL.md',
   ...fs
     .readdirSync(path.join(repoRoot, 'skills/modern-java-guidelines/references'))
@@ -254,6 +294,9 @@ const mdFilesToVerify = [
 
 let totalLinksChecked = 0;
 for (const relMd of mdFilesToVerify) {
+  if (!visibleGitPaths.has(relMd)) {
+    fail(`[Git] Verified markdown/rule file "${relMd}" is ignored by Git (check .gitignore / global gitignore)`);
+  }
   const absMd = path.join(repoRoot, relMd);
   if (!fs.existsSync(absMd)) {
     fail(`[Links] Expected markdown file missing: ${relMd}`);
@@ -317,7 +360,14 @@ for (const relMd of mdFilesToVerify) {
   });
 }
 
-for (const siteDoc of ['site/index.md', 'site/getting-started.md', 'site/.vitepress/config.mts']) {
+for (const siteDoc of [
+  'site/index.md',
+  'site/getting-started.md',
+  'site/en/index.md',
+  'site/en/getting-started.md',
+  'site/en/rule-reference.md',
+  'site/.vitepress/config.mts'
+]) {
   const txt = fs.readFileSync(path.join(repoRoot, siteDoc), 'utf8');
   const ghRe = /https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^\s)"'`#]+)/g;
   let m;
@@ -415,9 +465,19 @@ if (withSite) {
   if (!fs.existsSync(distDir) || !fs.existsSync(guideDir)) {
     fail('[Site] site/.vitepress/dist or site/guide missing; run `npm --prefix site run docs:build` first');
   } else {
-    // 6a. 检查分章标题首级为 H1 且层级连续无跳级（禁止 H1 -> H3）
-    for (const f of fs.readdirSync(guideDir).filter((x) => x.endsWith('.md') && x !== 'full-manual.md')) {
-      const lines = fs.readFileSync(path.join(guideDir, f), 'utf8').split('\n');
+    // 6a. 检查分章与接入文档标题首级为 H1 且层级连续无跳级（禁止 H1 -> H3）
+    const siteStructuredDocs = [
+      ...fs
+        .readdirSync(guideDir)
+        .filter((x) => x.endsWith('.md') && x !== 'full-manual.md')
+        .map((f) => path.join(guideDir, f)),
+      path.join(repoRoot, 'site/getting-started.md'),
+      path.join(repoRoot, 'site/en/getting-started.md'),
+      path.join(repoRoot, 'site/en/rule-reference.md')
+    ];
+    for (const docPath of siteStructuredDocs) {
+      const relDoc = path.relative(repoRoot, docPath).replace(/\\/g, '/');
+      const lines = fs.readFileSync(docPath, 'utf8').split('\n');
       let fence = null;
       const levels = [];
       for (const l of lines) {
@@ -432,11 +492,11 @@ if (withSite) {
         if (hm) levels.push(hm[1].length);
       }
       if (levels.length === 0 || levels[0] !== 1) {
-        fail(`[Site] Chapter site/guide/${f} must start with an H1 heading`);
+        fail(`[Site] Document ${relDoc} must start with an H1 heading`);
       }
       for (let i = 1; i < levels.length; i++) {
         if (levels[i] - levels[i - 1] > 1) {
-          fail(`[Site] Heading jump H${levels[i - 1]} -> H${levels[i]} in site/guide/${f}`);
+          fail(`[Site] Heading jump H${levels[i - 1]} -> H${levels[i]} in ${relDoc}`);
         }
       }
     }
@@ -465,28 +525,19 @@ if (withSite) {
       htmlIdCache.set(hf, ids);
     }
 
-    const rawSiteBase = process.env.VITEPRESS_BASE || '/modern-java-guidelines/';
-    const siteBase = rawSiteBase.endsWith('/') ? rawSiteBase : `${rawSiteBase}/`;
+    const trimmedBase = (process.env.VITEPRESS_BASE || '/modern-java-guidelines/').trim();
+    const withLeadSlash = trimmedBase.startsWith('/') ? trimmedBase : `/${trimmedBase}`;
+    const siteBase = withLeadSlash.endsWith('/') ? withLeadSlash : `${withLeadSlash}/`;
     let checkedHtmlAttrs = 0;
 
-    function resolveDistTarget(fromHtmlPath, rawUrlPath) {
-      let relFromDist;
-      if (rawUrlPath.startsWith(siteBase)) {
-        relFromDist = rawUrlPath.slice(siteBase.length);
-      } else if (rawUrlPath.startsWith('/')) {
-        return null; // 非本站点 base 下的绝对路径视为错误
-      } else {
-        // cleanUrls 下 getting-started.html 的浏览器 URL 目录为站点根（或父级目录）
-        const relHtml = path.relative(distDir, fromHtmlPath).replace(/\\/g, '/');
-        const urlDir =
-          relHtml === 'index.html' || !relHtml.includes('/')
-            ? ''
-            : relHtml.endsWith('/index.html')
-              ? relHtml.slice(0, -'index.html'.length)
-              : path.posix.dirname(relHtml) + '/';
-        relFromDist = path.posix.normalize(urlDir + rawUrlPath);
+    function resolveDistTarget(rawUrlPath) {
+      if (!rawUrlPath.startsWith(siteBase)) {
+        // 要求构建后 HTML 内同源链接/静态资源一律带 siteBase 前缀，杜绝相对路径在尾部斜杠 URL 下 404
+        return null;
       }
+      let relFromDist = rawUrlPath.slice(siteBase.length);
       relFromDist = decodeURIComponent(relFromDist).replace(/\/+$/, '');
+      if (relFromDist === '..' || relFromDist.startsWith('../')) return null;
       if (relFromDist === '') return path.join(distDir, 'index.html');
       const direct = path.join(distDir, relFromDist);
       if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct;
@@ -523,7 +574,7 @@ if (withSite) {
           continue;
         }
         const [pathPart, hashPart] = url.split('#');
-        const targetFile = resolveDistTarget(hf, pathPart.split('?')[0]);
+        const targetFile = resolveDistTarget(pathPart.split('?')[0]);
         if (!targetFile) {
           fail(`[Site HTML] ${relHf} points to missing built resource/page: ${url}`);
           continue;
@@ -540,20 +591,30 @@ if (withSite) {
 
     const distZip = path.join(distDir, 'downloads/lingxiao-idea-settings.zip');
     const distSocial = path.join(distDir, 'images/social-preview.png');
+    const distGif = path.join(distDir, 'images/idea-quickfix-demo.gif');
     if (!fs.existsSync(distZip) || !fs.readFileSync(distZip).equals(fs.readFileSync(zipPath))) {
       fail('[Site] Built downloads/lingxiao-idea-settings.zip missing or out of sync');
     }
     if (!fs.existsSync(distSocial)) {
       fail('[Site] Built images/social-preview.png missing in dist');
     }
+    if (!fs.existsSync(distGif)) {
+      fail('[Site] Built images/idea-quickfix-demo.gif missing in dist');
+    }
 
-    // 6c. 复用站点共享的 createMiniSearchConfig() 对真实打包搜索索引执行全场景回归断言
+    // 6c. 复用站点共享的 createMiniSearchConfig() 对中英文双语真实打包搜索索引执行全场景回归断言
     const chunksDir = path.join(distDir, 'assets/chunks');
-    const indexChunk = fs.readdirSync(chunksDir).find((f) => f.startsWith('@localSearchIndexroot.'));
-    if (!indexChunk) {
+    const rootIndexChunk = fs.readdirSync(chunksDir).find((f) => f.startsWith('@localSearchIndexroot.'));
+    const enIndexChunk = fs.readdirSync(chunksDir).find((f) => f.startsWith('@localSearchIndexen.'));
+    if (!rootIndexChunk) {
       fail('[Search] @localSearchIndexroot chunk not found in site/.vitepress/dist/assets/chunks');
-    } else {
-      const { default: indexJson } = await import(pathToFileURL(path.join(chunksDir, indexChunk)).href);
+    }
+    if (!enIndexChunk) {
+      fail('[Search] @localSearchIndexen chunk not found in site/.vitepress/dist/assets/chunks');
+    }
+    if (rootIndexChunk && enIndexChunk) {
+      const { default: rootIndexJson } = await import(pathToFileURL(path.join(chunksDir, rootIndexChunk)).href);
+      const { default: enIndexJson } = await import(pathToFileURL(path.join(chunksDir, enIndexChunk)).href);
       const { default: MiniSearch } = await import(
         pathToFileURL(path.join(repoRoot, 'site/node_modules/minisearch/dist/es/index.js')).href
       );
@@ -570,33 +631,40 @@ if (withSite) {
       }
 
       const msCfg = createMiniSearchConfig();
-      const ms = MiniSearch.loadJSON(indexJson, {
+      const msRoot = MiniSearch.loadJSON(rootIndexJson, {
+        fields: ['title', 'titles', 'text'],
+        storeFields: ['title', 'titles'],
+        ...msCfg.options,
+        searchOptions: msCfg.searchOptions
+      });
+      const msEn = MiniSearch.loadJSON(enIndexJson, {
         fields: ['title', 'titles', 'text'],
         storeFields: ['title', 'titles'],
         ...msCfg.options,
         searchOptions: msCfg.searchOptions
       });
 
-      const vtResults = ms.search('虚拟线程');
+      const vtResults = msRoot.search('虚拟线程');
       if (vtResults.length < 4 || vtResults.length > 10) {
-        fail(`[Search] Query "虚拟线程" returned ${vtResults.length} hits (expected 4..10 precise hits)`);
+        fail(`[Search:ZH] Query "虚拟线程" returned ${vtResults.length} hits (expected 4..10 precise hits)`);
       }
       if (!vtResults[0]?.id.includes('ch01-programming#19-并发处理与上下文传递')) {
-        fail(`[Search] Top hit for "虚拟线程" unexpected: ${vtResults[0]?.id}`);
+        fail(`[Search:ZH] Top hit for "虚拟线程" unexpected: ${vtResults[0]?.id}`);
       }
       if (vtResults.some((r) => r.id.includes('full-manual') || r.id.includes('ch03-testing'))) {
-        fail('[Search] Query "虚拟线程" matched duplicate full-manual or unrelated ch03-testing');
+        fail('[Search:ZH] Query "虚拟线程" matched duplicate full-manual or unrelated ch03-testing');
       }
 
-      const requiredNonZeroQueries = [
-        ['COL-05', (r) => r.some((x) => x.id.includes('ch01-programming#18-'))],
-        ['COL05', (r) => r.some((x) => x.id.includes('ch01-programming#18-'))],
+      const requiredRootQueries = [
+        ['COL-05', (r) => r[0]?.id.includes('ch01-programming#18-')],
+        ['COL05', (r) => r[0]?.id.includes('ch01-programming#18-')],
+        ['NUM-02', (r) => r[0]?.id.includes('ch01-programming#13-')],
         ['JDK-21', (r) => r.length >= 5],
         ['JDK21', (r) => r.length >= 5],
         ['Java-21', (r) => r.length >= 5],
         ['Java21', (r) => r.length >= 5],
         ['Java8', (r) => r.length >= 5],
-        ['SHA-256', (r) => r.some((x) => x.id.includes('ch06-security'))],
+        ['SHA-256', (r) => r[0]?.id.includes('ch06-security')],
         ['UTF-8', (r) => r.length >= 2],
         ['UTF8', (r) => r.length >= 2],
         ['UTF_8', (r) => r.length >= 3],
@@ -604,6 +672,30 @@ if (withSite) {
         ['_', (r) => r[0]?.id.includes('ch01-programming#14-')],
         ['幂等', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
         ['幂等性', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['分布式锁', (r) => r[0]?.id.includes('ch01-programming#19-')],
+        ['分布式事务', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['模式匹配', (r) => r[0]?.id.includes('ch01-programming#15-')],
+        ['字段注入', (r) => r[0]?.id.includes('ch01-programming#15-')],
+        ['类型转换', (r) => r[0]?.id.includes('ch01-programming#15-') || r[0]?.id.includes('ch05-mysql-transaction#51-')],
+        ['线程安全', (r) => r[0]?.id.includes('ch01-programming#19-') || r[0]?.id.includes('ch01-programming#17-')],
+        ['本地消息表', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['SQL 注入', (r) => r[0]?.id.includes('ch06-security')],
+        ['SQL注入', (r) => r[0]?.id.includes('ch06-security')],
+        ['反序列化', (r) => r[0]?.id.includes('ch06-security')],
+        ['路径穿越', (r) => r[0]?.id.includes('ch06-security')],
+        ['越权访问', (r) => r[0]?.id.includes('ch06-security')],
+        ['HashMap.newHashMap', (r) => r[0]?.id.includes('ch01-programming#18-')],
+        ['缓存雪崩', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['日志脱敏', (r) => r[0]?.id.includes('ch02-exception-logging#24-') || r[0]?.id.includes('ch06-security')],
+        ['参数个数', (r) => r[0]?.id.includes('ch07-ai-coding#75-')],
+        ['大事务', (r) => r.some((x) => x.id.includes('ch05-mysql-transaction'))],
+        ['并行流', (r) => r.some((x) => x.id.includes('ch01-programming#18-'))],
+        ['结构化并发', (r) => r.some((x) => x.id.includes('ch01-programming#19-'))],
+        ['方法长度', (r) => r[0]?.id.includes('ch07-ai-coding#75-')],
+        ['MDC', (r) => r[0]?.id.includes('ch01-programming#19-')],
+        ['java:S2111', (r) => r.length >= 1],
+        ['ErrorProne', (r) => r.length >= 1],
+        ['idempotent', (r) => r.length >= 1],
         ['原子性', (r) => r.length >= 1],
         ['构造函数', (r) => r.length >= 3],
         ['try-w', (r) => r.length >= 2],
@@ -611,15 +703,86 @@ if (withSite) {
         ['虚拟线程 synchronized', (r) => r.length >= 2 && r.length <= 5]
       ];
 
-      for (const [q, predicate] of requiredNonZeroQueries) {
-        const res = ms.search(q);
+      for (const [q, predicate] of requiredRootQueries) {
+        const res = msRoot.search(q);
         if (res.length === 0 || !predicate(res)) {
-          fail(`[Search] Regression assertion failed for query "${q}" (hits=${res.length})`);
+          fail(`[Search:ZH] Regression assertion failed for query "${q}" (hits=${res.length}, top=${res[0]?.id})`);
         }
       }
 
+      const requiredEnQueries = [
+        ['COL-05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
+        ['COL05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
+        ['NUM-02', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
+        ['TXN-04', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
+        ['TXN04', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
+        ['SEC-06', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['AGT-08', (r) => r[0]?.id.includes('/en/rule-reference#73-')],
+        ['GATE-01', (r) => r[0]?.id.includes('/en/rule-reference#appendix')],
+        ['NAM-03', (r) => r[0]?.id.includes('/en/rule-reference#11-')],
+        ['ScopedValue', (r) => r[0]?.id.includes('/en/rule-reference#19-')],
+        ['Gatherers', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
+        ['Virtual Threads', (r) => r[0]?.id.includes('/en/rule-reference#19-')],
+        ['BigDecimal', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
+        ['Outbox', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
+        ['idempotent', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
+        ['idempotency', (r) => r[0]?.id.includes('/en/rule-reference#52-') || r[0]?.id.includes('/en/rule-reference#51-')],
+        ['SSRF', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['IDOR', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['SHA-256', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['HKDF-SHA256', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['OutOfMemoryError', (r) => r[0]?.id.includes('/en/rule-reference#42-')],
+        ['java:S2111', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
+        ['deserialization', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['deserialize', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['path traversal', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['field injection', (r) => r[0]?.id.includes('/en/rule-reference#15-')],
+        ['@Nullable', (r) => r[0]?.id.includes('/en/rule-reference#16-')],
+        ['@NullMarked', (r) => r[0]?.id.includes('/en/rule-reference#16-')],
+        ['sealed', (r) => r[0]?.id.includes('/en/rule-reference#15-')],
+        ['ErrorProne', (r) => r.some((x) => x.id.includes('/en/rule-reference#16-') || x.id.includes('/en/getting-started'))],
+        ['method length', (r) => r.some((x) => x.id.includes('/en/rule-reference#73-') || x.id.includes('/en/getting-started'))],
+        ['pattern matching', (r) => r[0]?.id.includes('/en/rule-reference#15-')],
+        ['MDC', (r) => r[0]?.id.includes('/en/rule-reference#19-')],
+        ['NullAway', (r) => r.some((x) => x.id.includes('/en/getting-started') || x.id.includes('/en/rule-reference#16-'))],
+        ['JSpecify', (r) => r[0]?.id.includes('/en/rule-reference#16-')],
+        ['MockitoBean', (r) => r.some((x) => x.id.includes('/en/rule-reference#31-') || x.id.includes('/en/getting-started'))],
+        ['Locale.ROOT', (r) => r[0]?.id.includes('/en/rule-reference#23-')],
+        ['Quick Start', (r) => r.some((x) => x.id.includes('/en/getting-started'))],
+        ['_', (r) => r[0]?.id.includes('/en/rule-reference#14-')],
+        ['Java-21', (r) => r.length >= 2],
+        ['Java21', (r) => r.length >= 2]
+      ];
+
+      for (const [q, predicate] of requiredEnQueries) {
+        const res = msEn.search(q);
+        if (res.length === 0 || !predicate(res)) {
+          fail(`[Search:EN] Regression assertion failed for query "${q}" (hits=${res.length}, top=${res[0]?.id})`);
+        }
+      }
+
+      // 全量穷举校验：手册全部 124 个规则编号（带连字符与不带连字符，共 496 次查询）在中英文双索引中 100% 首条精准命中正式条款
+      for (const ruleId of seenRules) {
+        const compactId = ruleId.replace('-', '');
+        const zhHit1 = msRoot.search(ruleId);
+        const zhHit2 = msRoot.search(compactId);
+        if (!zhHit1[0]?.id.includes('/guide/') || !zhHit2[0]?.id.includes('/guide/')) {
+          fail(`[Search:ZH] Rule ID "${ruleId}" or "${compactId}" failed to rank /guide/ #1 in root search index`);
+        }
+        const enHit1 = msEn.search(ruleId);
+        const enHit2 = msEn.search(compactId);
+        if (
+          !enHit1[0]?.id.includes('/en/rule-reference') ||
+          !enHit2[0]?.id.includes('/en/rule-reference')
+        ) {
+          fail(`[Search:EN] Rule ID "${ruleId}" or "${compactId}" failed to rank /en/rule-reference #1 in EN search index`);
+        }
+      }
+
+      const totalSearchAssertions =
+        requiredRootQueries.length + 1 + requiredEnQueries.length + seenRules.size * 4;
       console.log(
-        `✓ Passed VitePress HTML link/anchor audit (${checkedHtmlAttrs} refs across ${htmlFiles.length} pages) & ${requiredNonZeroQueries.length + 1} search regression assertions`
+        `✓ Passed VitePress HTML link/anchor audit (${checkedHtmlAttrs} refs across ${htmlFiles.length} pages) & ${totalSearchAssertions} bilingual search assertions`
       );
     }
   }

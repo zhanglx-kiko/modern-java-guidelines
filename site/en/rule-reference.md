@@ -1,0 +1,285 @@
+# Rule & Gate Reference (All 124 Rules)
+
+Complete English index of all **124 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.3.2)**. Clicking any `[RULE-ID]` opens the corresponding full clause and positive/negative **Java code examples** in the Chinese reference manual (`/guide/...`).
+
+- **Constraint Levels**: **Mandatory** (hard requirement; CI or code-review blocker) · **Recommended** (default engineering choice unless justified).
+- **Target JDK Sets**: `All` (`[全版本]`) covers `{8, 21, 25}` plus transitional JDK 11 / 17 modules · `JDK 8`, `JDK 21+` (`{21, 25}`), and `JDK 25` apply to their target `--release` bytecode · `Versioned` selects mutually exclusive primitives per target JDK (transitional JDK 11 / 17 projects use `[JDK 8]` as the baseline plus the [JDK 11 / 17 Transitional Whitelist](/en/getting-started#jdk-11-17-transitional-whitelist)).
+
+---
+
+## Chapter 1 · Programming Rules
+
+### 1.1 Naming Style
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[NAM-01]**](/guide/ch01-programming#nam-01) | Mandatory | `All` | Use English identifiers only (no pinyin-English hybrids or Chinese characters); never start or end identifiers with `_` or `$` (except standalone unnamed `_` on `JDK 25`). | Review |
+| [**[NAM-02]**](/guide/ch01-programming#nam-02) | Mandatory | `All` | Use `UpperCamelCase` for classes with consistent layer suffixes (`DO`, `DTO`, `VO`, `BO`, `PO`, `Cmd`, `Qry`, `Event`, `Assembler`), `lowerCamelCase` for methods/fields/parameters/locals, and `UPPER_SNAKE_CASE` for `static final` constants. | Review |
+| [**[NAM-03]**](/guide/ch01-programming#nam-03) | Mandatory | `All` | Never prefix boolean fields, local variables, DTO/DO properties, or `record` components with `is` (prevents Jackson/MyBatis/Spring property-mapping mismatches). | IDEA SSR / Review |
+| [**[NAM-04]**](/guide/ch01-programming#nam-04) | Mandatory | `All` | Use lowercase single-word dot-separated package segments and singular domain package names (e.g., `com.lingxiao.order.domain`). | Review |
+| [**[NAM-05]**](/guide/ch01-programming#nam-05) | Recommended | `All` | Name collections and maps after domain semantics and key-value relationships (`ordersByNo`), never generic container names (`list`, `map`, `data`, `res`). | Review |
+
+### 1.2 Formatting & Modern Layout
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[FMT-01]**](/guide/ch01-programming#fmt-01) | Mandatory | `All` | Lock formatting with `palantir-java-format` (`PALANTIR` style): 4-space indentation, no tabs, and a 120-column line limit. | Spotless / `.editorconfig` |
+| [**[FMT-02]**](/guide/ch01-programming#fmt-02) | Mandatory | `All` | Forbid wildcard `import xxx.*;` in production code and `import module` on JDK 25; test static wildcards allow only JUnit Jupiter `Assertions.*`, AssertJ `Assertions.*`, and `Mockito.*`. | Spotless / IDEA |
+| [**[FMT-03]**](/guide/ch01-programming#fmt-03) | Recommended | `JDK 21+` | Use multi-line Text Blocks (`"""`) with closing `"""` on its own line for >2-line SQL, JSON, HTML, XML, or regexes instead of `+ "\n" +` concatenation. | Review |
+| [**[FMT-04]**](/guide/ch01-programming#fmt-04) | Recommended | `JDK 21+` | Delegate line wrapping of long `record` headers, `Stream` pipelines, and `CompletableFuture` chains (>120 columns) to `palantir-java-format` without manual column alignment. | Spotless |
+| [**[FMT-05]**](/guide/ch01-programming#fmt-05) | Recommended | `All` | Group digits with underscores in numeric literals exceeding 5 decimal digits or hex masks (e.g., `1_000_000L`, `0xFF00_FF00`). | Review |
+
+### 1.3 Constants, Numbers & Monetary Precision
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[NUM-01]**](/guide/ch01-programming#num-01) | Mandatory | `All` | Forbid magic values in business logic; model status/error/type codes as `enum` types and use uppercase `L` on `long` literals. | IDEA / Review |
+| [**[NUM-02]**](/guide/ch01-programming#num-02) | Mandatory | `All` | Never use `float`/`double` or `new BigDecimal(double)` for money/rates; compare `BigDecimal` via `compareTo == 0`, pass explicit scale + `RoundingMode` to `divide`, and serialize with `toPlainString()`. | IDEA SSR / Sonar `S2111` / PMD |
+| [**[NUM-03]**](/guide/ch01-programming#num-03) | Mandatory | `All` | Compare boxed wrapper types (`Integer`, `Long`, `Boolean`) via `equals` or `Objects.equals(a, b)` (never `==`), ensuring both operands and `Map` lookup keys share the exact same wrapper type (standardize cross-layer primary-key IDs as `Long`). | IDEA / PMD |
+| [**[NUM-04]**](/guide/ch01-programming#num-04) | Mandatory | `All` | Guard against auto-unboxing `NullPointerException` when reading nullable DB aggregates, RPC fields, Map entries, or mixed primitive/boxed ternary expressions (`cond ? 0 : nullableBoxed`). | IDEA / NullAway |
+| [**[NUM-05]**](/guide/ch01-programming#num-05) | Mandatory | `All` | Prevent signed integer overflow on untrusted pagination offsets, file sizes, inventory deltas, cent conversions, and TTL math using `Math.addExact`, `subtractExact`, `multiplyExact`, and `toIntExact`. | Review / Unit Test |
+| [**[NUM-06]**](/guide/ch01-programming#num-06) | Recommended | `JDK 21+` | Bound values to `[min, max]` with `Math.clamp(value, min, max)` rather than nested `Math.max(min, Math.min(max, val))`. | Sonar `S6885`, `S6913` |
+| [**[NUM-07]**](/guide/ch01-programming#num-07) | Mandatory | `All` | Prorate monetary discounts/fees across line items via the largest-remainder method so `sum(shares) == total` and `0 <= share <= lineCap` (never dump all remainder onto one item); partial refunds must return persisted forward-allocated line shares rather than recalculating ratios. | Unit Test / Review |
+
+### 1.4 Local Variable Type Inference & Unnamed Variables
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[VAR-01]**](/guide/ch01-programming#var-01) | Mandatory | `JDK 21+` | Use `var` only when the local type is obvious from the right-hand side (`new`, explicit static factories, `try-with-resources`); forbid `var` with diamond `<>`, opaque return types, or numeric literals. | Sonar `S6212` / Review |
+| [**[VAR-02]**](/guide/ch01-programming#var-02) | Recommended | `JDK 25` | Replace unused `catch` parameters, lambda arguments, `for` elements, resource handles, and `record` pattern components with unnamed variables/patterns `_` (JEP 456). | Sonar `S7467` |
+
+### 1.5 OOP, Records, Sealed Types & Pattern Matching
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[DOP-01]**](/guide/ch01-programming#dop-01) | Mandatory | `All` | Annotate all overridden/implemented methods with `@Override`; never expose untyped `Map<String, Object>`, `JSONObject`, or raw `Object` payloads in HTTP/RPC/MQ contracts. | javac / IDEA / PMD / Review |
+| [**[DOP-02]**](/guide/ch01-programming#dop-02) | Recommended | `JDK 21+` | Follow Data-Oriented Programming for new stateless carriers (`Req`, `Resp`, `Cmd`, `Qry`, `DTO`, `VO`, `DomainEvent`, value objects; also unlocked on transitional `JDK 17`): default to immutable `record` without Lombok `@Data`/`@Value`/`@Setter` (`@Builder` allowed with caution when components `> 5`). | Review |
+| [**[DOP-03]**](/guide/ch01-programming#dop-03) | Mandatory | `JDK 21+` | Defensively copy `List`/`Set`/`Map` components in `record` compact constructors (`List.copyOf`, etc.), forbid raw array (`T[]`/`byte[]`) `record` components, and lock `BigDecimal` value-object scales with `setScale(scale, RoundingMode.UNNECESSARY)` (never `HALF_UP` or `stripTrailingZeros()`). | Review / Unit Test |
+| [**[DOP-04]**](/guide/ch01-programming#dop-04) | Recommended | `JDK 21+` | Model closed multi-branch domain outcomes inside a single deployable unit as `sealed interface` + `record` subtypes handled by exhaustive `switch ->` and record pattern deconstruction without a catch-all `default`. | javac / Sonar `S6878` |
+| [**[DOP-05]**](/guide/ch01-programming#dop-05) | Mandatory | `JDK 21+` | Refactor `instanceof` checks followed by explicit casts to `instanceof` type pattern matching (`if (obj instanceof Order o)`). | IDEA / Sonar `S6201` |
+| [**[DOP-06]**](/guide/ch01-programming#dop-06) | Recommended | `JDK 25` | Validate or normalize constructor arguments directly in flexible constructor prologues before `super(...)` / `this(...)` (JEP 513) instead of static helper workarounds. | Review |
+| [**[DOP-07]**](/guide/ch01-programming#dop-07) | Mandatory | `JDK 25` | Forbid compact source files without an enclosing `class` and instance `void main()` methods (JEP 512) in server applications and shared libraries. | Review |
+| [**[DOP-08]**](/guide/ch01-programming#dop-08) | Recommended | `All` | Avoid boilerplate `*Service` + `*ServiceImpl` pairs for single-implementation orchestration classes; define interfaces for domain ports, ACL gateways, RPC facades, and genuine multi-strategy extension points. | Review |
+| [**[DOP-09]**](/guide/ch01-programming#dop-09) | Mandatory | `All` | Preserve cross-process and storage compatibility: forbid raw `enum` fields in RPC response DTOs / MQ payloads, forbid `Enum.ordinal()` persistence, evolve published contracts additively only, and forbid JDK serialization or polymorphic `@class` metadata in Redis/MQ. | Contract Test / Review |
+| [**[DOP-10]**](/guide/ch01-programming#dop-10) | Mandatory | `All` | Use constructor injection with `private final` fields (forbid `@Autowired` field/setter injection); enforce `lombok.config` banning `@SneakyThrows`, `@Data`, `@Cleanup`, `val`, and `@Synchronized`. | `lombok.config` / ArchUnit / Sonar `S6813` |
+
+### 1.6 Null Safety (JSpecify `@NullMarked` & `@Nullable`)
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[NUL-01]**](/guide/ch01-programming#nul-01) | Mandatory | `All` | Never return `null` from methods returning `List`, `Set`, `Map`, or arrays; return `List.of()` / `Collections.emptyList()` or an empty array (`new String[0]`). | Review |
+| [**[NUL-02]**](/guide/ch01-programming#nul-02) | Recommended | `JDK 21+` | Declare JSpecify `@NullMarked` in `package-info.java` and annotate nullable parameters/returns explicitly with `@Nullable`, verified at compile time by Error Prone (`-Xplugin:ErrorProne`) + NullAway. | Error Prone + NullAway |
+| [**[NUL-03]**](/guide/ch01-programming#nul-03) | Recommended | `All` | Return `Optional<T>` for public cross-layer single-entity queries that may be absent; never use `Optional` for fields, `record` components, parameters, or collection elements, never call unguarded `.get()`, and on `JDK 8` use `!isPresent()` / `orElseThrow(Supplier)` (not `11+` `isEmpty()` or `10+` no-arg `orElseThrow()`). | IDEA / Review |
+| [**[NUL-04]**](/guide/ch01-programming#nul-04) | Mandatory | `JDK 21+` | Use a single canonical absence contract per scenario (empty immutable collection, `Optional<T>`, package-private `@Nullable T`, caller-error domain exception `Axxxx` per `[ERR-02]`, or `sealed` result ADT); never chain `.orElse(null)` into `if (x == null)`. | NullAway / Review |
+
+### 1.7 Date, Time & Distributed Clocks
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[TIM-01]**](/guide/ch01-programming#tim-01) | Mandatory | `All` | Use `java.time` (`Instant`, `LocalDate`, `LocalDateTime`, `ZonedDateTime`, `Duration`) for all new business code; forbid `Date`, `Calendar`, and `SimpleDateFormat`. | IDEA SSR / Review |
+| [**[TIM-02]**](/guide/ch01-programming#tim-02) | Mandatory | `All` | Reuse `static final DateTimeFormatter` constants and use calendar year `yyyy` (or `uuuu` with `ResolverStyle.STRICT`), never week-based year `YYYY`. | IDEA / Sonar `S3986` |
+| [**[TIM-03]**](/guide/ch01-programming#tim-03) | Mandatory | `All` | Transmit physical instants as UTC epoch milliseconds (`Instant.toEpochMilli()`) or ISO-8601 strings with explicit offset (`Z` / `+08:00`), specify explicit business `ZoneId.of(...)` and JDBC timezones, and forbid `ZoneId.systemDefault()`. | IDEA SSR / ArchUnit |
+| [**[TIM-04]**](/guide/ch01-programming#tim-04) | Mandatory | `All` | Measure elapsed durations and timeouts with monotonic `System.nanoTime()`, never wall-clock `System.currentTimeMillis()`. | Review |
+| [**[TIM-05]**](/guide/ch01-programming#tim-05) | Mandatory | `All` | Compute calendar shifts (next year, end-of-month, leap years) via `LocalDate.plusYears` / `TemporalAdjusters` instead of hardcoded `365`-day or `30 * 86400_000L` arithmetic. | Review / Unit Test |
+| [**[TIM-06]**](/guide/ch01-programming#tim-06) | Mandatory | `All` | Inject thread-safe `java.time.Clock` instead of calling no-arg `now()`, and adjudicate concurrent expiration or ordering with authoritative database time / optimistic versions rather than skewed node clocks. | IDEA Scope / ArchUnit |
+
+### 1.8 Collections & Streams
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[COL-01]**](/guide/ch01-programming#col-01) | Mandatory | `All` | Override `equals` and `hashCode` together; never mutate fields participating in `equals`/`hashCode` after inserting an object as a `Set` element or `Map` key. | IDEA / PMD |
+| [**[COL-02]**](/guide/ch01-programming#col-02) | Mandatory | `All` | Test emptiness with `isEmpty()` instead of `size() == 0`. Use 2-arg `Collectors.toMap(k, v)` when duplicate keys indicate dirty data or pass a deterministic merge function (forbid `(v1, v2) -> v2` on unordered streams); `Collectors.toMap` rejects `null` values (`NullPointerException`), so check `containsKey` before `put` in a sequential loop (or `LinkedHashMap::put` only on ordered last-wins streams) when `null` values are valid. | IDEA / Review |
+| [**[COL-03]**](/guide/ch01-programming#col-03) | Mandatory | `All` | Never call `collection.remove`/`add` inside a `foreach` loop; use `removeIf(...)` or explicit `Iterator.remove()`. | Review |
+| [**[COL-04]**](/guide/ch01-programming#col-04) | Mandatory | `All` | Avoid `Arrays.asList` mutability traps, never cast or retain `List.subList` views across RPC/cache/long-lived references, and convert collections to arrays via `toArray(T[]::new)` (`JDK 21+`) or `toArray(new T[0])` (`JDK 8`). | Review |
+| [**[COL-05]**](/guide/ch01-programming#col-05) | Mandatory | `Versioned` | Pre-size maps/sets with `HashMap.newHashMap(expectedSize)`, `LinkedHashMap.newLinkedHashMap(expectedSize)`, or `HashSet.newHashSet(expectedSize)` on `JDK 21+` (IDEA SSR `Alt+Enter` auto-fixes explicit-type `new HashMap<K, V>((int) (col.size() / 0.75F + 1.0F))` and flags `new HashMap<>(source.size())`); use `(int) (expectedSize / 0.75F + 1.0F)` on `JDK 8`. | IDEA SSR (`Alt+Enter`) |
+| [**[COL-06]**](/guide/ch01-programming#col-06) | Mandatory | `JDK 21+` | Respect `null` rejection (including `contains(null)`) on `List.of`/`Set.of`/`Map.of`/`copyOf`; use `stream.toList()` for unmodifiable read-only lists and `toCollection(ArrayList::new)` when mutation/sorting is needed. | IDEA / Sonar `S6204` |
+| [**[COL-07]**](/guide/ch01-programming#col-07) | Recommended | `JDK 21+` | Use `SequencedCollection` methods (`getFirst()`, `getLast()`, `reversed()`, JEP 431) instead of `list.get(0)`, `list.get(list.size() - 1)`, or manual index loops. | IDEA / Sonar `S6876` |
+| [**[COL-08]**](/guide/ch01-programming#col-08) | Recommended | `JDK 25` | Use `Stream.gather(Gatherers.windowFixed / windowSliding / scan / fold)` (JEP 485) for batching, sliding windows, and stateful intermediate stream folding instead of mutating external lists inside `forEach`. | Sonar `S7481` / Review |
+| [**[COL-09]**](/guide/ch01-programming#col-09) | Mandatory | `All` | Forbid `collection.parallelStream()` on online Web/RPC request paths to prevent starving `ForkJoinPool.commonPool()`. | IDEA Scope / ArchUnit |
+
+### 1.9 Concurrency, Virtual Threads & ScopedValue
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[CON-01]**](/guide/ch01-programming#con-01) | Mandatory | `Versioned` | Create bounded, named platform thread pools explicitly (forbid `Executors.newFixedThreadPool`/`newCachedThreadPool`); on `JDK 21+`, use `newVirtualThreadPerTaskExecutor()` for blocking I/O without pooling virtual threads, setting daemon/priority, or running long CPU-bound loops, and throttle downstream concurrency via `Semaphore`. | IDEA SSR / Sonar `S6881` |
+| [**[CON-02]**](/guide/ch01-programming#con-02) | Mandatory | `Versioned` | Prevent virtual-thread carrier pinning: on `JDK 21`, forbid blocking I/O or `Object.wait()` inside `synchronized` blocks (use `ReentrantLock`); on `JDK 25` (JEP 491), guard against native/FFM upcall and `<clinit>` pinning. | Sonar `S6906` (`JDK 21`) |
+| [**[CON-03]**](/guide/ch01-programming#con-03) | Mandatory | `All` | Call `lock.lock()` immediately before `try` (with zero throwing statements in between) and always call `lock.unlock()` in `finally`. | Review / `lxlock` |
+| [**[CON-04]**](/guide/ch01-programming#con-04) | Mandatory | `Versioned` | Propagate auth/trace context safely: clean up `private static final ThreadLocal` via `remove()` in `finally` on `JDK 8/21` (never cache heavy objects in `ThreadLocal` on virtual threads); on `JDK 25`, prefer `ScopedValue` (JEP 506) with a `private static final` key and package-private `where(...).run/call` binding method inside the auth package, always chain `.run(...)`/`.call(...)` on `where(...)`, and never call `orElse(null)`. | IDEA SSR / ArchUnit / Sonar `S8432` |
+| [**[CON-05]**](/guide/ch01-programming#con-05) | Mandatory | `All` | Pass an explicit `Executor` to every `CompletableFuture.*Async` call, configure explicit timeouts (`orTimeout` on `21+` or timed `get`), forbid bare `get()`/`join()`, and handle exceptions + unwrap `CompletionException`. | Review |
+| [**[CON-06]**](/guide/ch01-programming#con-06) | Recommended | `All` | Prefer `LongAdder` over `AtomicLong` for high-contention approximate metrics/counters, never for exact balance or inventory enforcement. | Review |
+| [**[CON-07]**](/guide/ch01-programming#con-07) | Mandatory | `All` | Forbid `--enable-preview`, `jdk.incubator.*` modules, and withdrawn/preview APIs (`STR."..."`, `StructuredTaskScope`, `StableValue`) in production builds, tests, and runtimes. | Build Config / Review |
+| [**[CON-08]**](/guide/ch01-programming#con-08) | Mandatory | `All` | Acquire distributed locks (`tryLock` with wait timeout) **outside** `@Transactional` and release them in `finally` **after** transaction completion after verifying current-thread/token ownership. | Integration Test / Review |
+| [**[CON-09]**](/guide/ch01-programming#con-09) | Mandatory | `All` | Keep `ConcurrentHashMap.computeIfAbsent`/`compute`/`merge` mapping functions ultra-fast and non-blocking (zero RPC/DB I/O or recursive same-map writes under bucket locks). | Review |
+| [**[CON-10]**](/guide/ch01-programming#con-10) | Mandatory | `All` | Catch and log unexpected exceptions inside `ScheduledExecutorService` tasks so periodic schedules never silently die, avoid discarding `ExecutorService.submit()` futures, and snapshot/restore/clear SLF4J `MDC` safely via `TaskDecorator`. | Review |
+
+### 1.10 Control Flow, Regex & Boundary Validation
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[CTL-01]**](/guide/ch01-programming#ctl-01) | Mandatory | `All` | Always use braces `{}` on `if`/`else`/`for`/`while`/`do` statements and keep control-flow nesting depth `<= 3`. | IDEA / PMD / Sonar `S134` |
+| [**[CTL-02]**](/guide/ch01-programming#ctl-02) | Recommended | `JDK 21+` | Prefer arrow `switch ->` expressions/statements with comma-merged case labels over fall-through colon `switch :` or long `if-else` chains. | Sonar `S6208` |
+| [**[CTL-03]**](/guide/ch01-programming#ctl-03) | Mandatory | `All` | Precompile hot-path regular expressions into `private static final Pattern` constants, forbid catastrophic backtracking regexes (ReDoS), and reject oversized inputs up front without silent truncation. | Sonar `S5852` / Review |
+| [**[CTL-04]**](/guide/ch01-programming#ctl-04) | Mandatory | `All` | Validate untrusted inputs once at the trust boundary (nullability, max size, numeric range, enum validity, batch caps `<= 200` writes / `<= 500` reads) and avoid redundant defensive null checks inside `@NullMarked` domain layers. | Bean Validation / Review |
+
+### 1.11 Comments & Documentation
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[CMT-01]**](/guide/ch01-programming#cmt-01) | Mandatory | `All` | Write Javadoc (`/** ... */`, or `///` on `JDK 25`) on public classes, domain ports, `record` contracts, core algorithms, SDK APIs, and every `enum` constant (documenting valid state transitions on state-machine enums), never plain `//` comments. | Review |
+| [**[CMT-02]**](/guide/ch01-programming#cmt-02) | Recommended | `JDK 25` | Prefer Markdown documentation comments `///` (JEP 467) over HTML-heavy `/** ... */` in pure `JDK 25` modules. | Review |
+| [**[CMT-03]**](/guide/ch01-programming#cmt-03) | Mandatory | `All` | Explain **why** (business invariants, non-obvious trade-offs, protocol quirks) rather than restating **what** each line of code literally does. | Review |
+| [**[CMT-04]**](/guide/ch01-programming#cmt-04) | Mandatory | `All` | Delete dead code instead of committing commented-out blocks; format short-term action items as `// TODO(owner, yyyy-MM-dd): cleanup condition`. | Sonar `S125` / `lxtodo` |
+
+---
+
+## Chapter 2 · Exceptions, Error Codes, Resources & Logging
+
+### 2.1 Exception Handling
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[EXC-01]**](/guide/ch02-exception-logging#exc-01) | Mandatory | `All` | Never catch `Throwable`/`Error` in ordinary business code, never use exceptions for normal control flow, and forbid empty `catch` blocks. | IDEA / PMD |
+| [**[EXC-02]**](/guide/ch02-exception-logging#exc-02) | Mandatory | `All` | Preserve the original `cause` when wrapping/translating exceptions (`new DomainException(code, msg, cause)`) and never instantiate an exception without throwing it. | PMD / Sonar `S3984` |
+| [**[EXC-03]**](/guide/ch02-exception-logging#exc-03) | Mandatory | `All` | Forbid `return`, `break`, `continue`, or unguarded `throw` inside `finally` blocks so primary exceptions are never masked. | IDEA / PMD |
+| [**[EXC-04]**](/guide/ch02-exception-logging#exc-04) | Mandatory | `All` | Never swallow `InterruptedException`: rethrow it or immediately call `Thread.currentThread().interrupt()` before translating and exiting. | Sonar `S2142` |
+
+### 2.2 Error Codes & External Response Contracts
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[ERR-01]**](/guide/ch02-exception-logging#err-01) | Mandatory | `All` | Standardize external responses through a global exception handler (`Result<T>` for RPC/gateway APIs or RFC 9457 `ProblemDetail` for REST APIs). | Review / Contract Test |
+| [**[ERR-02]**](/guide/ch02-exception-logging#err-02) | Mandatory | `All` | Define 5-character error codes (`00000` success; `Axxxx` client/caller, `Bxxxx` internal service, `Cxxxx` third-party/downstream) as `enum` constants rather than ad-hoc strings. | Review |
+| [**[ERR-03]**](/guide/ch02-exception-logging#err-03) | Mandatory | `All` | Sanitize outward-facing error messages: never leak stack traces, `SQLException` text, table/column names, internal IPs, or filesystem paths to callers (correlate via `traceId`). | Security Review / Test |
+
+### 2.3 Resource Lifecycle, Network Timeouts & Locale Safety
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[RES-01]**](/guide/ch02-exception-logging#res-01) | Mandatory | `All` | Close locally owned streams (including `Files.list`/`walk`/`lines`/`find` and `response.body()` `InputStream` handles, since `HttpResponse` itself is not `AutoCloseable`) via `try-with-resources`; never manually `close()` shared container-managed clients or Spring `Connection`s. | IDEA / PMD / Sonar `S2095` |
+| [**[RES-02]**](/guide/ch02-exception-logging#res-02) | Mandatory | `All` | Specify `StandardCharsets.UTF_8` explicitly on byte/string conversions, file I/O, stream readers/writers, and `JDK 10+` URL encoding/decoding (`JDK 8` `URLEncoder`/`URLDecoder` passes `"UTF-8"`). | IDEA / Review |
+| [**[RES-03]**](/guide/ch02-exception-logging#res-03) | Mandatory | `All` | Configure both connect and read/request timeouts on all outbound HTTP/RPC/storage calls; reuse `java.net.http.HttpClient` as a singleton with an explicit bounded/throttled `.executor(...)` and enforce body-streaming deadlines. | Review |
+| [**[RES-04]**](/guide/ch02-exception-logging#res-04) | Mandatory | `All` | Pass `Locale.ROOT` explicitly to machine-readable formatting and case conversions (`String.format(Locale.ROOT, ...)`, `toLowerCase(Locale.ROOT)`); never format protocol numbers with locale-sensitive `String.formatted(...)`. | IDEA Scope / PMD |
+
+### 2.4 Structured Logging
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[LOG-01]**](/guide/ch02-exception-logging#log-01) | Mandatory | `All` | Code strictly against the SLF4J facade (`LoggerFactory.getLogger`); forbid `System.out`, `System.err`, `printStackTrace()`, and direct Logback/Log4j2/`java.util.logging` imports. | IDEA SSR / ArchUnit / PMD |
+| [**[LOG-02]**](/guide/ch02-exception-logging#log-02) | Mandatory | `All` | Use `{}` parameterized placeholders (never `+` concatenation; pass `Throwable` last without `{}`), and guard expensive `debug`/`trace` arguments with `isDebugEnabled()` or SLF4J 2 `log.atDebug()...addArgument(() -> ...)` (never pass `Supplier` lambdas to `log.debug("{}")`). | Review |
+| [**[LOG-03]**](/guide/ch02-exception-logging#log-03) | Mandatory | `All` | Align log levels with alerting: reserve `ERROR` for actionable system faults and `C`-class downstream failures; log expected `A`-class validation/auth/precondition rejections at `WARN`. | Review |
+| [**[LOG-04]**](/guide/ch02-exception-logging#log-04) | Mandatory | `All` | Never log `log.error` and rethrow the same exception; enrich context on the way up and log once at the trust boundary. | Review |
+| [**[LOG-05]**](/guide/ch02-exception-logging#log-05) | Mandatory | `All` | Prevent CRLF log injection (`\r`/`\n` escaping or structured JSON encoders) when logging untrusted inputs, and never dump full unmasked HTTP/RPC payloads or large collections. | Sonar `S5145` / Review |
+
+---
+
+## Chapter 3 · Unit & Contract Testing
+
+### 3.1 Test Design, Frameworks & Compatibility
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[TST-01]**](/guide/ch03-testing#tst-01) | Mandatory | `All` | Enforce the AIR principles: **Automatic** assertions (zero manual `System.out` inspection), **Independent** execution (no shared mutable state or ordering assumptions), and **Repeatable** determinism. | Maven / Gradle Test |
+| [**[TST-02]**](/guide/ch03-testing#tst-02) | Mandatory | `All` | Cover **BCDE** cases: **Border** (empty, zero, max batch, leap/expiry edges), **Correct** inputs, **Design** invariants, and **Error** paths (invalid inputs, concurrency conflicts, downstream faults). | Review / Coverage |
+| [**[TST-03]**](/guide/ch03-testing#tst-03) | Mandatory | `All` | Standardize on JUnit Jupiter (`org.junit.jupiter.api.Test`) + AssertJ + Mockito (forbid JUnit 4 `org.junit.*`), name tests semantically (`shouldBehaviorWhenCondition`), and use Awaitility / virtual clocks instead of `Thread.sleep`. | Review / `lxtest` |
+| [**[TST-04]**](/guide/ch03-testing#tst-04) | Recommended | `JDK 21+` | Keep domain unit tests pure in-memory with zero Spring context startup; verify SQL mappers, rollbacks, unique indexes, and caches via slice tests + Testcontainers. | Test Suite |
+| [**[TST-05]**](/guide/ch03-testing#tst-05) | Mandatory | `Versioned` | Use `@MockitoBean` / `@MockitoSpyBean` on Spring Boot `3.4+` and `4.x` (lock JUnit Jupiter 5 + Mockito 4.x on `JDK 8`), pass `-javaagent` explicitly in Surefire on `JDK 21+` (`mockito-core` on `5.14.0+`, `byte-buddy-agent` earlier), and avoid `@Transactional` test auto-rollback when verifying commit constraints, `AFTER_COMMIT` hooks, or concurrent updates. | IDEA Scope / Surefire |
+| [**[TST-06]**](/guide/ch03-testing#tst-06) | Mandatory | `All` | Add golden-JSON contract compatibility tests whenever evolving published HTTP/MQ/Redis schemas or upgrading Spring Boot 3 (Jackson 2) to Spring Boot 4 (Jackson 3). | Contract Test |
+
+---
+
+## Chapter 4 · Architecture & Multi-Version Build Governance
+
+### 4.1 Layered Architecture & Dual-Track Models
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[ARC-01]**](/guide/ch04-architecture-build#arc-01) | Recommended | `All` | Enforce unidirectional 4-layer dependencies (`adapter -> application -> domain <- infrastructure`) with ArchUnit; keep `domain` free of framework/ORM/outer-layer imports. | ArchUnit |
+| [**[ARC-02]**](/guide/ch04-architecture-build#arc-02) | Mandatory | `JDK 21+` | Separate mutable persistence/aggregate classes (`DO`/`PO`/JPA `@Entity`) from immutable `record` contracts (`Req`, `Resp`, `Cmd`, `Qry`, `DTO`, `VO`, `DomainEvent`); never leak `DO`/`PO` entities across APIs, and forbid `BeanUtils.copyProperties` in core business flows (use explicit `Assembler` or MapStruct). | IDEA SSR / Review |
+
+### 4.2 Build Toolchains & JVM Baselines
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[BLD-01]**](/guide/ch04-architecture-build#bld-01) | Mandatory | `All` | Lock all 5 build dimensions (Maven/Gradle wrapper, `JDK 21/25` daemon host `JAVA_HOME`, compiler JDK, `--release` bytecode target, and test runtime JDK). | CI Build |
+| [**[BLD-02]**](/guide/ch04-architecture-build#bld-02) | Mandatory | `All` | Use `maven-toolchains-plugin` + `<release>` in Maven, declare explicit `<annotationProcessorPaths>` on `JDK 23+` / `JDK 25` (where implicit processor discovery is disabled), and align processor versions (e.g., Lombok `1.18.42+` on `JDK 25`) with the compiler `javac` JDK. | `pom.xml` / CI |
+| [**[BLD-03]**](/guide/ch04-architecture-build#bld-03) | Mandatory | `All` | Declare explicit `java.toolchain.languageVersion` and `annotationProcessor` configurations in `build.gradle.kts`, lock `wrapper` versions in VCS, and use **Gradle `9.1.0+`** when running on or targeting `JDK 25`. | Gradle Check |
+| [**[JVM-01]**](/guide/ch04-architecture-build#jvm-01) | Mandatory | `All` | Match container JVM flags and Spring Boot generations to the target JDK (`JDK 8` container awareness + G1GC, `JDK 21` `-XX:+UseZGC -XX:+ZGenerational`, `JDK 25` default generational `-XX:+UseZGC`); never copy JVM startup scripts blindly across generations. | Deployment Check |
+| [**[JVM-02]**](/guide/ch04-architecture-build#jvm-02) | Mandatory | `All` | Configure `-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=...` on all production container JVMs. | Deployment Check |
+| [**[SDK-01]**](/guide/ch04-architecture-build#sdk-01) | Mandatory | `All` | Split internal shared SDKs into a dependency-free `JDK 8` core (`xxx-common-core`) and separate `JDK 21+` Spring Boot 3 (Spring 6 / Jackson 2) vs Boot 4 (Spring 7 / Jackson 3) starters, using Multi-Release JARs (`MRJAR`) for optional `21/25` optimizations. | Build / Packaging |
+
+---
+
+## Chapter 5 · MySQL, Transactions & Caching
+
+### 5.1 Schema, Indexing & Dynamic SQL Safety
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[SQL-01]**](/guide/ch05-mysql-transaction#sql-01) | Mandatory | `All` | Use `utf8mb4`, lowercase `snake_case` identifiers, `Boolean` without `is` prefix for `tinyint` `is_xxx` columns **paired with explicit ORM column mapping** (`<result>` / `@TableField` / `@Column`), `decimal` or signed `bigint` cents for money, and signed `bigint` `id` + audit timestamp columns on every business table. | Schema Review |
+| [**[SQL-02]**](/guide/ch05-mysql-transaction#sql-02) | Mandatory | `All` | Enforce business uniqueness (order numbers, idempotency keys, tenant-scoped codes) with database `UNIQUE` indexes (`uk_*`) over `NOT NULL` columns, using `delete_token` (`0` vs row `id`) rather than `is_deleted` on soft-deleted unique tables. | DDL / Integration Test |
+| [**[SQL-03]**](/guide/ch05-mysql-transaction#sql-03) | Mandatory | `All` | Forbid `SELECT *`, joins across `> 3` tables, mismatched join column types/collations, `IN (...)` lists exceeding `500` items, functions/arithmetic/leading wildcards (`LIKE '%x'`)/implicit type conversions on indexed columns, and raw deep `LIMIT offset, size` pagination (use seek pagination or covering-index deferred joins). | SQL Review |
+| [**[SQL-04]**](/guide/ch05-mysql-transaction#sql-04) | Recommended | `JDK 21+` | Project read-only pagination and reporting queries directly into immutable `record` DTOs in MyBatis 3.5+ or Spring Data JPA 3/4. | Review |
+| [**[SQL-05]**](/guide/ch05-mysql-transaction#sql-05) | Mandatory | `All` | Never wrap core `UPDATE`/`DELETE` `WHERE` predicates (`id`, order key, `tenant_id`) inside dynamic `<if>` tags, validate non-empty lists before `IN <foreach>`, and register `BlockAttackInnerInterceptor` in MyBatis-Plus. | Interceptor / Mapper Test |
+
+### 5.2 Transactions, Caching, Atomic Updates & Outbox
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[TXN-01]**](/guide/ch05-mysql-transaction#txn-01) | Mandatory | `All` | Enforce the 4 transaction laws: declare `@Transactional(rollbackFor = Exception.class)`, invoke through the Spring proxy (no `this.` self-invocation), perform **zero remote HTTP/RPC/MQ I/O inside active transactions**, and eliminate N+1 loop queries. | Sonar `S2229` / Review |
+| [**[TXN-02]**](/guide/ch05-mysql-transaction#txn-02) | Mandatory | `JDK 21+` | Keep HikariCP `maximum-pool-size` sized to downstream DB capacity (`10` to `50`) with tight `connection-timeout` when enabling virtual threads; never scale DB pool size with virtual-thread concurrency. | Config Review |
+| [**[TXN-03]**](/guide/ch05-mysql-transaction#txn-03) | Recommended | `All` | Prefix Redis keys with tenant/domain + schema version (`trade:order:v2:{tenantId}:{orderId}`), add TTL jitter against cache avalanches, and follow Cache-Aside write ordering: **update the database first and delete cache after transaction commit** (with retry or bounded staleness if deletion fails). | Review |
+| [**[TXN-04]**](/guide/ch05-mysql-transaction#txn-04) | Mandatory | `All` | Mutate balances, inventory, coupons, and state machines via atomic conditional SQL `UPDATE ... WHERE` predicates (owner, non-deleted token, expected state/version, sufficient balance) and strictly verify affected rows (`rows == 1`; rollback immediately if `rows > 1`). | Concurrency Test / Review |
+| [**[TXN-05]**](/guide/ch05-mysql-transaction#txn-05) | Mandatory | `All` | Enforce persistent DB-backed idempotency (`tenant + actor + op + key` + payload hash) on retryable/idempotent write endpoints and consumers, and persist critical domain events to a same-transaction **Transactional Outbox** rather than in-memory `afterCommit` hooks alone. | Integration Test / Review |
+
+---
+
+## Chapter 6 · Secure Coding
+
+### 6.1 Injection, Files, Cryptography, Secrets & Access Control
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[SEC-01]**](/guide/ch06-security#sec-01) | Mandatory | `All` | Prevent SQL injection: always bind parameters (`#{}` in MyBatis, `PreparedStatement` `?`), and validate any dynamic table/sort identifiers (`${}`) against a hardcoded enum whitelist. | Sonar `S2077` |
+| [**[SEC-02]**](/guide/ch06-security#sec-02) | Mandatory | `All` | Forbid untrusted deserialization (`ObjectInputStream`, `XMLDecoder`, Fastjson `AutoType`, and global Jackson `activateDefaultTyping`); disable DTDs and external entities (XXE) explicitly per XML parser type. | Security Review / Test |
+| [**[SEC-03]**](/guide/ch06-security#sec-03) | Mandatory | `All` | Prevent path traversal, symlink escape, and Zip Bombs on server-controlled upload/archive paths: write server-generated names (`CREATE_NEW`) under a private root, normalize `target = realRoot.resolve(input).normalize()` verifying `target.startsWith(realRoot) && !target.equals(realRoot)`, reject `Files.isSymbolicLink` segments, verify `toRealPath().startsWith(realRoot)` on the nearest existing ancestor, reject archive symlinks/hardlinks, and enforce streamed max-entries, per-entry, and total-byte caps. | Sonar `S2083` / Test |
+| [**[SEC-04]**](/guide/ch06-security#sec-04) | Mandatory | `All` | Use `SecureRandom` for tokens/salts/IVs, forbid MD5/SHA-1/DES/3DES/RC4/ECB, use `SHA-256`+, encrypt symmetrically with `AES/GCM/NoPadding` (fresh 12-byte IV per call), hash passwords with Argon2id/BCrypt, and prefer `javax.crypto.KDF` (`HKDF-SHA256`, JEP 510) for high-entropy key derivation on `JDK 25`. | IDEA Scope / Sonar `S2245`, `S5542` |
+| [**[SEC-05]**](/guide/ch06-security#sec-05) | Mandatory | `All` | Maintain zero hardcoded credentials/keys/tokens in code, configs, or tests (inject via KMS/env), and override `toString()` on credential/PII carriers to mask sensitive fields. | Sonar `S2068`, `S6418` |
+| [**[SEC-06]**](/guide/ch06-security#sec-06) | Mandatory | `All` | Prevent IDOR by reading actor/tenant identity solely from the verified security context (never client `userId`/`buyerId`/`tenantId`), and block SSRF + DNS rebinding on outbound URLs: enforce `https` + port whitelist, disable HTTP redirects, validate **all** resolved A/AAAA records to reject loopback, RFC1918, `169.254.0.0/16`, `100.64.0.0/10`, `0.0.0.0/8`, `198.18.0.0/15`, multicast, IPv6 loopback/link-local/ULA/mapped, and 6to4/Teredo/NAT64 ranges, and pin the validated IP. | Security Test / Review |
+
+---
+
+## Chapter 7 · AI Coding Agent Rules
+
+### 7.1 Anti-Hallucination & Clean Diff Discipline
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[AGT-01]**](/guide/ch07-ai-coding#agt-01) | Mandatory | `All` | Enforce zero API hallucinations (forbid `STR."..."`, `StructuredTaskScope`, `StableValue`, `ScopedValue.orElse(null)`), exact `jakarta.*` vs Java SE `javax.sql.*`/`javax.crypto.*` namespaces, Spring Boot 4 Jackson 3 (`tools.jackson.*`) awareness, and zero unapproved dependencies. | javac / Step-0 Probe |
+| [**[AGT-02]**](/guide/ch07-ai-coding#agt-02) | Mandatory | `All` | Write concise, idiomatic code free of boilerplate filler: flatten control flow with guard clauses, prefer clear `for` loops over nested Streams with wrapped checked exceptions, omit redundant step comments, and apply the Rule of Three before introducing `Strategy`/`Factory`/`Abstract` layers. | Review |
+| [**[AGT-03]**](/guide/ch07-ai-coding#agt-03) | Mandatory | `All` | Produce surgical, minimal diffs (respect Spotless `ratchetFrom` and published API contracts) and ask explicit clarifying questions when monetary rounding modes, concurrency conflict policies, or idempotency scopes are unspecified. | Diff Review |
+
+### 7.2 Cross-Generation Matrices & Delivery Verification
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[AGT-04]**](/guide/ch07-ai-coding#agt-04) | Mandatory | `Versioned` | Lock code generation to the target column (`[JDK 8]`, `[JDK 21]`, or `[JDK 25]`) across Streams, `HashMap` sizing, `SequencedCollection`, `Gatherers`, `Optional` (`JDK 8` `isPresent()`/`orElseThrow(Supplier)` vs `21+` `isEmpty()`/no-arg `orElseThrow()`), `switch`, unnamed `_`, concurrency, `ScopedValue`, `Locale.ROOT`, constructor prologues, and SLF4J `atDebug()`. | Step-0 / javac |
+| [**[AGT-05]**](/guide/ch07-ai-coding#agt-05) | Mandatory | `JDK 21+` | Select the right Java construct per model role: `record` for new DTO/Cmd/Qry/VO/ValueObject/Event contracts, `sealed interface` + `record` for intra-service ADTs, and `class` for ORM entities and stateful Aggregate Roots. | Review |
+| [**[AGT-06]**](/guide/ch07-ai-coding#agt-06) | Mandatory | `All` | Complete the 8-point Definition of Done before delivery (version/namespace check, money/time/null safety, lock/transaction/Outbox integrity, resource/UTF-8/`Locale.ROOT`, IDOR/SSRF/logging safety, clean imports/complexity, tests, and executed `./mvnw verify` or `./gradlew check`). | CI / Agent DoD |
+| [**[AGT-07]**](/guide/ch07-ai-coding#agt-07) | Recommended | `All` | Commit a concise repository-level `AGENTS.md` / `CLAUDE.md` guardrail file ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) for English repos, [`ai/AGENTS.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.md) for Chinese repos). | Repo Setup |
+
+### 7.3 AI Anti-Patterns, Complexity Thresholds & Architecture Duties
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[AGT-08]**](/guide/ch07-ai-coding#agt-08) | Mandatory | `All` | Reject all **23 high-frequency AI anti-patterns** (redundant `@NullMarked` null checks, `Optional.ofNullable` abuse, log-and-rethrow, raw `RuntimeException`, swallowed interrupts, `new BigDecimal(double)`, no-arg `now()`, N+1 loops, remote I/O inside `@Transactional`, inner distributed locks, read-modify-write balance updates, unvalidated client `userId`, etc.). | IDEA Scope / Review |
+| [**[AGT-09]**](/guide/ch07-ai-coding#agt-09) | Mandatory | `All` | Enforce quantitative complexity caps: method length `<= 80` LOC (aim `<= 40`), file length `<= 500` LOC, `<= 5` parameters on business methods and ordinary class constructors (Spring DI constructors exempt; `> 5`-component `record`s use compact constructors `public R { ... }`, with optional `@Builder` per `[DOP-02]`), `<= 3` nesting levels, `<= 15` cognitive complexity, lambda length `<= 5` LOC, zero nested ternaries, and no public boolean flag parameters. | PMD / Sonar `S138`, `S107`, `S3776` |
+| [**[AGT-10]**](/guide/ch07-ai-coding#agt-10) | Mandatory | `All` | Express each invariant in exactly one architectural layer (`adapter` `@Valid` wire format -> `domain` constructor/aggregate self-consistency -> `application` short-transaction state/balance checks) and batch external I/O outside loops. | Review |
+| [**[AGT-11]**](/guide/ch07-ai-coding#agt-11) | Recommended | `All` | Include a structured delivery summary (target JDK/Boot baseline, transaction/lock/idempotency boundaries, compatibility impact, and executed verification commands) on complex multi-module, financial, or security-sensitive changes. | PR / Agent Handoff |
+
+---
+
+## Appendix · CI Gate Execution Standard
+
+| Rule | Level | JDK | Requirement Summary | Primary Gate |
+| --- | --- | --- | --- | --- |
+| [**[GATE-01]**](/guide/appendix-gates#gate-01) | Mandatory | `All` | Bind `sonar.java.source` and explicit Quality Profiles per module, run incremental Spotless (`ratchetFrom` `origin/main`) + PMD + NullAway + ArchUnit + tests in `./mvnw verify` / `./gradlew check`, and block merges on New Code Blocker/Critical (MQR High) or confirmed Mandatory rule violations. | CI Pipeline |

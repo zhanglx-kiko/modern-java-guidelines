@@ -32,11 +32,18 @@ features:
 
 ## 编辑器诊断与自动修复预览
 
-导入 `lingxiao-idea-settings.zip` 后，IDEA 直接在编码阶段标出违规写法并提供 `Alt+Enter` 修复预览：
+导入 `lingxiao-idea-settings.zip` 后，IDEA 直接在编码阶段标出违规写法并提供 `Alt+Enter` 修复预览（下图演示 `[COL-05]` 与 `[NUM-02]` 连续触发自动修复流程，下方可展开查看 IDEA 实机截图）：
+
+![零第三方插件 IDEA 结构化搜索检查与 Alt+Enter 自动修复流程演示](/images/idea-quickfix-demo.gif)
+
+<details>
+<summary>展开查看 IDEA 实机诊断与自动修复截图</summary>
 
 ![JDK 21 示例中，IDEA 将手算容量公式替换为 HashMap.newHashMap 调用](/images/idea-quickfix-col05.jpg)
 
 ![IDEA 将 JDBC 金额文本参数的 toString() 替换为 toPlainString()](/images/idea-preview-num02.jpg)
+
+</details>
 
 ## 接入 AI 编程工具
 

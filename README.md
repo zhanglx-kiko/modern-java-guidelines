@@ -1,5 +1,7 @@
 # 现代 Java 开发手册（凌霄版）
 
+**简体中文** · [English](./README_EN.md)
+
 [![Version](https://img.shields.io/badge/version-v2.3.2-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
@@ -27,16 +29,18 @@
 
 ### 编辑器实时诊断与 `Alt+Enter` 自动修复效果
 
-导入设置后，IDEA 在编码阶段直接标出违规写法并提供现代语法替换预览（下图为 JDK 21 示例中，将传统手算容量公式 `(int) (orderNos.size() / 0.75F + 1.0F)` 自动修复为 `HashMap.newHashMap` 调用）：
+导入设置后，IDEA 在编码阶段实时标出违规写法并提供现代语法替换预览（以下动图演示 `[COL-05]` 与 `[NUM-02]` 连续触发 `Alt+Enter` 自动修复的交互流程，下方可展开查看 IDEA 实机截图）：
+
+![零第三方插件 IDEA 结构化搜索检查与 Alt+Enter 自动修复流程演示](./docs/images/idea-quickfix-demo.gif)
+
+<details>
+<summary>展开查看 IDEA 实机诊断与自动修复截图：<code>HashMap.newHashMap</code>（<code>[COL-05]</code>）、JDBC 金额文本（<code>[NUM-02]</code>）与固定容量区分</summary>
 
 ![JDK 21 示例中，IDEA 将手算容量公式替换为 HashMap.newHashMap 调用](./docs/images/idea-quickfix-col05.jpg)
 
-<details>
-<summary>展开查看更多诊断与自动修复截图：JDBC 金额文本（<code>[NUM-02]</code>）与集合固定容量区分（<code>[COL-05]</code>）</summary>
-
 ![IDEA 将 JDBC 金额文本参数的 toString() 替换为 toPlainString()](./docs/images/idea-preview-num02.jpg)
 
-`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，没有诊断）；直接传入 `orderNos.size()`（需手动改写）或手算 `(int) (size / 0.75F + 1.0F)` 容量公式（支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改为 `HashMap.newHashMap(orderNos.size())`：
+`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，没有诊断）；直接传入 `orderNos.size()`（需手动改写）或带显式键值类型手算 `(int) (size / 0.75F + 1.0F)` 容量公式（如搭配 `var` 的 `new HashMap<K, V>(...)`，支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改为 `HashMap.newHashMap(orderNos.size())`：
 
 ![同一检查下，固定容量 16 没有诊断，直接传入 orderNos.size() 的构造器被标出](./docs/images/idea-col05-capacity.png)
 
@@ -63,15 +67,16 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 覆盖上述工具及 JetBrains Junie、GitHub Copilot（适合随业务代码库统一版本控制）：
 
 1. 按下表将适用的文件复制到目标业务仓库中的指定路径；
-2. 将本仓库根目录的 **[`现代 Java 开发手册（凌霄版）.md`](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（`ai/` 下全部 5 份指引均按该文件名关联手册正文；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
+2. 将本仓库根目录的 **[`现代 Java 开发手册（凌霄版）.md`](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（纯英文协作仓库可单独使用 [`AGENTS.en.md`](./ai/AGENTS.en.md)、[`lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc) 与 [`copilot-instructions.md`](./ai/.github/copilot-instructions.md)；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |
-| Codex、Antigravity 及支持 `AGENTS.md` 的工具 | [AGENTS.md](./ai/AGENTS.md) | `AGENTS.md` |
-| Claude Code | [CLAUDE.md](./ai/CLAUDE.md) | `CLAUDE.md` |
-| Cursor | [项目规则](./ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
+| Codex、Antigravity 及支持 `AGENTS.md` 的工具（中文） | [AGENTS.md](./ai/AGENTS.md) | `AGENTS.md` |
+| Codex、Antigravity 及支持 `AGENTS.md` / `CLAUDE.md` 的工具（英文） | [AGENTS.en.md](./ai/AGENTS.en.md) | `AGENTS.md`（或 `CLAUDE.md`） |
+| Claude Code（中文） | [CLAUDE.md](./ai/CLAUDE.md) | `CLAUDE.md` |
+| Cursor（中文 / 英文） | [中文规则](./ai/.cursor/rules/lingxiao-java.mdc) · [英文规则](./ai/.cursor/rules/lingxiao-java.en.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie | [项目指引](./ai/.junie/guidelines.md) | `.junie/guidelines.md` |
-| GitHub Copilot | [仓库指引](./ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+| GitHub Copilot（英文） | [仓库指引](./ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
 
 ---
 
@@ -84,13 +89,13 @@ npx skills add zhanglx-kiko/modern-java-guidelines
    - 目标为 JDK 8、21、25 的项目分别选择 `Lingxiao-JDK8`、`Lingxiao-JDK21` 或 `Lingxiao-JDK25`；
    - **过渡期 JDK 11 / 17 项目请选择 `Lingxiao-JDK8` 作为基础方案**（该方案不会拦截 `var`、`record`、`List.of`、`Stream.toList()` 等已放行语法，仅不启用 JDK 19+/21+ 的 `HashMap.newHashMap` 与记录模式解构提示；语法白名单见[版本与维护](#版本与维护)）。
    - 在 **设置 → 编辑器 → 代码样式 → Java** 中选择 `Lingxiao` 代码样式。
-3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队共享时请勾选 **Share scope** 并将 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/creating-custom-inspections.html)）：
-   - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（改用构造器注入的 `Clock`）；
+3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队通过 Git 共享时，请先将该检查方案 `Copy to Project` 转为项目级方案，勾选自定义作用域的 **Share scope**，并将 `.idea/inspectionProfiles/` 与 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/configuring-scopes-and-file-colors.html)）：
+   - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（`LocalDate`、`LocalDateTime`、`Instant`，改用构造器注入的 `Clock`；`ZonedDateTime.now()` 另由 ArchUnit 覆盖）；
    - `COL-09`：对在线 Web/RPC 请求包启用禁用 `parallelStream()` 检查；
    - `SEC-04`：对验证码、令牌等安全敏感模块启用 `SecureRandom` 检查；
    - `AGT-08`：对异步等待场景启用禁用 `Thread.sleep` 检查；
    - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：对机器协议模块启用显式 `Locale.ROOT` 格式化检查；
-   - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 4 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
+   - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 3.4+ / 4.x 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
 
 > **环境前提与升级说明**：ZIP 只含 IDEA 设置（Community 与 Ultimate 版本均支持），无需运行脚本、安装第三方插件或修改项目依赖。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件；如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的两项 `[COL-05]` 脚本检查不会运行。升级同名全局方案时，重新导入新版设置 ZIP 并重启即可（注意重新导入会覆盖同名全局方案上的本地改动，需定制 `<scope>` 时推荐改用项目级方案）；若团队已将配置纳入项目 `.idea/` 版本控制，还需同步更新 `.idea/inspectionProfiles/` 与 `.idea/codeStyles/` 下的对应 XML（并合并保留已自定义的 `<scope>` 节点与 `.idea/scopes/`）。
 
@@ -165,7 +170,7 @@ Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引�
 - **过渡期 JDK 11 / 17 降级规则**：代际差异条款统一以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`；严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
 - **配置与文档同步维护**：
   - 修改 [IDEA 配置源文件](./idea/) 后，在仓库根目录使用跨平台 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`（[生成脚本](./scripts/build-idea-artifacts.ps1)），同步更新 `idea/project-template/`、`examples/.idea/` 检查方案及 `idea/dist/lingxiao-idea-settings.zip`。
-  - 修改手册正文后，在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`（[同步脚本](./scripts/build-skill-references.ps1)）更新 Agent Skill 的 `references/` 切片；若涉及核心强制红线、阈值或版本边界调整，请同步核对 `skills/modern-java-guidelines/SKILL.md`、`ai/`、`idea/`、`configs/` 与 `examples/`。
+  - 修改手册正文后，在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`（[同步脚本](./scripts/build-skill-references.ps1)）更新 Agent Skill 的 `references/` 切片；若涉及规则编号、核心强制红线、阈值或版本边界调整，请同步核对 `site/en/rule-reference.md`、`skills/modern-java-guidelines/SKILL.md`、`ai/`、`idea/`、`configs/`、`examples/` 与 `README.md` / `README_EN.md`。
   - [在线文档站](./site/) 本地预览或构建需 Node.js 20+，在仓库根目录执行 `npm --prefix site ci` 后运行 `npm --prefix site run docs:dev` 或 `npm --prefix site run docs:build`（前置脚本会自动从根目录手册正文同步全部章节，并将 `idea/dist/lingxiao-idea-settings.zip` 复制至站点同源下载目录）。推送 `main` 分支后由 [GitHub Actions](./.github/workflows/deploy-docs.yml) 自动构建部署至 GitHub Pages（首次在仓库 `Settings → Pages → Source` 切换为 `GitHub Actions` 后，如未自动触发，可在 `Actions` 页面手动运行一次该工作流；Fork 仓库启用 Pages 时会自动适配子路径）。
   - 仓库通过 [Verify 工作流](./.github/workflows/verify.yml) 与 [`scripts/verify-repo.mjs`](./scripts/verify-repo.mjs) 自动校验示例编译测试、派生文件同步、链接锚点与站内搜索精度；提交问题或参与修订请阅读[参与贡献与仓库维护指南](./CONTRIBUTING.md)。
 

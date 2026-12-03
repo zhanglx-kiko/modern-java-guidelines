@@ -1,0 +1,65 @@
+name: 规则探讨 / 修订建议
+description: 针对现有条款提出适用边界探讨、表述修订，或提议补充新的现代 Java、Spring Boot、数据库、安全及 AI 协同规约
+title: "[Rule] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢参与《现代 Java 开发手册（凌霄版）》的共建讨论！提交前可先在[在线文档站](https://zhanglx-kiko.github.io/modern-java-guidelines/)检索相关规则编号。
+
+  - type: input
+    id: rule-id
+    attributes:
+      label: 关联规则编号或目标章节
+      description: 修订既有规则请填写编号（如 `[COL-05]`、`[TXN-04]`、`[AGT-08]`）；提议新规则请填写拟归属章节。
+      placeholder: "例如：[CON-02] 或 第一章 1.9 并发处理与上下文传递"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: jdk-scope
+    attributes:
+      label: 涉及的目标 JDK 版本范围
+      options:
+        - label: JDK 8（存量维护）
+        - label: JDK 11 / 17（过渡期降级白名单）
+        - label: JDK 21 LTS（主力生产）
+        - label: JDK 25 LTS（新一代基线）
+
+  - type: dropdown
+    id: proposal-type
+    attributes:
+      label: 提议类型
+      options:
+        - 细化现有条款的适用边界或例外条件
+        - 修正现有条款的技术事实或版本差异
+        - 调整约束等级（【强制】/【推荐】/【参考】）
+        - 新增现代 Java / Spring Boot / 数据库 / 安全 / AI 协同编码规约
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 真实工程痛点与修订理由
+      description: 请说明该问题在实际研发、Code Review、线上故障或 AI 辅助编码中引发的具体风险。
+      placeholder: "请描述具体工程场景与原因..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: 建议的正例 / 反例代码及门禁映射（可选）
+      description: 支持标准 Markdown 代码块；若能通过 IDEA 结构化搜索（SSR）、PMD、NullAway、ArchUnit、Spotless 或 SonarQube 自动检测，欢迎一并说明。
+      placeholder: |
+        ```java
+        // 正例 / 反例代码...
+        ```
+
+  - type: textarea
+    id: references
+    attributes:
+      label: 权威参考依据（可选）
+      description: 例如 OpenJDK JEP、JDK Javadoc、Spring 官方发行说明、JSpecify 规范或可复现基准测试。

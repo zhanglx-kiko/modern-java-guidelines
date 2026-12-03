@@ -1,0 +1,636 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+const withSite = process.argv.includes('--with-site');
+
+const errors = [];
+function fail(msg) {
+  errors.push(msg);
+}
+
+// 1. 校验仓库受管文本文件的 UTF-8 无 BOM、换行符与末尾换行（遵循 .editorconfig）
+const BINARY_EXTS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.zip',
+  '.jar',
+  '.gz',
+  '.pdf',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.mp4'
+]);
+const CRLF_EXTS = new Set(['.bat', '.cmd']);
+
+const rawPaths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  cwd: repoRoot
+})
+  .toString('utf8')
+  .split('\0')
+  .filter((f) => f.length > 0);
+
+let checkedTextFiles = 0;
+for (const relPath of rawPaths) {
+  const fullPath = path.join(repoRoot, relPath);
+  if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) continue;
+  const ext = path.extname(relPath).toLowerCase();
+  if (BINARY_EXTS.has(ext)) continue;
+
+  const buf = fs.readFileSync(fullPath);
+  if (buf.length >= 2 && ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff))) {
+    fail(`[Encoding] UTF-16 BOM detected in file: ${relPath}`);
+    continue;
+  }
+  // 若前 8KB 含 NUL 字节则视为未登记扩展名的二进制文件并跳过文本换行检查
+  if (buf.subarray(0, 8192).includes(0x00)) continue;
+
+  checkedTextFiles++;
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    fail(`[Encoding] UTF-8 BOM detected in text file: ${relPath}`);
+  }
+  const text = buf.toString('utf8');
+  if (!CRLF_EXTS.has(ext) && text.includes('\r\n')) {
+    fail(`[EOL] CRLF detected in LF-only file: ${relPath}`);
+  }
+  if (text.length > 0 && !text.endsWith('\n')) {
+    fail(`[EOF] Missing final newline: ${relPath}`);
+  }
+}
+console.log(`✓ Checked encoding & line endings across ${checkedTextFiles} text files`);
+
+// 2. 从手册正文动态提取权威版本号，校验规则编号唯一性与全仓 13 处版本对齐
+const manualPath = path.join(repoRoot, '现代 Java 开发手册（凌霄版）.md');
+const manualText = fs.readFileSync(manualPath, 'utf8');
+const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)/m);
+if (!verMatch) {
+  fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
+}
+const expectedVer = verMatch ? verMatch[1] : '2.3.2';
+const escapedVer = expectedVer.replace(/\./g, '\\.');
+
+const ruleMatches = [...manualText.matchAll(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\]/gm)].map((m) => m[1]);
+const seenRules = new Set();
+for (const id of ruleMatches) {
+  if (seenRules.has(id)) {
+    fail(`[Manual] Duplicate rule ID found: ${id}`);
+  }
+  seenRules.add(id);
+}
+if (seenRules.size < 120) {
+  fail(`[Manual] Unexpectedly low rule count (${seenRules.size}), expected >= 120`);
+}
+if (manualText.includes('modern-java-manual-lingxiao.md')) {
+  fail('[Manual] Stale filename reference modern-java-manual-lingxiao.md found in manual');
+}
+
+const versionChecks = [
+  ['现代 Java 开发手册（凌霄版）.md', new RegExp(`v${escapedVer}`)],
+  ['README.md', new RegExp(`v${escapedVer}`)],
+  ['examples/pom.xml', new RegExp(`<version>${escapedVer}</version>`)],
+  ['site/package.json', new RegExp(`"version":\\s*"${escapedVer}"`)],
+  ['site/index.md', new RegExp(`v${escapedVer}`)],
+  ['site/getting-started.md', new RegExp(`v${escapedVer}`)],
+  ['site/.vitepress/config.mts', new RegExp(`releases/tag/v${escapedVer}`)],
+  ['skills/modern-java-guidelines/SKILL.md', new RegExp(`v${escapedVer}`)],
+  ['ai/AGENTS.md', new RegExp(`v${escapedVer}`)],
+  ['ai/CLAUDE.md', new RegExp(`v${escapedVer}`)],
+  ['ai/.cursor/rules/lingxiao-java.mdc', new RegExp(`v${escapedVer}`)],
+  ['ai/.junie/guidelines.md', new RegExp(`v${escapedVer}`)],
+  ['ai/.github/copilot-instructions.md', new RegExp(`v${escapedVer}`)]
+];
+for (const [rel, pattern] of versionChecks) {
+  const txt = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  if (!pattern.test(txt)) {
+    fail(`[Version] Expected version ${expectedVer} missing or mismatched in ${rel}`);
+  }
+}
+console.log(`✓ Checked ${seenRules.size} unique rule IDs & version v${expectedVer} alignment across ${versionChecks.length} files`);
+
+// 3. 校验 SKILL.md Frontmatter（兼容多行标量与嵌套映射）与 agents/openai.yaml 规范
+const skillMdPath = path.join(repoRoot, 'skills/modern-java-guidelines/SKILL.md');
+const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+const fmMatch = skillMd.match(/^---\n([\s\S]*?)\n---\n/);
+if (!fmMatch) {
+  fail('[Skill] Missing valid YAML frontmatter in skills/modern-java-guidelines/SKILL.md');
+} else {
+  const allowedKeys = new Set(['name', 'description', 'license', 'allowed-tools', 'metadata']);
+  const topValues = new Map();
+  let currentKey = null;
+
+  for (const line of fmMatch[1].split('\n')) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (/^\s+/.test(line)) {
+      if (!currentKey) {
+        fail(`[Skill] Unexpected indented line in SKILL.md frontmatter: ${line}`);
+      } else if (currentKey === 'description') {
+        topValues.set('description', `${topValues.get('description') || ''} ${line.trim()}`.trim());
+      }
+      continue;
+    }
+    const m = line.match(/^([a-z-]+):(?:\s*(.*))?$/);
+    if (!m) {
+      fail(`[Skill] Invalid frontmatter line in SKILL.md: ${line}`);
+      continue;
+    }
+    currentKey = m[1];
+    if (!allowedKeys.has(currentKey)) {
+      fail(`[Skill] Unexpected frontmatter key "${currentKey}" in SKILL.md`);
+    }
+    const rawVal = (m[2] || '').trim();
+    const val = /^[>|][-+]?$/.test(rawVal) ? '' : rawVal.replace(/^['"]|['"]$/g, '');
+    topValues.set(currentKey, val);
+  }
+
+  const skillName = topValues.get('name') || '';
+  const skillDesc = topValues.get('description') || '';
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skillName) || skillName.length > 64) {
+    fail(`[Skill] Invalid skill name "${skillName}"`);
+  }
+  if (!skillDesc || skillDesc.length > 1024 || /[<>]/.test(skillDesc)) {
+    fail('[Skill] Invalid skill description (must be 1..1024 chars and contain no < or >)');
+  }
+}
+
+const openaiYamlPath = path.join(repoRoot, 'skills/modern-java-guidelines/agents/openai.yaml');
+const openaiYaml = fs.readFileSync(openaiYamlPath, 'utf8');
+const shortDescMatch = openaiYaml.match(/short_description:\s*"([^"]+)"/);
+const defaultPromptMatch = openaiYaml.match(/default_prompt:\s*"([^"]+)"/);
+if (!shortDescMatch || shortDescMatch[1].length < 25 || shortDescMatch[1].length > 64) {
+  fail('[Skill] openai.yaml short_description must be quoted and 25..64 chars');
+}
+if (!defaultPromptMatch || !defaultPromptMatch[1].includes('$modern-java-guidelines')) {
+  fail('[Skill] openai.yaml default_prompt must explicitly mention $modern-java-guidelines');
+}
+console.log('✓ Checked Agent Skill frontmatter & openai.yaml constraints');
+
+// 4. 校验 Markdown 相对路径、精确 GitHub Slugger 标题锚点与本仓 GitHub URL
+function githubSlug(headingText) {
+  const clean = headingText
+    .replace(/<[^>]+>/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .trim()
+    .toLowerCase();
+  // 与 github-slugger 对齐：保留字母、数字、下划线、空格与连字符，单空格逐一转为 -
+  return clean.replace(/[^\p{L}\p{N}_\s-]/gu, '').replace(/ /g, '-');
+}
+
+const slugCache = new Map();
+function getSlugs(absPath) {
+  if (slugCache.has(absPath)) return slugCache.get(absPath);
+  const lines = fs.readFileSync(absPath, 'utf8').split('\n');
+  const slugs = new Set();
+  const counts = new Map();
+  let fence = null;
+  for (const line of lines) {
+    const fm = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fm) {
+      if (!fence) fence = fm[1];
+      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fence) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const m = line.match(/^#{1,6}\s+(.+)$/);
+    if (m) {
+      const baseSlug = githubSlug(m[1]);
+      const prev = counts.get(baseSlug) || 0;
+      counts.set(baseSlug, prev + 1);
+      slugs.add(prev === 0 ? baseSlug : `${baseSlug}-${prev}`);
+    }
+  }
+  slugCache.set(absPath, slugs);
+  return slugs;
+}
+
+/**
+ * 提取单行 Markdown 中的全部链接/图片目标 URL：
+ * - 先剥离行内反引号代码段（避免误判代码示例中的 `[x](y)`）；
+ * - 支持外层徽章链接 `[![alt](imgSrc)](targetHref)` 与文本内嵌套一层方括号 `[`[BLD-01]`](href)`。
+ */
+function extractMarkdownLinkTargets(line) {
+  // 仅剥离不含 ]( 的纯行内代码片段，保留带嵌套反引号标签的真实链接（如 [`[BLD-01]`](url)）
+  const stripped = line.replace(/`+[^`]+`+/g, (seg, offset, full) => {
+    const after = full.slice(offset + seg.length);
+    if (/^\s*\]\(/.test(after)) return seg;
+    return ' '.repeat(seg.length);
+  });
+
+  const targets = [];
+  // 先提取嵌套图片徽章链接的外层目标与内层图片源：[![alt](imgSrc)](outerHref)
+  const badgeRe = /\[!\[[^\]]*\]\((<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\)\]\((<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\)/g;
+  const cleaned = stripped.replace(badgeRe, (_, imgUrl, outerUrl) => {
+    targets.push(imgUrl.replace(/^<|>$/g, ''), outerUrl.replace(/^<|>$/g, ''));
+    return ' ';
+  });
+
+  // 再提取普通链接与包含一层嵌套方括号的链接（如 [`[BLD-01]`](href)）
+  const linkRe = /!?\[(?:[^\[\]]|\[[^\]]*\])*\]\((<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\)/g;
+  let m;
+  while ((m = linkRe.exec(cleaned)) !== null) {
+    targets.push(m[1].replace(/^<|>$/g, ''));
+  }
+  return targets;
+}
+
+const mdFilesToVerify = [
+  'README.md',
+  'CONTRIBUTING.md',
+  '现代 Java 开发手册（凌霄版）.md',
+  'skills/modern-java-guidelines/SKILL.md',
+  ...fs
+    .readdirSync(path.join(repoRoot, 'skills/modern-java-guidelines/references'))
+    .map((f) => `skills/modern-java-guidelines/references/${f}`)
+];
+
+let totalLinksChecked = 0;
+for (const relMd of mdFilesToVerify) {
+  const absMd = path.join(repoRoot, relMd);
+  if (!fs.existsSync(absMd)) {
+    fail(`[Links] Expected markdown file missing: ${relMd}`);
+    continue;
+  }
+  const baseDir = path.dirname(absMd);
+  const selfSlugs = getSlugs(absMd);
+  const lines = fs.readFileSync(absMd, 'utf8').split('\n');
+  let fence = null;
+
+  lines.forEach((line, idx) => {
+    const fm = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fm) {
+      if (!fence) fence = fm[1];
+      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fence) fence = null;
+      return;
+    }
+    if (fence) return;
+
+    for (const rawUrl of extractMarkdownLinkTargets(line)) {
+      totalLinksChecked++;
+      const ghMatch = rawUrl.match(
+        /^https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^#?]+)/
+      );
+      if (ghMatch) {
+        const ghRel = decodeURIComponent(ghMatch[1]);
+        if (!fs.existsSync(path.join(repoRoot, ghRel))) {
+          fail(`[Links] ${relMd}:${idx + 1} GitHub URL points to non-existent repo path: ${rawUrl}`);
+        }
+        continue;
+      }
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl)) {
+        if (!/^(?:https?|mailto):/i.test(rawUrl)) {
+          fail(`[Links] ${relMd}:${idx + 1} unsupported URL scheme: ${rawUrl}`);
+        }
+        continue;
+      }
+
+      if (rawUrl.startsWith('#')) {
+        const anchor = decodeURIComponent(rawUrl.slice(1));
+        if (!selfSlugs.has(anchor)) {
+          fail(`[Links] ${relMd}:${idx + 1} broken self-anchor: ${rawUrl}`);
+        }
+        continue;
+      }
+
+      const [relPart, hashPart] = rawUrl.split('#');
+      const targetAbs = path.resolve(baseDir, decodeURIComponent(relPart));
+      if (!fs.existsSync(targetAbs)) {
+        fail(`[Links] ${relMd}:${idx + 1} missing target path: ${rawUrl}`);
+        continue;
+      }
+      if (hashPart && fs.statSync(targetAbs).isFile() && targetAbs.endsWith('.md')) {
+        const targetSlugs = getSlugs(targetAbs);
+        const anchor = decodeURIComponent(hashPart);
+        if (!targetSlugs.has(anchor)) {
+          fail(`[Links] ${relMd}:${idx + 1} broken target-anchor: ${rawUrl}`);
+        }
+      }
+    }
+  });
+}
+
+for (const siteDoc of ['site/index.md', 'site/getting-started.md', 'site/.vitepress/config.mts']) {
+  const txt = fs.readFileSync(path.join(repoRoot, siteDoc), 'utf8');
+  const ghRe = /https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^\s)"'`#]+)/g;
+  let m;
+  while ((m = ghRe.exec(txt)) !== null) {
+    totalLinksChecked++;
+    const ghRel = decodeURIComponent(m[1]);
+    if (!fs.existsSync(path.join(repoRoot, ghRel))) {
+      fail(`[Links] ${siteDoc} references missing repo path: ${ghRel}`);
+    }
+  }
+}
+console.log(`✓ Checked ${totalLinksChecked} Markdown & repository links (including badge & nested links)`);
+
+// 5. 跨平台校验 idea/dist/lingxiao-idea-settings.zip 内部条目与源文件字节一致性
+function readZipEntries(zipBuffer) {
+  let eocdOffset = -1;
+  for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
+    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) throw new Error('Invalid ZIP: EOCD not found');
+  const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
+  const cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
+
+  const entries = [];
+  let ptr = cdOffset;
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (zipBuffer.readUInt32LE(ptr) !== 0x02014b50) {
+      throw new Error('Invalid ZIP: Central Directory signature mismatch');
+    }
+    const method = zipBuffer.readUInt16LE(ptr + 10);
+    const compressedSize = zipBuffer.readUInt32LE(ptr + 20);
+    const uncompressedSize = zipBuffer.readUInt32LE(ptr + 24);
+    const nameLen = zipBuffer.readUInt16LE(ptr + 28);
+    const extraLen = zipBuffer.readUInt16LE(ptr + 30);
+    const commentLen = zipBuffer.readUInt16LE(ptr + 32);
+    const localHeaderOffset = zipBuffer.readUInt32LE(ptr + 42);
+    const name = zipBuffer.subarray(ptr + 46, ptr + 46 + nameLen).toString('utf8');
+
+    if (zipBuffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+      throw new Error(`Invalid ZIP local header for ${name}`);
+    }
+    const localNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
+    const localExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    const rawSlice = zipBuffer.subarray(dataStart, dataStart + compressedSize);
+    const data = method === 0 ? rawSlice : method === 8 ? zlib.inflateRawSync(rawSlice) : null;
+    if (!data || data.length !== uncompressedSize) {
+      throw new Error(`Failed to decompress ZIP entry ${name}`);
+    }
+    entries.push({ name, data });
+    ptr += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+const zipPath = path.join(repoRoot, 'idea/dist/lingxiao-idea-settings.zip');
+const zipEntries = readZipEntries(fs.readFileSync(zipPath));
+const expectedZipMap = [
+  ['IntelliJ IDEA Global Settings', null],
+  ['codestyles/Lingxiao.xml', 'idea/codestyle/lingxiao-codestyle.xml'],
+  ['inspection/Lingxiao-JDK21.xml', 'idea/inspections/lingxiao-jdk21.xml'],
+  ['inspection/Lingxiao-JDK25.xml', 'idea/inspections/lingxiao-jdk25.xml'],
+  ['inspection/Lingxiao-JDK8.xml', 'idea/inspections/lingxiao-jdk8.xml'],
+  ['templates/Lingxiao.xml', 'idea/templates/Lingxiao.xml']
+];
+
+if (zipEntries.length !== expectedZipMap.length) {
+  fail(`[ZIP] Expected ${expectedZipMap.length} entries in lingxiao-idea-settings.zip, got ${zipEntries.length}`);
+} else {
+  expectedZipMap.forEach(([expectedName, srcRel], i) => {
+    const actual = zipEntries[i];
+    if (actual.name !== expectedName) {
+      fail(`[ZIP] Entry #${i} expected "${expectedName}", got "${actual.name}"`);
+      return;
+    }
+    if (srcRel === null) {
+      if (actual.data.length !== 0) fail('[ZIP] Marker entry IntelliJ IDEA Global Settings should be empty');
+    } else {
+      const expectedBytes = fs.readFileSync(path.join(repoRoot, srcRel));
+      if (!actual.data.equals(expectedBytes)) {
+        fail(`[ZIP] Entry "${expectedName}" does not match source file "${srcRel}" — re-run build-idea-artifacts.ps1`);
+      }
+    }
+  });
+}
+console.log('✓ Checked lingxiao-idea-settings.zip entry order & byte-for-byte source equality');
+
+// 6. 可选：校验 VitePress 构建产物、全站 HTML 链接与锚点、以及站内搜索精准度回归测试
+if (withSite) {
+  const distDir = path.join(repoRoot, 'site/.vitepress/dist');
+  const guideDir = path.join(repoRoot, 'site/guide');
+  if (!fs.existsSync(distDir) || !fs.existsSync(guideDir)) {
+    fail('[Site] site/.vitepress/dist or site/guide missing; run `npm --prefix site run docs:build` first');
+  } else {
+    // 6a. 检查分章标题首级为 H1 且层级连续无跳级（禁止 H1 -> H3）
+    for (const f of fs.readdirSync(guideDir).filter((x) => x.endsWith('.md') && x !== 'full-manual.md')) {
+      const lines = fs.readFileSync(path.join(guideDir, f), 'utf8').split('\n');
+      let fence = null;
+      const levels = [];
+      for (const l of lines) {
+        const fm = l.match(/^\s*(`{3,}|~{3,})/);
+        if (fm) {
+          if (!fence) fence = fm[1];
+          else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && l.trim() === fence) fence = null;
+          continue;
+        }
+        if (fence) continue;
+        const hm = l.match(/^(#{1,6})\s+/);
+        if (hm) levels.push(hm[1].length);
+      }
+      if (levels.length === 0 || levels[0] !== 1) {
+        fail(`[Site] Chapter site/guide/${f} must start with an H1 heading`);
+      }
+      for (let i = 1; i < levels.length; i++) {
+        if (levels[i] - levels[i - 1] > 1) {
+          fail(`[Site] Heading jump H${levels[i - 1]} -> H${levels[i]} in site/guide/${f}`);
+        }
+      }
+    }
+
+    // 6b. 扫描 dist 下所有编译后的 HTML 页面，校验同源链接、静态资源、锚点 ID 与非法协议（如 pathname://）
+    function collectHtmlFiles(dir) {
+      const res = [];
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) res.push(...collectHtmlFiles(full));
+        else if (e.isFile() && e.name.endsWith('.html')) res.push(full);
+      }
+      return res;
+    }
+
+    const htmlFiles = collectHtmlFiles(distDir);
+    const htmlIdCache = new Map();
+    for (const hf of htmlFiles) {
+      const html = fs.readFileSync(hf, 'utf8');
+      const ids = new Set();
+      const idRe = /\bid="([^"]+)"/g;
+      let m;
+      while ((m = idRe.exec(html)) !== null) {
+        ids.add(decodeURIComponent(m[1]));
+      }
+      htmlIdCache.set(hf, ids);
+    }
+
+    const rawSiteBase = process.env.VITEPRESS_BASE || '/modern-java-guidelines/';
+    const siteBase = rawSiteBase.endsWith('/') ? rawSiteBase : `${rawSiteBase}/`;
+    let checkedHtmlAttrs = 0;
+
+    function resolveDistTarget(fromHtmlPath, rawUrlPath) {
+      let relFromDist;
+      if (rawUrlPath.startsWith(siteBase)) {
+        relFromDist = rawUrlPath.slice(siteBase.length);
+      } else if (rawUrlPath.startsWith('/')) {
+        return null; // 非本站点 base 下的绝对路径视为错误
+      } else {
+        // cleanUrls 下 getting-started.html 的浏览器 URL 目录为站点根（或父级目录）
+        const relHtml = path.relative(distDir, fromHtmlPath).replace(/\\/g, '/');
+        const urlDir =
+          relHtml === 'index.html' || !relHtml.includes('/')
+            ? ''
+            : relHtml.endsWith('/index.html')
+              ? relHtml.slice(0, -'index.html'.length)
+              : path.posix.dirname(relHtml) + '/';
+        relFromDist = path.posix.normalize(urlDir + rawUrlPath);
+      }
+      relFromDist = decodeURIComponent(relFromDist).replace(/\/+$/, '');
+      if (relFromDist === '') return path.join(distDir, 'index.html');
+      const direct = path.join(distDir, relFromDist);
+      if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct;
+      if (fs.existsSync(`${direct}.html`)) return `${direct}.html`;
+      if (fs.existsSync(path.join(direct, 'index.html'))) return path.join(direct, 'index.html');
+      return null;
+    }
+
+    for (const hf of htmlFiles) {
+      const relHf = path.relative(distDir, hf).replace(/\\/g, '/');
+      const html = fs.readFileSync(hf, 'utf8');
+      const attrRe = /<(?:a|img)\b[^>]*?\b(?:href|src)="([^"]*)"/g;
+      let m;
+      while ((m = attrRe.exec(html)) !== null) {
+        const url = m[1].replace(/&amp;/g, '&').trim();
+        if (!url) {
+          fail(`[Site HTML] ${relHf} contains empty href/src attribute`);
+          continue;
+        }
+        if (/^(?:https?|mailto|data):/i.test(url)) {
+          checkedHtmlAttrs++;
+          continue;
+        }
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
+          fail(`[Site HTML] ${relHf} contains unsupported or broken URL scheme: ${url}`);
+          continue;
+        }
+        checkedHtmlAttrs++;
+        if (url.startsWith('#')) {
+          const anchor = decodeURIComponent(url.slice(1));
+          if (anchor && !htmlIdCache.get(hf).has(anchor)) {
+            fail(`[Site HTML] ${relHf} has broken in-page anchor: ${url}`);
+          }
+          continue;
+        }
+        const [pathPart, hashPart] = url.split('#');
+        const targetFile = resolveDistTarget(hf, pathPart.split('?')[0]);
+        if (!targetFile) {
+          fail(`[Site HTML] ${relHf} points to missing built resource/page: ${url}`);
+          continue;
+        }
+        if (hashPart && targetFile.endsWith('.html')) {
+          const anchor = decodeURIComponent(hashPart);
+          const targetIds = htmlIdCache.get(targetFile);
+          if (anchor && targetIds && !targetIds.has(anchor)) {
+            fail(`[Site HTML] ${relHf} points to missing anchor #${anchor} in ${path.relative(distDir, targetFile)}`);
+          }
+        }
+      }
+    }
+
+    const distZip = path.join(distDir, 'downloads/lingxiao-idea-settings.zip');
+    const distSocial = path.join(distDir, 'images/social-preview.png');
+    if (!fs.existsSync(distZip) || !fs.readFileSync(distZip).equals(fs.readFileSync(zipPath))) {
+      fail('[Site] Built downloads/lingxiao-idea-settings.zip missing or out of sync');
+    }
+    if (!fs.existsSync(distSocial)) {
+      fail('[Site] Built images/social-preview.png missing in dist');
+    }
+
+    // 6c. 复用站点共享的 createMiniSearchConfig() 对真实打包搜索索引执行全场景回归断言
+    const chunksDir = path.join(distDir, 'assets/chunks');
+    const indexChunk = fs.readdirSync(chunksDir).find((f) => f.startsWith('@localSearchIndexroot.'));
+    if (!indexChunk) {
+      fail('[Search] @localSearchIndexroot chunk not found in site/.vitepress/dist/assets/chunks');
+    } else {
+      const { default: indexJson } = await import(pathToFileURL(path.join(chunksDir, indexChunk)).href);
+      const { default: MiniSearch } = await import(
+        pathToFileURL(path.join(repoRoot, 'site/node_modules/minisearch/dist/es/index.js')).href
+      );
+      const { createMiniSearchConfig, KNOWN_RULE_PREFIXES } = await import(
+        pathToFileURL(path.join(repoRoot, 'site/.vitepress/search-tokenizer.mjs')).href
+      );
+
+      // 校验手册真实规则分类前缀集合与搜索分词器白名单严格一致，防止新增分类后漏入白名单
+      const manualPrefixes = new Set([...seenRules].map((id) => id.split('-')[0].toLowerCase()));
+      for (const mp of manualPrefixes) {
+        if (!KNOWN_RULE_PREFIXES.has(mp)) {
+          fail(`[Search] Manual rule prefix "${mp}" missing from KNOWN_RULE_PREFIXES in search-tokenizer.mjs`);
+        }
+      }
+
+      const msCfg = createMiniSearchConfig();
+      const ms = MiniSearch.loadJSON(indexJson, {
+        fields: ['title', 'titles', 'text'],
+        storeFields: ['title', 'titles'],
+        ...msCfg.options,
+        searchOptions: msCfg.searchOptions
+      });
+
+      const vtResults = ms.search('虚拟线程');
+      if (vtResults.length < 4 || vtResults.length > 10) {
+        fail(`[Search] Query "虚拟线程" returned ${vtResults.length} hits (expected 4..10 precise hits)`);
+      }
+      if (!vtResults[0]?.id.includes('ch01-programming#19-并发处理与上下文传递')) {
+        fail(`[Search] Top hit for "虚拟线程" unexpected: ${vtResults[0]?.id}`);
+      }
+      if (vtResults.some((r) => r.id.includes('full-manual') || r.id.includes('ch03-testing'))) {
+        fail('[Search] Query "虚拟线程" matched duplicate full-manual or unrelated ch03-testing');
+      }
+
+      const requiredNonZeroQueries = [
+        ['COL-05', (r) => r.some((x) => x.id.includes('ch01-programming#18-'))],
+        ['COL05', (r) => r.some((x) => x.id.includes('ch01-programming#18-'))],
+        ['JDK-21', (r) => r.length >= 5],
+        ['JDK21', (r) => r.length >= 5],
+        ['Java-21', (r) => r.length >= 5],
+        ['Java21', (r) => r.length >= 5],
+        ['Java8', (r) => r.length >= 5],
+        ['SHA-256', (r) => r.some((x) => x.id.includes('ch06-security'))],
+        ['UTF-8', (r) => r.length >= 2],
+        ['UTF8', (r) => r.length >= 2],
+        ['UTF_8', (r) => r.length >= 3],
+        ['RETRY_ATTEMPTS', (r) => r.some((x) => x.id.includes('ch01-programming#11-'))],
+        ['_', (r) => r[0]?.id.includes('ch01-programming#14-')],
+        ['幂等', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['幂等性', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['原子性', (r) => r.length >= 1],
+        ['构造函数', (r) => r.length >= 3],
+        ['try-w', (r) => r.length >= 2],
+        ['java:S', (r) => r.length >= 5],
+        ['虚拟线程 synchronized', (r) => r.length >= 2 && r.length <= 5]
+      ];
+
+      for (const [q, predicate] of requiredNonZeroQueries) {
+        const res = ms.search(q);
+        if (res.length === 0 || !predicate(res)) {
+          fail(`[Search] Regression assertion failed for query "${q}" (hits=${res.length})`);
+        }
+      }
+
+      console.log(
+        `✓ Passed VitePress HTML link/anchor audit (${checkedHtmlAttrs} refs across ${htmlFiles.length} pages) & ${requiredNonZeroQueries.length + 1} search regression assertions`
+      );
+    }
+  }
+}
+
+if (errors.length > 0) {
+  console.error(`\nVerification FAILED with ${errors.length} error(s):`);
+  for (const err of errors) {
+    console.error(`  ✗ ${err}`);
+  }
+  process.exit(1);
+}
+
+console.log('\nAll repository verification checks PASSED.');

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 在线阅读《现代 Java 开发手册（凌霄版）》
+    url: https://zhanglx-kiko.github.io/modern-java-guidelines/
+    about: 查阅完整章节、规则编号与门禁映射字典（支持规则号与中文关键字精准搜索）
+  - name: 快速接入指南（AI / IDEA / CI）
+    url: https://zhanglx-kiko.github.io/modern-java-guidelines/getting-started
+    about: 查看 Agent Skill、IDEA 零插件检查方案及 Maven / Gradle 静态门禁接入步骤

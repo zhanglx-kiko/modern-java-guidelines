@@ -1,0 +1,53 @@
+name: 检查规则 / 门禁或 AI 指引问题反馈
+description: 反馈 IDEA 检查误报或漏报、CI 门禁配置异常、Agent Skill / AI 指引偏差或文档站与 Release 附件错误
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: 受影响的组件
+      options:
+        - IntelliJ IDEA 检查方案（Lingxiao-JDK8 / Lingxiao-JDK21 / Lingxiao-JDK25）
+        - IntelliJ IDEA 代码样式或实时模板（Lingxiao.xml）
+        - Agent Skill（skills/modern-java-guidelines）
+        - 项目级 AI 指引（AGENTS.md / CLAUDE.md / Cursor / Junie / Copilot）
+        - CI 门禁配置（Spotless / PMD / Lombok / Error Prone & NullAway / ArchUnit / SonarQube）
+        - 配对示例工程（examples/）
+        - 在线文档站或 GitHub Releases 附件（PDF / 设置 ZIP）
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境信息
+      description: 请注明操作系统、目标 JDK 版本，以及本次问题涉及的工具版本（如 IDEA 版本、Maven / Gradle 版本或 AI 编程工具名称）。
+      placeholder: "例如：Windows 11, JDK 21.0.8, IntelliJ IDEA 2025.3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: 最小复现代码或操作步骤
+      description: 反馈检查误报或漏报时，请提供可直接粘贴复现的最小代码片段；若告警信息开头带有规则编号（如 `[NUM-02]`）请一并注明，不确定可填“未知”。
+      placeholder: |
+        1. 使用方案：Lingxiao-JDK21
+        2. 关联规则编号：[COL-05]（若不确定可填“未知”）
+        3. 复现代码：
+        ```java
+        ...
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: 实际表现与预期表现
+      placeholder: |
+        实际表现：...
+        预期表现：...
+    validations:
+      required: true

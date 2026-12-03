@@ -5,6 +5,7 @@ build/
 
 # 本机 IDE 和 MCP 配置仅在本地使用。示例工程共享检查方案及其作用域。
 /.idea/
+/.codex/
 /examples/.codex/
 !/examples/.idea/
 /examples/.idea/*

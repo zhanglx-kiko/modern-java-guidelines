@@ -1,8 +1,9 @@
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     根据 IDEA 配置源文件生成团队模板、示例项目的检查方案和可导入的设置 ZIP。
 .DESCRIPTION
-    生成 IntelliJ IDEA 的 Import Settings 归档，使用固定条目顺序、时间戳和正斜杠路径。
+    生成 IntelliJ IDEA 的 Import Settings 归档，使用固定条目顺序、时间戳和正斜杠路径，兼容 Windows / Linux / macOS PowerShell 7。
 #>
 [CmdletBinding()]
 param()
@@ -13,6 +14,15 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
+function Resolve-RepoPath {
+    param([Parameter(Mandatory)][string[]]$Segments)
+    $p = $repoRoot
+    foreach ($seg in $Segments) {
+        $p = Join-Path $p $seg
+    }
+    return $p
+}
+
 function Indent-XmlLines {
     param([string]$Text, [string]$Prefix = '  ')
     $normalized = $Text -replace "`r`n", "`n"
@@ -21,16 +31,20 @@ function Indent-XmlLines {
 }
 
 # 将共享代码样式转换为项目级 Project.xml。
-$codeStyleSrc = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'idea\codestyle\lingxiao-codestyle.xml'), $utf8NoBom)
+$codeStyleSrcPath = Resolve-RepoPath @('idea', 'codestyle', 'lingxiao-codestyle.xml')
+$codeStyleSrc = [System.IO.File]::ReadAllText($codeStyleSrcPath, $utf8NoBom) -replace '^\s*<\?xml[^?]*\?>\s*', ''
+if ($codeStyleSrc -notmatch '<code_scheme name="Lingxiao"') {
+    throw 'Expected <code_scheme name="Lingxiao"> in lingxiao-codestyle.xml'
+}
 $projectCodeStyleInner = $codeStyleSrc -replace '<code_scheme name="Lingxiao"', '<code_scheme name="Project"'
 $projectCodeStyleXml = "<component name=`"ProjectCodeStyleConfiguration`">`n" + (Indent-XmlLines $projectCodeStyleInner) + "`n</component>`n"
-$projectCodeStyleDest = Join-Path $repoRoot 'idea\project-template\.idea\codeStyles\Project.xml'
+$projectCodeStyleDest = Resolve-RepoPath @('idea', 'project-template', '.idea', 'codeStyles', 'Project.xml')
 [System.IO.Directory]::CreateDirectory((Split-Path -Parent $projectCodeStyleDest)) | Out-Null
 [System.IO.File]::WriteAllText($projectCodeStyleDest, $projectCodeStyleXml, $utf8NoBom)
 
 # 团队模板和示例项目的检查配置均来自 JDK 21 方案。
 $sourceXml = [System.Xml.XmlDocument]::new()
-$sourcePath = Join-Path $repoRoot 'idea\inspections\lingxiao-jdk21.xml'
+$sourcePath = Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk21.xml')
 $reader = [System.Xml.XmlReader]::Create($sourcePath)
 try {
     $sourceXml.Load($reader)
@@ -64,13 +78,13 @@ function Write-ProjectInspectionProfile([string]$Destination, [string]$Name, [xm
     }
 }
 
-$projectInspDest = Join-Path $repoRoot 'idea\project-template\.idea\inspectionProfiles\Project_Default.xml'
-$exampleInspDest = Join-Path $repoRoot 'examples\.idea\inspectionProfiles\Lingxiao_Examples_JDK21.xml'
+$projectInspDest = Resolve-RepoPath @('idea', 'project-template', '.idea', 'inspectionProfiles', 'Project_Default.xml')
+$exampleInspDest = Resolve-RepoPath @('examples', '.idea', 'inspectionProfiles', 'Lingxiao_Examples_JDK21.xml')
 Write-ProjectInspectionProfile $projectInspDest 'Project Default' $sourceXml
 
 # 对公开正反例启用相同的七个上下文检查，使配对样例在同一条件下接受验证。
-$scopeFile = Join-Path $repoRoot 'examples\.idea\scopes\Lingxiao_Example_Scenarios.xml'
-$scopeName = ([xml][IO.File]::ReadAllText($scopeFile)).component.scope.name
+$scopeFile = Resolve-RepoPath @('examples', '.idea', 'scopes', 'Lingxiao_Example_Scenarios.xml')
+$scopeName = ([xml][IO.File]::ReadAllText($scopeFile, $utf8NoBom)).component.scope.name
 $contextChecks = @($sourceXml.SelectNodes("//inspection_tool[@class='SSBasedInspection']/searchConfiguration") |
     Where-Object { $_.name -match '^\[(TIM-06|COL-09|AGT-08|SEC-04|RES-04)\]' })
 if ($contextChecks.Count -ne 7) { throw 'Expected seven scoped example inspections' }
@@ -92,17 +106,17 @@ Write-ProjectInspectionProfile $exampleInspDest 'Lingxiao Examples JDK21' $sourc
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$distDir = Join-Path $repoRoot 'idea\dist'
+$distDir = Resolve-RepoPath @('idea', 'dist')
 [System.IO.Directory]::CreateDirectory($distDir) | Out-Null
 $zipPath = Join-Path $distDir 'lingxiao-idea-settings.zip'
 $tempZip = Join-Path $distDir ([System.IO.Path]::GetRandomFileName())
 
 $entries = @(
-    @{ Entry = 'codestyles/Lingxiao.xml'; Source = (Join-Path $repoRoot 'idea\codestyle\lingxiao-codestyle.xml') }
-    @{ Entry = 'inspection/Lingxiao-JDK21.xml'; Source = (Join-Path $repoRoot 'idea\inspections\lingxiao-jdk21.xml') }
-    @{ Entry = 'inspection/Lingxiao-JDK25.xml'; Source = (Join-Path $repoRoot 'idea\inspections\lingxiao-jdk25.xml') }
-    @{ Entry = 'inspection/Lingxiao-JDK8.xml'; Source = (Join-Path $repoRoot 'idea\inspections\lingxiao-jdk8.xml') }
-    @{ Entry = 'templates/Lingxiao.xml'; Source = (Join-Path $repoRoot 'idea\templates\Lingxiao.xml') }
+    @{ Entry = 'codestyles/Lingxiao.xml'; Source = (Resolve-RepoPath @('idea', 'codestyle', 'lingxiao-codestyle.xml')) }
+    @{ Entry = 'inspection/Lingxiao-JDK21.xml'; Source = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk21.xml')) }
+    @{ Entry = 'inspection/Lingxiao-JDK25.xml'; Source = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk25.xml')) }
+    @{ Entry = 'inspection/Lingxiao-JDK8.xml'; Source = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk8.xml')) }
+    @{ Entry = 'templates/Lingxiao.xml'; Source = (Resolve-RepoPath @('idea', 'templates', 'Lingxiao.xml')) }
 )
 
 $archive = [System.IO.Compression.ZipFile]::Open($tempZip, [System.IO.Compression.ZipArchiveMode]::Create)
@@ -130,13 +144,11 @@ try {
         $archive.Dispose()
     }
 
-    if ([System.IO.File]::Exists($zipPath)) {
-        [System.IO.File]::Replace($tempZip, $zipPath, [System.Management.Automation.Language.NullString]::Value)
-    } else {
-        [System.IO.File]::Move($tempZip, $zipPath)
-    }
+    [System.IO.File]::Move($tempZip, $zipPath, $true)
 } finally {
-    [System.IO.File]::Delete($tempZip)
+    if ([System.IO.File]::Exists($tempZip)) {
+        [System.IO.File]::Delete($tempZip)
+    }
 }
 
 Write-Output "Generated:"

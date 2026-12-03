@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     从《现代 Java 开发手册（凌霄版）.md》同步提取 Agent Skill 的按需参考文档。
@@ -48,8 +49,9 @@ function Get-LineSlice {
     return ($slice.Trim() + "`n")
 }
 
-$refDir = Join-Path $repoRoot 'skills\modern-java-guidelines\references'
+$refDir = Join-Path (Join-Path (Join-Path $repoRoot 'skills') 'modern-java-guidelines') 'references'
 [System.IO.Directory]::CreateDirectory($refDir) | Out-Null
+Get-ChildItem -LiteralPath $refDir -Filter '*.md' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
 $headerBlock = Get-LineSlice 0 $idxOverview
 $overviewBlock = Get-LineSlice $idxOverview $idxToc

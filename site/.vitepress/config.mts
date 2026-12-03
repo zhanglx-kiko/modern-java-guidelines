@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitepress';
-import { indexTokenize, queryTokenize } from './search-tokenizer';
+import { createMiniSearchConfig } from './search-tokenizer.mjs';
 
 const rawBase = process.env.VITEPRESS_BASE || '/modern-java-guidelines/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -58,7 +58,8 @@ export default defineConfig({
         items: [
           {
             text: '下载 IDEA 设置 ZIP（同源直连）',
-            link: `pathname://${base}downloads/lingxiao-idea-settings.zip`
+            link: `${base}downloads/lingxiao-idea-settings.zip`,
+            target: '_self'
           },
           {
             text: 'GitHub Releases（含书签版 PDF）',
@@ -121,17 +122,7 @@ export default defineConfig({
       provider: 'local',
       options: {
         detailedView: true,
-        miniSearch: {
-          options: {
-            tokenize: indexTokenize
-          },
-          searchOptions: {
-            tokenize: queryTokenize,
-            combineWith: 'AND',
-            fuzzy: false,
-            boost: { title: 4, titles: 2, text: 1 }
-          }
-        },
+        miniSearch: createMiniSearchConfig(),
         translations: {
           button: {
             buttonText: '搜索规则编号或关键字（如 COL-05、虚拟线程）',

@@ -1,6 +1,7 @@
 # 现代 Java 开发手册（凌霄版）
 
 [![Version](https://img.shields.io/badge/version-v2.3.2-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
 [![AI Coding](https://img.shields.io/badge/AI%20Coding-Skill%20%26%20Rules-7c3aed)](#接入-ai-编程工具)
@@ -9,7 +10,7 @@
 **面向 JDK 8 / 21 / 25 研发团队与 AI 编程助手的可执行现代 Java 工程规约。**
 无需安装第三方插件即可导入 IntelliJ IDEA 获得实时诊断与 `Alt+Enter` 自动修复，并配套 Maven / Gradle 格式门禁与多工具静态检查配置，以及 Claude Code、Codex、Cursor、Antigravity、Junie、Copilot 编码护栏。
 
-[**在线阅读文档站**](https://zhanglx-kiko.github.io/modern-java-guidelines/) · [**阅读手册正文（Markdown）**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**下载 IDEA 设置 ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**接入 AI 编程工具**](#接入-ai-编程工具) · [**接入 CI 门禁**](#接入构建和持续集成)
+[**在线阅读文档站**](https://zhanglx-kiko.github.io/modern-java-guidelines/) · [**阅读手册正文（Markdown）**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**下载 IDEA 设置 ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**PDF 书签版（Releases）**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**接入 AI 编程工具**](#接入-ai-编程工具) · [**接入 CI 门禁**](#接入构建和持续集成)
 
 ---
 
@@ -121,7 +122,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 用 IntelliJ IDEA 打开 [examples](./examples/) 并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。
 
-浏览[正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/)和[反例](./examples/src/main/java/com/lingxiao/guidelines/violations/)，对照源码注释查看预期诊断。在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议。本机已安装 Maven 与 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](./examples/src/test/java/com/lingxiao/guidelines/compliant/)（或直接在 IDEA 中运行测试）。
+浏览[正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/)和[反例](./examples/src/main/java/com/lingxiao/guidelines/violations/)，对照源码注释查看预期诊断。在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议。本机已安装 Maven 并将当前终端 `JAVA_HOME` 指向 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](./examples/src/test/java/com/lingxiao/guidelines/compliant/)（或直接在 IDEA 中运行测试）。
 
 ---
 
@@ -163,8 +164,9 @@ Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引�
 - **版本标签语义**：手册的 `[全版本]` 对应主力代际 `{8, 21, 25}`，其通用工程规约同样覆盖过渡期 JDK 11 / 17 项目；`[JDK 8]`、`[JDK 21]`、`[JDK 25]` 分别限定到对应字节码版本，`[JDK 21+]` 适用于 JDK 21 和 25。
 - **过渡期 JDK 11 / 17 降级规则**：代际差异条款统一以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`；严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
 - **配置与文档同步维护**：
-  - 修改 [IDEA 配置源文件](./idea/) 后，在仓库根目录使用跨平台 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`（[生成脚本](./scripts/build-idea-artifacts.ps1)），同步更新 `idea/project-template/`、`examples/` 检查方案及 `lingxiao-idea-settings.zip`。
-  - 修改手册正文后，在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`（[同步脚本](./scripts/build-skill-references.ps1)）更新 Agent Skill 的 `references/` 切片；若涉及核心红线或版本边界调整，请同步核对 `SKILL.md`、`ai/`、`configs/` 与 `examples/`。
-  - [在线文档站](./site/) 本地预览或构建需 Node.js 20+，在 `site/` 下执行 `npm install` 后运行 `npm run docs:dev` 或 `npm run docs:build`（前置脚本会自动从根目录手册正文同步全部章节，并将 `idea/dist/lingxiao-idea-settings.zip` 复制至站点同源下载目录）。推送 `main` 分支后由 [GitHub Actions](./.github/workflows/deploy-docs.yml) 自动构建部署至 GitHub Pages（首次在仓库 `Settings → Pages → Source` 切换为 `GitHub Actions` 后，如未自动触发，可在 `Actions` 页面手动运行一次该工作流；Fork 仓库启用 Pages 时会自动适配子路径）。
+  - 修改 [IDEA 配置源文件](./idea/) 后，在仓库根目录使用跨平台 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`（[生成脚本](./scripts/build-idea-artifacts.ps1)），同步更新 `idea/project-template/`、`examples/.idea/` 检查方案及 `idea/dist/lingxiao-idea-settings.zip`。
+  - 修改手册正文后，在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`（[同步脚本](./scripts/build-skill-references.ps1)）更新 Agent Skill 的 `references/` 切片；若涉及核心强制红线、阈值或版本边界调整，请同步核对 `skills/modern-java-guidelines/SKILL.md`、`ai/`、`idea/`、`configs/` 与 `examples/`。
+  - [在线文档站](./site/) 本地预览或构建需 Node.js 20+，在仓库根目录执行 `npm --prefix site ci` 后运行 `npm --prefix site run docs:dev` 或 `npm --prefix site run docs:build`（前置脚本会自动从根目录手册正文同步全部章节，并将 `idea/dist/lingxiao-idea-settings.zip` 复制至站点同源下载目录）。推送 `main` 分支后由 [GitHub Actions](./.github/workflows/deploy-docs.yml) 自动构建部署至 GitHub Pages（首次在仓库 `Settings → Pages → Source` 切换为 `GitHub Actions` 后，如未自动触发，可在 `Actions` 页面手动运行一次该工作流；Fork 仓库启用 Pages 时会自动适配子路径）。
+  - 仓库通过 [Verify 工作流](./.github/workflows/verify.yml) 与 [`scripts/verify-repo.mjs`](./scripts/verify-repo.mjs) 自动校验示例编译测试、派生文件同步、链接锚点与站内搜索精度；提交问题或参与修订请阅读[参与贡献与仓库维护指南](./CONTRIBUTING.md)。
 
 本项目按 Apache License 2.0 发布。[许可证全文](./LICENSE)

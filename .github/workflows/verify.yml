@@ -1,0 +1,63 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Examples, Sync Scripts & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: examples/pom.xml
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Verify derived IDEA & Skill text artifacts have zero drift
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          & ./scripts/build-idea-artifacts.ps1
+          & ./scripts/build-skill-references.ps1
+          # 不同操作系统底层 zlib 在 Optimal 级别下的压缩字节流可能存在微小差异；
+          # 此处先还原提交中的 ZIP，交由下方 verify-repo.mjs 逐条目解压并与 idea/ 源文件做字节级一致性比对。
+          git checkout -- idea/dist/lingxiao-idea-settings.zip
+          $dirty = git status --porcelain -- idea/project-template examples/.idea skills/modern-java-guidelines/references
+          if ($dirty) {
+            git status --short -- idea/project-template examples/.idea skills/modern-java-guidelines/references
+            git diff -- idea/project-template examples/.idea skills/modern-java-guidelines/references
+            throw "Derived text artifacts are out of sync with source files. Please run the sync scripts and commit all generated files."
+          }
+
+      - name: Compile and test Java 21 examples
+        run: mvn -f examples/pom.xml -B verify
+
+      - name: Build VitePress site and run repository & search regression checks
+        run: |
+          npm --prefix site ci
+          npm --prefix site run docs:build
+          node ./scripts/verify-repo.mjs --with-site

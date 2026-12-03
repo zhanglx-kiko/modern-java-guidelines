@@ -3,11 +3,23 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# 显式标记二进制归档与媒体文件，防止跨平台换行转换损坏字节。
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
 # 将文档和配置模板标记为 GitHub Linguist 的文档类型。
 *.md linguist-documentation
 *.xml linguist-documentation
 *.kts linguist-documentation
 *.ps1 linguist-documentation
+*.mjs linguist-documentation
 *.mdc linguist-documentation
 *.config linguist-documentation
 site/** linguist-documentation

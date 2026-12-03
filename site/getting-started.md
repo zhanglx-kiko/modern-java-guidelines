@@ -78,7 +78,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ### 在 IDEA 中查看配对示例
 
-用 IntelliJ IDEA 打开仓库的 [`examples`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) 目录并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。浏览[正例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant)和[反例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations)，对照源码注释查看预期诊断；在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议；本机已安装 Maven 与 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/guidelines/compliant)（或直接在 IDEA 中运行测试）。
+用 IntelliJ IDEA 打开仓库的 [`examples`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) 目录并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。浏览[正例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant)和[反例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations)，对照源码注释查看预期诊断；在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议；本机已安装 Maven 并将当前终端 `JAVA_HOME` 指向 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/guidelines/compliant)（或直接在 IDEA 中运行测试）。
 
 `[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()`（需手动改写）或手算 `(int) (size / 0.75F + 1.0F)` 容量公式（支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改用 `HashMap.newHashMap(orderNos.size())`：
 

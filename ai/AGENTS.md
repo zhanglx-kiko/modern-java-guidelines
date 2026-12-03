@@ -4,10 +4,10 @@
 
 ## 修改前核对（Step-0）
 
-1. 检查目标模块及父项目中适用的 `pom.xml`、`build.gradle(.kts)` 和 `.java-version`。确认目标 `<release>`（`8`、`21` 或 `25`）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）与现有依赖。
+1. 检查目标模块及父项目中适用的 `pom.xml`、`build.gradle(.kts)` 和 `.java-version`。确认目标 `<release>`（`8`、`21` 或 `25`；过渡期 `11` / `17` 按手册降级白名单执行）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）与现有依赖。
 2. 确认待改类位于 `adapter`、`application`、`domain` 或 `infrastructure` 层。对已向其他进程或依赖方发布的接口和二方包，按 `[DOP-09]` 保持兼容。未经批准不得更改路径、字段名或错误码。
 3. 按目标版本选择语言特性、API 和依赖（`[AGT-04]`）。
-   - 各版本均禁止使用已撤回或仍处于预览阶段的特性，例如 `STR."..."`、`StructuredTaskScope` 和 `StableValue`。在 JDK 25 上，使用 `ScopedValue.where(...)` 返回对象的 `run` 或 `call` 方法。调用 `orElse(null)` 会抛出 `NullPointerException`。
+   - 各版本均禁止使用已撤回或仍处于预览阶段的特性，例如 `STR."..."`、`StructuredTaskScope` 和 `StableValue`。在 JDK 25 上，使用 `ScopedValue.where(...)` 返回对象的 `run` 或 `call` 方法；调用 `orElse(null)` 会抛出 `NullPointerException`。
    - JDK 21 禁用未命名变量 `_`、`ScopedValue` 和 `Gatherers`。JDK 8 禁用 `List.of`、`var`、`record` 和 `stream.toList()`。
    - 存量 Spring Boot 2.7 项目的 Servlet、Bean Validation、JPA 和 JTA API 使用 `javax.*`。在 Spring Boot 3.x 和 4.x 中，相应的包为 `jakarta.servlet.*`、`jakarta.validation.*`、`jakarta.persistence.*` 和 `jakarta.transaction.*`。
    - 迁移时逐项核对导入。`javax.sql.*`、`javax.crypto.*`、`javax.net.ssl.*` 和 `javax.transaction.xa.*` 属于 Java SE，各版本均保留原包名。不得引用不存在的 `jakarta.sql.*`。
@@ -17,13 +17,13 @@
 
 规则冲突时，依次优先满足安全与权限、资金精度与幂等及事务一致性、目标版本编译与二进制兼容、其余强制条款、推荐条款，最后考虑原有代码风格。
 
+- **命名与版式（`[NAM-03]`、`[FMT-01]`、`[FMT-02]`、`[CTL-01]`）** 布尔字段和 `record` 组件禁用 `is` 前缀。使用 4 个空格缩进，单行最多 120 列（不可截断的长 URL 或协议常量除外）。生产代码禁用通配符导入，测试中的静态通配符导入须符合手册白名单。控制语句体必须使用 `{}`。
 - **金额与数值（`[NUM-02]` 至 `[NUM-05]`）** 禁用 `new BigDecimal(double)`。比较 `BigDecimal` 的数值使用 `compareTo`。调用 `divide` 时显式指定协议约定的标度和舍入模式，需求未明确时先向用户确认。金额以文本传输、入库或构成验签原文时使用 `toPlainString()`。比较包装类型的值时确保类型相同并使用 `Objects.equals`。有整数溢出风险时使用 `Math.*Exact`。
 - **时间与区域（`[TIM-01]` 至 `[TIM-06]`、`[RES-04]`）** 新业务代码禁用 `Date` 和 `SimpleDateFormat`。日历年不得使用周历年格式 `YYYY`。禁止依赖 `ZoneId.systemDefault()`。业务代码获取当前时间时，通过构造器注入 `Clock` 并调用相应类型的 `now(clock)`。协议格式化显式传入 `Locale.ROOT`。`String.formatted(...)` 使用默认区域设置，不得用它格式化协议数字。
-- **空安全与数据模型（`[NUL-01]` 至 `[NUL-04]`、`[DOP-02]` 至 `[DOP-10]`）** 返回类型为集合或数组时不得返回 `null`。在 JDK 21 及以上版本，新建 Req、Resp、Cmd、Qry、DTO、VO 和 Event 默认使用 `record`。在紧凑构造器中用 `List.copyOf` 防御性复制列表组件。禁用 `@Data`、`@SneakyThrows`、`@Cleanup`、`@Synchronized`、`@Autowired` 字段注入和 `BeanUtils.copyProperties`。
-- **并发、锁与事务（`[CON-01]` 至 `[CON-10]`、`[TXN-01]` 至 `[TXN-05]`）** 禁止通过 `Executors` 创建队列或线程数无界的平台线程池。仅豁免 `newVirtualThreadPerTaskExecutor`。在线 Web/RPC 请求处理期间禁用 `parallelStream()`。开启事务前获取分布式锁，事务结束后释放。使用 `@Transactional(rollbackFor = Exception.class)`，禁止通过同类自调用执行依赖事务代理的方法。事务内不得执行远程 HTTP、RPC 或 MQ I/O。扣减和状态变更必须使用条件更新并检查影响行数。单行更新要求 `== 1`，影响行数 `> 1` 时必须抛出异常并回滚。关键事件写入同一事务的 Outbox。
-- **异常、资源、日志与安全（`[EXC-01]` 至 `[SEC-06]`）** 禁止空 `catch`。直接向上抛出 `InterruptedException`，或在捕获后立即调用 `Thread.currentThread().interrupt()` 恢复中断标志，再转换异常并退出。禁止底层记录 `log.error` 后重新抛出同一异常。禁用 `System.out` 和 `printStackTrace`。用 `try-with-resources` 关闭局部独占的流，文本编解码显式使用 `StandardCharsets.UTF_8`。操作者身份只能来自可信安全上下文，不得采信客户端提供的 `userId`、`buyerId` 或 `tenantId`。禁止拼接 SQL，禁止用 `<if>` 包裹 `UPDATE` 或 `DELETE` 的核心定位条件。敏感模型须重写 `toString()` 对敏感数据脱敏。
-- **复杂度与改动范围（`[AGT-02]`、`[AGT-03]`、`[AGT-09]`）** 方法最多 80 行代码，新方法的目标为 40 行以内。单文件最多 500 行代码，两项均不计空行和注释。业务方法最多 5 个形参，Spring 构造器依赖注入除外。控制流最多嵌套 3 层，方法认知复杂度不得超过 15。禁止嵌套三元表达式。Lambda 表达式体最多 5 行。公开方法不得通过布尔开关参数选择不同行为。
-- 禁止用 `Thread.sleep(...)` 等待异步结果或安排测试步骤的执行顺序。不得重排与任务无关的原有代码。资金舍入、幂等或并发策略不明确时先向用户确认。
+- **空安全与数据模型（`[NUL-01]` 至 `[NUL-04]`、`[DOP-02]` 至 `[DOP-10]`、`[ARC-02]`）** 返回类型为集合或数组时不得返回 `null`。在 JDK 21 及以上版本，新建 Req、Resp、Cmd、Qry、DTO、VO 和 Event 默认使用 `record`，在紧凑构造器中用 `List.copyOf` 防御性复制列表组件。禁用 Lombok `@Data`、`@SneakyThrows`、`@Cleanup`、`val`、`@Synchronized`，禁用 `@Autowired` 字段注入和核心业务 `BeanUtils.copyProperties`。
+- **集合、并发、锁与事务（`[COL-09]`、`[CON-01]` 至 `[CON-10]`、`[TXN-01]` 至 `[TXN-05]`、`[TST-03]`）** 在线 Web/RPC 请求处理期间禁用 `parallelStream()`（`[COL-09]`）。禁止通过 `Executors` 创建队列或线程数无界的平台线程池（仅豁免 `newVirtualThreadPerTaskExecutor`）。禁止用 `Thread.sleep(...)` 等待异步结果或安排测试步骤的执行顺序（`[TST-03]`、`[AGT-08]`）。开启事务前获取分布式锁，事务结束后释放。使用 `@Transactional(rollbackFor = Exception.class)`，禁止通过同类自调用执行依赖事务代理的方法。事务内不得执行远程 HTTP、RPC 或 MQ I/O。扣减和状态变更必须使用条件更新并检查影响行数；单行更新要求 `== 1`，影响行数 `> 1` 时必须抛出异常并回滚。关键事件写入同一事务的 Outbox。
+- **异常、资源、日志与安全（`[EXC-01]` 至 `[SEC-06]`、`[SQL-05]`）** 禁止空 `catch` 和在 `finally` 中 `return`。直接向上抛出 `InterruptedException`，或在捕获后立即调用 `Thread.currentThread().interrupt()` 恢复中断标志，再转换异常并退出。禁止底层记录 `log.error` 后重新抛出同一异常。禁用 `System.out` 和 `printStackTrace`。用 `try-with-resources` 关闭局部独占的流，文本编解码显式使用 `StandardCharsets.UTF_8`。操作者身份只能来自可信安全上下文，不得采信客户端提供的 `userId`、`buyerId` 或 `tenantId`。禁止拼接 SQL，禁止用 `<if>` 包裹 `UPDATE` 或 `DELETE` 的核心定位条件。敏感模型须重写 `toString()` 对敏感数据脱敏。
+- **复杂度与改动范围（`[AGT-02]`、`[AGT-03]`、`[AGT-09]`）** 方法最多 80 行代码，新方法的目标为 40 行以内。单文件最多 500 行代码，两项均不计空行和注释。业务方法与普通构造器最多 5 个形参（单构造器 Spring 组件类及显式标注 `@Autowired` / `@Inject` 的依赖注入构造器除外）。控制流最多嵌套 3 层，方法认知复杂度不得超过 15。禁止嵌套三元表达式。Lambda 表达式体最多 5 行。公开方法不得通过布尔开关参数选择不同行为。不得重排与任务无关的原有代码；资金舍入、幂等或并发策略不明确时先向用户确认。
 
 ## 交付前验证（`[AGT-06]`）
 

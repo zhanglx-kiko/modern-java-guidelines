@@ -38,3 +38,10 @@ desktop.ini
 # Logs & dumps
 *.log
 *.hprof
+
+# VitePress 在线文档站构建产物与同步生成的章节副本
+/site/node_modules/
+/site/.vitepress/cache/
+/site/.vitepress/dist/
+/site/guide/
+/site/public/

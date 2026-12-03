@@ -1323,7 +1323,7 @@ public class OrderCouponApplicationService {
    ```markdown
    # Java Engineering Rules (Lingxiao Standard)
 
-   1. 本仓库所有开发、重构与 Code Review 遵循《现代 Java 开发手册（凌霄版）》(`modern-java-manual-lingxiao.md`)：其中【强制】条款必须 100% 满足，【推荐】条款偏离须在代码注释或 ADR 中说明原因。
+   1. 本仓库所有开发、重构与 Code Review 遵循《现代 Java 开发手册（凌霄版）》(`现代 Java 开发手册（凌霄版）.md`)：其中【强制】条款必须 100% 满足，【推荐】条款偏离须在代码注释或 ADR 中说明原因。
    2. 动笔前必须先按手册 Step-0 与 `[AGT-04]` 读取当前模块的 `pom.xml` / `build.gradle.kts`，锁定目标 Java `<release>` 版本、Spring Boot 代际（2.7 / 3.x / 4.x）与既有依赖，严禁盲猜语法版本或擅自新增三方依赖。
    3. 严守核心工程红线：可信上下文取身份防越权（`[SEC-06]`）、事务外执行远程 I/O（`[TXN-01]`）、条件更新校验影响行数与持久幂等（`[TXN-04]`/`[TXN-05]`）、局部最小化变更（`[AGT-03]`）及 AI 反模式黑名单（`[AGT-08]`）。
    4. 交付前按 `[AGT-06]` 运行模块已配置的构建与测试任务（如 `./mvnw verify` 或 `./gradlew check`），如实报告执行结果与未验证项。
@@ -1409,13 +1409,13 @@ public class OrderCouponApplicationService {
 | **`[COL-07]`** | 倒序遍历与只读倒序使用 `SequencedCollection.reversed()` | `[JDK 21+]` | `java:S6876`、`java:S6877` | 静态 |
 | **`[COL-08]`** | 自定义顺序流聚集器使用 `Gatherer.ofSequential()` | `[JDK 25]` | `java:S7481` | 静态 |
 | **`[CON-01]` / `[CON-02]`** | 阻塞任务迁移虚拟线程；禁设虚拟线程守护/优先级；JDK 21 防 `synchronized` 钉死 | `[版本分级]` | `java:S6881`、`java:S6901`；`[JDK 21]` 启用 `java:S6906`（不覆盖 JDK 25 `native` 阻塞） | 静态 + 人工 |
-| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[JDK 25]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开身份 Key 与绑定方法 | 静态 + 架构 + 人工 |
+| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[JDK 25]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
 | **`[CTL-01]` ~ `[CTL-03]`** | 认知复杂度 ≤ 15、嵌套 ≤ 3 层、箭头 `switch ->`、防穿透、防正则 ReDoS | `[全版本]` / `[JDK 21+]` | `java:S3776`、`java:S134`、`java:S6880`、`java:S6208`、`java:S128`、`java:S5852`；箭头语法偏好、输入长度上限及正则在具体输入下的耗时由评审或专项测试核验 | 静态 + 人工 |
 | **`[CMT-04]`** | 严禁提交被注释掉的大段废弃代码 | `[全版本]` | `java:S125` | 静态 |
 | **`[EXC-02]` / `[EXC-04]`** | 严禁创建异常不抛出；严禁吞没 `InterruptedException` | `[全版本]` | `java:S3984`、`java:S2142` | 静态 |
 | **`[RES-01]` / `[RES-04]`** | 局部独占资源置于 `try-with-resources` 关闭；协议文本显式 `Locale.ROOT` | `[全版本]` | `java:S2093`（推荐 TWR）、`java:S2095`（查未关闭）；PMD `UseLocaleWithCaseConversions`（仅覆盖大小写，格式化靠审查） | 静态 + 人工 |
 | **`[LOG-05]`** | 外部不可信输入写日志防 CRLF 注入 | `[全版本]` | `javasecurity:S5145`（需包含安全污点分析引擎的 Sonar 版本）+ JSON 编码器 | 静态 |
-| **`[ARC-01]` / `[DOP-09]`** | 四层单向依赖守护；RPC 出参 DTO 禁用裸 `enum` | `[全版本]` | `ArchUnit` 架构规则单测 | 架构 |
+| **`[ARC-01]` / `[DOP-09]`** | 四层单向依赖守护；RPC 出参 DTO 禁用裸 `enum` | `[全版本]` | `ArchUnit` 四层依赖单测（RPC 出参裸 `enum` 按契约包扩展规则或靠审查） | 架构 + 人工 |
 | **`[SQL-05]`** | 阻断动态条件蒸发导致的无 `WHERE` 全表更新/删除 | `[全版本]` | MyBatis-Plus `BlockAttackInnerInterceptor` + Mapper 切片单测 | 运行期 + 人工 |
 | **`[TXN-01]`** | 严禁同类不兼容传播属性自调用；严禁事务内远程 I/O | `[全版本]` | `java:S2229`（仅覆盖部分自调用）；代理回滚与零远程 I/O 靠集成测试与审查 | 静态 + 人工 |
 | **`[TXN-04]` / `[TXN-05]` / `[CON-08]`** | 原子条件更新与行数校验、持久幂等、Outbox 投递、分布式锁包事务 | `[全版本]` | 并发竞争集成测试 + `[AGT-06]` 自检闭环 | 人工 |

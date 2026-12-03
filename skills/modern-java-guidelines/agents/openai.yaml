@@ -1,0 +1,8 @@
+interface:
+  display_name: "现代 Java 开发手册（凌霄版）"
+  short_description: "JDK 8/21/25 现代 Java 工程规约、JSpecify 空安全与 AI 反模式护栏"
+  brand_color: "#2563EB"
+  default_prompt: "请遵循 $modern-java-guidelines 检查当前模块的 JDK 与 Spring Boot 基线，并按凌霄版规约编写或审查 Java 代码。"
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,102 @@
+# 快速接入指南（AI / IDEA / CI）
+
+本页汇总将《现代 Java 开发手册（凌霄版）》v2.3.2 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
+
+## 1. 接入 AI 编程工具
+
+### 方式一：安装标准 Agent Skill（推荐跨项目复用）
+
+适用于支持 Agent Skills 规范的工具（如 Claude Code、Codex、Antigravity、Cursor）。在已安装 Node.js 且可访问 GitHub 的环境中执行（CLI 会自动识别仓库下的 `skills/modern-java-guidelines/SKILL.md`）：
+
+```bash
+npx skills add zhanglx-kiko/modern-java-guidelines
+```
+
+- **内网 / 离线安装**：直接将仓库中的 [`skills/modern-java-guidelines/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) 目录复制到本机 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex、Antigravity、Cursor 等；Windows 下 `~` 对应 `%USERPROFILE%`）。
+- **自包含离线参考**：该技能目录自带按章节拆分的 `references/` 规则参考，独立安装即可离线查阅完整条款，无需在业务仓库额外放置手册正文。
+
+### 方式二：放入业务仓库的项目级指引
+
+覆盖上述工具及 JetBrains Junie、GitHub Copilot（适合团队随代码库统一版本控制）：
+
+1. 按下表将适用的指引文件复制到目标业务仓库的指定路径；
+2. 将本仓库根目录的 **`现代 Java 开发手册（凌霄版）.md` 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（`ai/` 下全部 5 份指引均按该文件名关联手册正文；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
+
+| 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
+| --- | --- | --- |
+| Codex、Antigravity 及支持 `AGENTS.md` 的工具 | [`ai/AGENTS.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.md) | `AGENTS.md` |
+| Claude Code | [`ai/CLAUDE.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/CLAUDE.md) | `CLAUDE.md` |
+| Cursor | [`ai/.cursor/rules/lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
+| JetBrains Junie | [`ai/.junie/guidelines.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.junie/guidelines.md) | `.junie/guidelines.md` |
+| GitHub Copilot | [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+
+---
+
+## 2. 将 IDEA 配置用于业务项目
+
+### 导入设置 ZIP
+
+1. 下载 <a href="./downloads/lingxiao-idea-settings.zip" download>IDEA 设置 ZIP（本站直连）</a>（或从 [GitHub Raw 下载](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip)）。在 IDEA 中选择 **文件 → 管理 IDE 设置 → 导入设置**（`File → Manage IDE Settings → Import Settings`），直接选择未解压的 ZIP 原文件，按提示重启。
+2. 在 **设置 → 编辑器 → 检查**（`Settings → Editor → Inspections`）中按模块的目标字节码版本选择方案：
+   - 目标为 JDK 8、21、25 的项目分别选择 `Lingxiao-JDK8`、`Lingxiao-JDK21` 或 `Lingxiao-JDK25`；
+   - **过渡期 JDK 11 / 17 项目请选择 `Lingxiao-JDK8` 作为基础方案**（该方案不会拦截 `var`、`record`、`List.of`、`Stream.toList()` 等已放行语法，仅不启用 JDK 19+/21+ 的 `HashMap.newHashMap` 与记录模式解构提示；语法放行白名单见[凡例第 2 节](/guide/overview#2-版本作用域标签集合语义与优先级裁决)）。
+   - 在 **设置 → 编辑器 → 代码样式 → Java** 中选择 `Lingxiao` 代码样式。
+3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队共享时请勾选 **Share scope** 并将 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/creating-custom-inspections.html)）：
+   - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（改用构造器注入的 `Clock`）；
+   - `COL-09`：对在线 Web/RPC 请求包启用禁用 `parallelStream()` 检查；
+   - `SEC-04`：对验证码、令牌等安全敏感模块启用 `SecureRandom` 检查；
+   - `AGT-08`：对异步等待场景启用禁用 `Thread.sleep` 检查；
+   - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：对机器协议模块启用显式 `Locale.ROOT` 格式化检查；
+   - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 4 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
+
+::: info 环境前提与版本升级说明
+- **无需第三方插件，保持内置插件启用**：ZIP 兼容 IDEA Community 与 Ultimate 版本。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件。如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的两项 `[COL-05]` 脚本检查不会运行。
+- **升级全局与项目级方案**：升级同名全局方案时，重新导入新版设置 ZIP 并重启即可（重新导入会覆盖同名全局方案上的本地改动，需定制 `<scope>` 时推荐改用项目级方案）。若团队已将配置纳入项目 `.idea/` 版本控制，还需同步更新 `.idea/inspectionProfiles/` 与 `.idea/codeStyles/` 下的对应 XML（并合并保留已自定义的 `<scope>` 节点与 `.idea/scopes/`）。
+:::
+
+### 单独导入与团队共享
+
+| 文件 | 使用方式 |
+| --- | --- |
+| [JDK 8 检查方案](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk8.xml) · [JDK 21 检查方案](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk21.xml) · [JDK 25 检查方案](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/inspections/lingxiao-jdk25.xml) | 导入单个方案时，在 `Settings → Editor → Inspections` 的齿轮菜单中选择 `Import Profile`（若已有同名全局方案，先删除或重命名旧方案再导入）。 |
+| [IDEA 代码样式](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/codestyle/lingxiao-codestyle.xml) · [`.editorconfig`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/.editorconfig) | 在 `Settings → Editor → Code Style → Java` 中选择 `Import Scheme → IntelliJ IDEA code style XML`。将 `.editorconfig` 放在项目根目录，供支持 EditorConfig 的编辑器读取。 |
+| [JDK 21 团队模板](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/idea/project-template/.idea) | 共享模板中的 `codeStyles/` 和 `inspectionProfiles/`。`Project Default` 采用 JDK 21 规则。 |
+| JDK 8 / 11 / 17 / 25 团队项目 | 导入对应基础版本的 XML（8/11/17 选 `JDK 8`，25 选 `JDK 25`），在检查设置中选择 `Copy to Project`，保存并选中项目级方案，将生成的 `.idea/inspectionProfiles/`（及共享的 `.idea/scopes/`、`.idea/codeStyles/`）纳入版本控制。混合 JDK 多模块项目可将最低公共基线设为项目默认方案，再按模块 Scope 为高版本模块开启 JDK 21 / 25 检查。[JetBrains 项目级检查方案说明](https://www.jetbrains.com/help/idea/customizing-profiles.html) |
+
+### 实时代码模板（Live Templates）
+
+导入设置 ZIP 后已自动包含实时代码模板（单独安装可将[模板定义](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/idea/templates/Lingxiao.xml)放入 IDEA 配置目录的 `templates/` 子目录并重启）。在 Java 编辑器中输入缩写并按 `Tab` 展开；`lxlog`、`lxnull` 和 `lxtest` 分别适用于已引入 SLF4J、JSpecify 和 JUnit Jupiter 依赖的项目。
+
+| 缩写 | 用途 | 规则 |
+| --- | --- | --- |
+| `lxlog` | 声明 SLF4J 日志字段 | `[LOG-01]` |
+| `lxnull` | 在 `package-info.java` 中声明 `@NullMarked` | `[NUL-02]` |
+| `lxlock` | 在 `try/finally` 中释放已获取的锁 | `[CON-03]` |
+| `lxbd` | 按两位小数将整数分转换为 `BigDecimal` | `[NUM-02]` |
+| `lxtodo` | 记录待办事项的负责人、日期和清理条件 | `[CMT-04]` |
+| `lxtest` | 创建 JUnit Jupiter 测试方法 | `[TST-03]` |
+
+### 在 IDEA 中查看配对示例
+
+用 IntelliJ IDEA 打开仓库的 [`examples`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) 目录并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。浏览[正例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant)和[反例](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations)，对照源码注释查看预期诊断；在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议；本机已安装 Maven 与 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/guidelines/compliant)（或直接在 IDEA 中运行测试）。
+
+`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()`（需手动改写）或手算 `(int) (size / 0.75F + 1.0F)` 容量公式（支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改用 `HashMap.newHashMap(orderNos.size())`：
+
+![同一检查下，固定容量 16 没有诊断，直接传入 orderNos.size() 的构造器被标出](/images/idea-col05-capacity.png)
+
+---
+
+## 3. 接入构建和持续集成
+
+根据模块的 JDK、构建工具和所需规则选取配置。IDEA 的编辑器诊断和流水线中的构建检查分别配置。按手册 [`[BLD-01]`](/guide/ch04-architecture-build#42-构建工具链隔离规范)，开发机与 CI 构建守护进程的宿主 `JAVA_HOME` 统一使用 **JDK 21 或 JDK 25**（存量 JDK 8 / 11 / 17 模块通过 `<release>` 或 Toolchain 隔离目标字节码，以兼容新版格式化与静态分析插件）；存量工程可结合 Spotless `ratchetFrom`、按子模块放置 `lombok.config`、逐包添加 `@NullMarked`、PMD 排除历史包、ArchUnit `FreezingArchRule` 与 Sonar“新代码门禁（New Code）”渐进落地。
+
+| 工具 | 配置与适用范围 |
+| --- | --- |
+| Lombok | [`lombok.config`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/lombok.config) 将 `@SneakyThrows`、`@Data`、`@Cleanup`、`val` 和 `@Synchronized` 的使用设为编译错误（`[DOP-10]`；新建项目放根目录，存量项目可按已治理子模块启用）。 |
+| PMD 7.16+ | [PMD 规则集](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/pmd/lingxiao-pmd.xml)（可用于 Maven `maven-pmd-plugin` 或 Gradle `pmd` 插件）检查数值、区域设置、资源、异常及复杂度。业务方法和普通构造器最多 5 个形参；单构造器 Spring 组件类（如 `@Service`、`@RestController`）及标注 `@Autowired` / `@Inject` 的构造器自动豁免。使用自定义 Spring 组合注解时，将其全限定名加入规则集中 `ExcessiveParameterList` 的组件列表。 |
+| SonarQube | [JDK 21 Quality Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/sonar/lingxiao-sonar-profile-jdk21.xml) 配置分析规则和阈值（JDK 8 / 11 / 17 / 25 模块请对照[附录门禁字典](/guide/appendix-gates)调整 `sonar.java.source` 与激活规则）。`javasecurity:*` 污点规则需要支持安全污点分析的 SonarQube 版本。IDEA 的方法与 Lambda 长度检查统计**非注释语句数**（上限分别为 `80` 和 `5`），而手册规定的**有效代码行上限**（单方法 `≤ 80`、Lambda `≤ 5`）由 Sonar 检查。仅运行 `./mvnw verify` 不会自动触发 Sonar 阻断合并，流水线须额外执行 Sonar 扫描并校验 Quality Gate 结果（如附加 `-Dsonar.qualitygate.wait=true`）。 |
+| Spotless | [Maven 配置](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入，测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
+| Error Prone 与 NullAway | [Maven 配置片段](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
+| ArchUnit | [架构测试模板](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线包 `parallelStream()` 及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充在线请求专用包，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
+
+Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引用及共同祖先提交（例如在 GitHub Actions `actions/checkout` 中设置 `fetch-depth: 0` 或显式执行 `git fetch origin main`）；使用其他主分支名称的项目请调整 `ratchetFrom`。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。

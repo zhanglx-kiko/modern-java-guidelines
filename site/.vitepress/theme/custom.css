@@ -23,13 +23,24 @@
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 13mm 11mm;
+  }
+
+  body {
+    font-size: 12px !important;
+  }
+
   .VPNav,
   .VPSidebar,
   .VPDocAside,
   .VPDocFooter,
   .VPFooter,
   .VPLocalNav,
-  .no-print {
+  .no-print,
+  .vp-doc div[class*='language-'] button.copy,
+  .vp-doc .header-anchor {
     display: none !important;
   }
 
@@ -40,5 +51,67 @@
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;
+  }
+
+  .vp-doc h1 {
+    font-size: 24px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .vp-doc h2 {
+    font-size: 18px !important;
+    margin-top: 22px !important;
+    break-after: avoid;
+  }
+
+  .vp-doc h3 {
+    font-size: 15px !important;
+    margin-top: 16px !important;
+    break-after: avoid;
+  }
+
+  .vp-doc pre,
+  .vp-doc div[class*='language-'] pre {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+    padding: 10px 12px !important;
+  }
+
+  .vp-doc div[class*='language-'] code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    font-size: 10.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .vp-doc table {
+    font-size: 10.5px !important;
+    table-layout: auto !important;
+    width: 100% !important;
+    word-break: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .vp-doc tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .vp-doc th,
+  .vp-doc td {
+    padding: 5px 6px !important;
+    vertical-align: top !important;
+  }
+
+  .vp-doc th,
+  .vp-doc td:first-child,
+  .vp-doc td:last-child,
+  .vp-doc table code {
+    white-space: nowrap !important;
+  }
+
+  .vp-doc table code {
+    font-size: 9.8px !important;
   }
 }

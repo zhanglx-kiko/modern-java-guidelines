@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitepress';
-import { indexTokenize } from './search-tokenizer.mjs';
+import { createMiniSearchConfig } from './search-tokenizer.mjs';
 
 function normalizeBasePath(input?: string): string {
   const trimmed = (input || '/modern-java-guidelines/').trim();
@@ -27,6 +27,7 @@ export default defineConfig({
   lastUpdated: false,
 
   head: [
+    ['link', { rel: 'icon', href: `${base}images/favicon.ico`, type: 'image/x-icon' }],
     ['meta', { name: 'theme-color', content: '#2563eb' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: '现代 Java 开发手册（凌霄版）v2.3.3' }],
@@ -219,9 +220,7 @@ export default defineConfig({
       options: {
         detailedView: true,
         miniSearch: {
-          options: {
-            tokenize: indexTokenize
-          }
+          options: createMiniSearchConfig().options
         },
         locales: {
           root: {

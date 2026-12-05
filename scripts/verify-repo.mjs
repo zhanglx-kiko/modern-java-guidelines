@@ -715,7 +715,9 @@ if (withSite) {
         ['COL-05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
         ['COL05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
         ['NUM-02', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
-        ['TXN-04', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
+        ['TXN-04', ([first]) =>
+          first?.id.includes('/en/rule-reference#52-') &&
+          [...first.titles, first.title].every((title) => !title.includes(' &amp; '))],
         ['TXN04', (r) => r[0]?.id.includes('/en/rule-reference#52-')],
         ['SEC-06', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
         ['AGT-08', (r) => r[0]?.id.includes('/en/rule-reference#73-')],

@@ -539,7 +539,7 @@
 
 1. **[CON-01]【强制】** `[版本分级]` 线程与执行器创建双轨铁律：
    * **平台线程池（`[全版本]`）**：**严禁使用 `Executors` 创建 `FixedThreadPool`、`SingleThreadExecutor`（无界队列 `Integer.MAX_VALUE`）、`CachedThreadPool`（最大线程数 `Integer.MAX_VALUE`）或 `ScheduledThreadPool`（底层 `DelayedWorkQueue` 无界堆积导致 OOM）**；必须通过 `ThreadPoolExecutor`（或 Spring `ThreadPoolTaskExecutor`）显式指定核心/最大线程数、有界队列、明确拒绝策略及带业务域前缀的 `ThreadFactory`。
-   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守**“三禁一限”**：
+   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守<strong>“三禁一限”</strong>：
      1. **严禁池化复用虚拟线程**（虚拟线程是一次性轻量任务载体，用完即弃）；
      2. **严禁用于纯 CPU 密集型长计算**（加解密、音视频转码、内存大排序仍使用定长平台线程池，防占满 Carrier 载体线程）；
      3. **严禁调用 `setDaemon(false)`、`setPriority()` 或依赖 `getThreadGroup()`**（恒为守护线程且固定 `NORM_PRIORITY`，调 `setDaemon(false)` 直接抛 `IllegalArgumentException`，Sonar `java:S6901`）；
@@ -792,7 +792,7 @@
 
 ### 2.3 资源生命周期、外部调用与区域设置安全
 
-1. **[RES-01]【强制】** `[全版本]`（资源所有权与生命周期红线）明确区分**“当前方法局部创建并独占的资源”**与**“容器/事务/连接池托管的共享资源”**：
+1. **[RES-01]【强制】** `[全版本]`（资源所有权与生命周期红线）明确区分<strong>“当前方法局部创建并独占的资源”</strong>与<strong>“容器/事务/连接池托管的共享资源”</strong>：
    * 局部创建的 `InputStream`、`OutputStream`、`Reader`、`Writer`、压缩流、流式 `HttpResponse` 的响应体流（`try (InputStream body = response.body())`，注意 `HttpResponse` 本身未实现 `AutoCloseable`！）、以及 **`Files.lines()`（`Stream<String>`）与 `Files.list()` / `Files.walk()` / `Files.find()`（`Stream<Path>`）返回的持有底层文件/目录句柄的流**，**必须由创建方置于 `try-with-resources` 中自动关闭**（Sonar `java:S2093`、`java:S2095`）；
    * 全局复用的单例客户端（如 `HttpClient`）或 Spring 事务托管的 `Connection` / `SqlSession` 严禁在单次业务请求方法中手工 `close()`。
    * **正例**：
@@ -837,7 +837,7 @@
 
 3. **[LOG-03]【强制】** `[全版本]` **严格对齐日志级别与监控告警语义**：`ERROR` 仅用于需要人工介入排查的系统故障、数据不一致或下游 `C` 类核心异常；客户端参数非法、权限拒绝及其他 `A` 类预期拒绝统一记 **`WARN`**，不触发系统故障电话告警；关键状态流转里程碑记 `INFO`（注意：在事务回调内部打印的日志不代表数据库最终提交成功，审计级完成信号以事务提交后或持久化事件为准），严禁在循环体内无节制打印 `INFO` 日志刷爆磁盘。
 
-4. **[LOG-04]【强制】** `[全版本]` **严禁“底层 `catch` 打印 `log.error` 后又将同一异常原样（或包装后）向上抛出”**，防止全局异常拦截器重复记录造成多倍告警风暴。严格遵循**“底层丰富上下文向上抛，信任边界统一兜底记”**原则。
+4. **[LOG-04]【强制】** `[全版本]` **严禁“底层 `catch` 打印 `log.error` 后又将同一异常原样（或包装后）向上抛出”**，防止全局异常拦截器重复记录造成多倍告警风暴。严格遵循<strong>“底层丰富上下文向上抛，信任边界统一兜底记”</strong>原则。
 
 5. **[LOG-05]【强制】** `[全版本]` **防日志注入（CRLF Injection）与禁整包盲打**：将未经授信的外部输入（HTTP Header、查询参数、上传文件名）写入文本日志前必须过滤或转义 `\r`、`\n` 控制字符（或全量采用自动转义的 JSON 结构化日志编码器，参考 `javasecurity:S5145`）；严禁无差别打印 `log.info("req={}", request)`（`record` 默认生成的 `toString()` 会全字段展开潜在隐私或大报文）。
 
@@ -883,7 +883,7 @@
    * **基础设施层（`infrastructure`）**：ORM 持久化实现、`DO`/`PO` 映射、缓存实现、本地消息表投递器、三方 RPC 防腐层实现（ACL）。
    * **依赖铁律**：`adapter -> application -> domain <- infrastructure`（`infrastructure` 亦可实现 `application` 层声明的输出端口接口；**`domain` 层严禁依赖任何外层包，`application` 层严禁反向依赖 `adapter` 或 `infrastructure` 具体实现**）。
 
-2. **[ARC-02]【强制】** `[JDK 21+]` 对新建及内部可控模型实行**“双轨制建模”**，严禁将数据库 `DO`/`PO` 直接穿透返回给前端或跨进程暴露：
+2. **[ARC-02]【强制】** `[JDK 21+]` 对新建及内部可控模型实行<strong>“双轨制建模”</strong>，严禁将数据库 `DO`/`PO` 直接穿透返回给前端或跨进程暴露：
    * **可变实体轨（`class`）**：需要 ORM 反射回填/代理增强的 `DO` / `PO` / JPA `@Entity`，以及承载状态演进的聚合根与可变业务对象（Stateful `BO`）；
    * **不可变契约轨（`record`）**：新建的 `Request`、`Response`、`Cmd`、`Qry`、`DTO`、`VO`、只读上下文快照（Immutable `BO`）、值对象与 `DomainEvent`（已有外部二进制调用方或特殊框架回填要求的存量类型按 `[DOP-09]` 保持兼容）；跨轨对象转换统一采用显式 `Assembler` 或编译期生成代码的 **MapStruct**，**严禁在核心链路使用基于反射、字段名或类型不一致时静默跳过且不支持 `record` 构造的 `BeanUtils.copyProperties`**。
 
@@ -966,7 +966,7 @@
 2. **[SQL-02]【强制】** `[全版本]` 业务唯一键（订单号、幂等键、租户内唯一编码）**必须在数据库层创建唯一索引（`uk_字段名`；普通索引 `idx_字段名`）**，严禁仅靠应用层“先查后插”防重。
    * **唯一索引非空与软删除防碰撞铁律**：唯一索引包含的所有列**必须全部定义为 `NOT NULL`**（MySQL `UNIQUE` 索引允许多个 `NULL` 值并存，可空列会导致唯一约束静默失效！）；启用软删除且需复用业务编码的表，严禁建 `(tenant_id, biz_code, is_deleted)` 唯一索引，也严禁用可能同毫秒碰撞的时间戳当删除标，应增加 **`delete_token bigint NOT NULL DEFAULT 0`**（未删除时为 `0`，软删除时更新为该行永不复用的非零主键 `id`），在 `(tenant_id, biz_code, delete_token)` 上建立唯一索引。
 
-3. **[SQL-03]【强制】** `[全版本]` SQL 性能红线：严禁 `SELECT *`；禁止超过 **3 张表** `JOIN` 且关联列类型与字符集必须完全一致；`WHERE` 索引列上**严禁使用函数、算术运算、前导模糊 `LIKE '%xxx'` 或隐式类型转换**（如 `varchar` 手机号传数字参数）；`IN` 元素个数严格 ≤ `500`；超深分页严禁直接 `LIMIT 500000, 20`，必须改用基于上次最大排序键的**游标分页（Seek Pagination）**或覆盖索引延迟关联。
+3. **[SQL-03]【强制】** `[全版本]` SQL 性能红线：严禁 `SELECT *`；禁止超过 **3 张表** `JOIN` 且关联列类型与字符集必须完全一致；`WHERE` 索引列上**严禁使用函数、算术运算、前导模糊 `LIKE '%xxx'` 或隐式类型转换**（如 `varchar` 手机号传数字参数）；`IN` 元素个数严格 ≤ `500`；超深分页严禁直接 `LIMIT 500000, 20`，必须改用基于上次最大排序键的<strong>游标分页（Seek Pagination）</strong>或覆盖索引延迟关联。
 
 4. **[SQL-04]【推荐】** `[JDK 21+]` 只读分页列表与报表查询，在 MyBatis 3.5+ 或 Spring Data JPA 3/4 中直接投影映射为不可变 `record` DTO，省去反射 `setter` 与 JPA 持久化上下文脏检查快照开销。
 
@@ -1000,7 +1000,7 @@
 
 2. **[TXN-02]【强制】** `[JDK 21+]` 开启虚拟线程的服务**严禁随并发量盲目放大数据库连接池**。HikariCP 的 `maximum-pool-size` 仍围绕下游数据库 CPU 核数与连接水位设定（常规单实例 `10` 至 `50`），并显式收紧 `connection-timeout`（如 `3000ms`），以连接池自身充当下游数据库的反压保护闸门。
 
-3. **[TXN-03]【推荐】** `[全版本]` Redis 缓存一致性规范：所有缓存 Key 必须包含**租户/业务域与结构版本号前缀**（如 `trade:order:v2:{tenantId}:{orderId}`），设置带随机抖动的 `TTL` 防雪崩；数据库与缓存双写采用**“先更库，事务提交后删缓存（Cache-Aside）”**，对删除失败配置重试或有限陈旧窗口兜底。
+3. **[TXN-03]【推荐】** `[全版本]` Redis 缓存一致性规范：所有缓存 Key 必须包含**租户/业务域与结构版本号前缀**（如 `trade:order:v2:{tenantId}:{orderId}`），设置带随机抖动的 `TTL` 防雪崩；数据库与缓存双写采用<strong>“先更库，事务提交后删缓存（Cache-Aside）”</strong>，对删除失败配置重试或有限陈旧窗口兜底。
 
 4. **[TXN-04]【强制】** `[全版本]` **资金、库存、优惠券与状态机变更的原子条件更新铁律**：
    * **严禁“先普通 `SELECT` 读出余量/状态 -> 在 Java 内存计算 -> 无条件 `UPDATE` 覆盖”**（并发请求下必然发生丢失更新、超卖或一券多用 TOCTOU 资损）！

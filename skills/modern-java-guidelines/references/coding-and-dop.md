@@ -442,7 +442,7 @@
 
 1. **[CON-01]【强制】** `[版本分级]` 线程与执行器创建双轨铁律：
    * **平台线程池（`[全版本]`）**：**严禁使用 `Executors` 创建 `FixedThreadPool`、`SingleThreadExecutor`（无界队列 `Integer.MAX_VALUE`）、`CachedThreadPool`（最大线程数 `Integer.MAX_VALUE`）或 `ScheduledThreadPool`（底层 `DelayedWorkQueue` 无界堆积导致 OOM）**；必须通过 `ThreadPoolExecutor`（或 Spring `ThreadPoolTaskExecutor`）显式指定核心/最大线程数、有界队列、明确拒绝策略及带业务域前缀的 `ThreadFactory`。
-   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守**“三禁一限”**：
+   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守<strong>“三禁一限”</strong>：
      1. **严禁池化复用虚拟线程**（虚拟线程是一次性轻量任务载体，用完即弃）；
      2. **严禁用于纯 CPU 密集型长计算**（加解密、音视频转码、内存大排序仍使用定长平台线程池，防占满 Carrier 载体线程）；
      3. **严禁调用 `setDaemon(false)`、`setPriority()` 或依赖 `getThreadGroup()`**（恒为守护线程且固定 `NORM_PRIORITY`，调 `setDaemon(false)` 直接抛 `IllegalArgumentException`，Sonar `java:S6901`）；

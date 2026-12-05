@@ -63,7 +63,7 @@
    * **基础设施层（`infrastructure`）**：ORM 持久化实现、`DO`/`PO` 映射、缓存实现、本地消息表投递器、三方 RPC 防腐层实现（ACL）。
    * **依赖铁律**：`adapter -> application -> domain <- infrastructure`（`infrastructure` 亦可实现 `application` 层声明的输出端口接口；**`domain` 层严禁依赖任何外层包，`application` 层严禁反向依赖 `adapter` 或 `infrastructure` 具体实现**）。
 
-2. **[ARC-02]【强制】** `[JDK 21+]` 对新建及内部可控模型实行**“双轨制建模”**，严禁将数据库 `DO`/`PO` 直接穿透返回给前端或跨进程暴露：
+2. **[ARC-02]【强制】** `[JDK 21+]` 对新建及内部可控模型实行<strong>“双轨制建模”</strong>，严禁将数据库 `DO`/`PO` 直接穿透返回给前端或跨进程暴露：
    * **可变实体轨（`class`）**：需要 ORM 反射回填/代理增强的 `DO` / `PO` / JPA `@Entity`，以及承载状态演进的聚合根与可变业务对象（Stateful `BO`）；
    * **不可变契约轨（`record`）**：新建的 `Request`、`Response`、`Cmd`、`Qry`、`DTO`、`VO`、只读上下文快照（Immutable `BO`）、值对象与 `DomainEvent`（已有外部二进制调用方或特殊框架回填要求的存量类型按 `[DOP-09]` 保持兼容）；跨轨对象转换统一采用显式 `Assembler` 或编译期生成代码的 **MapStruct**，**严禁在核心链路使用基于反射、字段名或类型不一致时静默跳过且不支持 `record` 构造的 `BeanUtils.copyProperties`**。
 

@@ -275,13 +275,23 @@ export function boostAuthoritativeDocs(documentId, term) {
   return 1.0;
 }
 
+// VitePress 同时把索引标题用作 HTML 和无障碍名称。空格之间的 & 在两处都可直接显示。
+function normalizeSearchTitle(title) {
+  return title.replaceAll(' &amp; ', ' & ');
+}
+
 /**
  * 构建期与客户端共享的统一 MiniSearch 配置，消除多处定义漂移。
  */
 export function createMiniSearchConfig() {
   return {
     options: {
-      tokenize: indexTokenize
+      tokenize: indexTokenize,
+      extractField(document, field) {
+        if (field === 'title') return normalizeSearchTitle(document.title);
+        if (field === 'titles') return document.titles.map(normalizeSearchTitle);
+        return document[field];
+      }
     },
     searchOptions: {
       tokenize: queryTokenize,

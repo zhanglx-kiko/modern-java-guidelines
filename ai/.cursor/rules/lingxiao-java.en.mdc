@@ -1,5 +1,5 @@
 ---
-description: Modern Java Development Manual (Lingxiao Edition v2.3.2) coding rules for JDK 8 / 21 / 25, Spring Boot, MyBatis XML, and build configurations
+description: Modern Java Development Manual (Lingxiao Edition v2.3.3) coding rules for JDK 8 / 21 / 25, Spring Boot, MyBatis XML, and build configurations
 globs:
   - "**/*.java"
   - "**/pom.xml"
@@ -10,9 +10,9 @@ globs:
 alwaysApply: false
 ---
 
-# Modern Java Guidelines (Lingxiao v2.3.2)
+# Modern Java Guidelines (Lingxiao v2.3.3)
 
-Follow the **Modern Java Development Manual (Lingxiao Edition v2.3.2)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This rule works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID for full clauses and code samples.
+Follow the **Modern Java Development Manual (Lingxiao Edition v2.3.3)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This rule works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID for full clauses and code samples.
 
 ## Step-0 Environment Probe
 

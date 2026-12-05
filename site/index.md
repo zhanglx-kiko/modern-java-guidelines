@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: 现代 Java 开发手册
-  text: 凌霄版 · v2.3.2
+  text: 凌霄版 · v2.3.3
   tagline: 面向 JDK 8 / 21 / 25 研发团队与 AI 编程助手的可执行工程规约。导入设置 ZIP 即可启用 IDEA 原生检查与自动修复，无需安装第三方插件。
   actions:
     - theme: brand

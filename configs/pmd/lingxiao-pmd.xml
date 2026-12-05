@@ -5,7 +5,7 @@
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.net/ruleset_2_0_0.xsd">
 
   <description>
-    《现代 Java 开发手册（凌霄版）》v2.3.2 的 PMD 规则集，适用于 PMD 7.16 及以上版本。
+    《现代 Java 开发手册（凌霄版）》v2.3.3 的 PMD 规则集，适用于 PMD 7.16 及以上版本。
     可在 Maven 的 maven-pmd-plugin、Gradle 的 pmd 插件或支持自定义规则集的 IDE 插件中加载。
   </description>
 

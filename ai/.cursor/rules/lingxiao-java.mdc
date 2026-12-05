@@ -1,5 +1,5 @@
 ---
-description: 现代 Java 开发手册（凌霄版 v2.3.2）编码规约：适用于 JDK 8 / 21 / 25、Spring Boot、MyBatis XML 与构建配置文件
+description: 现代 Java 开发手册（凌霄版 v2.3.3）编码规约：适用于 JDK 8 / 21 / 25、Spring Boot、MyBatis XML 与构建配置文件
 globs:
   - "**/*.java"
   - "**/pom.xml"
@@ -10,7 +10,7 @@ globs:
 alwaysApply: false
 ---
 
-# Modern Java Guidelines (Lingxiao v2.3.2)
+# Modern Java Guidelines (Lingxiao v2.3.3)
 
 遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）。编写或修改代码前，必须从模块 `pom.xml`、`build.gradle(.kts)` 和 `.java-version` 确认目标 JDK `<release>`（`8`、`21` 或 `25`；过渡期 `11` / `17` 按手册降级白名单执行）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）和现有依赖。
 

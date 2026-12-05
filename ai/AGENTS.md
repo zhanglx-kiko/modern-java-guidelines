@@ -1,4 +1,4 @@
-# Java Engineering Rules (Lingxiao Standard v2.3.2)
+# Java Engineering Rules (Lingxiao Standard v2.3.3)
 
 本指引适用于 Codex、Antigravity 和其他通用 AI 编码工具，依据《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）。
 

@@ -1,6 +1,6 @@
 <profile version="1.0">
   <option name="myName" value="Lingxiao-JDK8" />
-  <!-- 现代 Java 开发手册（凌霄版）v2.3.2 · IntelliJ IDEA 检查方案 [JDK 8] -->
+  <!-- 现代 Java 开发手册（凌霄版）v2.3.3 · IntelliJ IDEA 检查方案 [JDK 8] -->
   <!-- 适用于维护 JDK 8 项目。 -->
   <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
 

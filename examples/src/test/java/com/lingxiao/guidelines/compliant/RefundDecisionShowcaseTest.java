@@ -46,7 +46,8 @@ class RefundDecisionShowcaseTest {
         sourceIds.clear();
 
         assertEquals(List.of(1L, 2L), command.applyIds());
-        assertThrows(UnsupportedOperationException.class, () -> command.applyIds().add(3L));
+        assertThrows(
+                UnsupportedOperationException.class, () -> command.applyIds().add(3L));
     }
 
     @Test

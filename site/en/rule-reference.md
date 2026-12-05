@@ -1,6 +1,6 @@
 # Rule & Gate Reference (All 124 Rules)
 
-Complete English index of all **124 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.3.2)**. Clicking any `[RULE-ID]` opens the corresponding full clause and positive/negative **Java code examples** in the Chinese reference manual (`/guide/...`).
+Complete English index of all **124 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.3.3)**. Clicking any `[RULE-ID]` opens the corresponding full clause and positive/negative **Java code examples** in the Chinese reference manual (`/guide/...`).
 
 - **Constraint Levels**: **Mandatory** (hard requirement; CI or code-review blocker) · **Recommended** (default engineering choice unless justified).
 - **Target JDK Sets**: `All` (`[全版本]`) covers `{8, 21, 25}` plus transitional JDK 11 / 17 modules · `JDK 8`, `JDK 21+` (`{21, 25}`), and `JDK 25` apply to their target `--release` bytecode · `Versioned` selects mutually exclusive primitives per target JDK (transitional JDK 11 / 17 projects use `[JDK 8]` as the baseline plus the [JDK 11 / 17 Transitional Whitelist](/en/getting-started#jdk-11-17-transitional-whitelist)).

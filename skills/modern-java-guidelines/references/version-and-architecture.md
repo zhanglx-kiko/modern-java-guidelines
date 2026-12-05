@@ -1,6 +1,6 @@
 # 现代 Java 开发手册（凌霄版）
 
-* **文档版本**：v2.3.2（2026 LTS 基准）
+* **文档版本**：v2.3.3（2026 LTS 基准）
 * **适用范围**：JDK 8（存量维护） / JDK 21 LTS（主力生产） / JDK 25 LTS（新一代基线）
 * **目标读者**：服务端研发工程师、架构师、静态代码门禁维护者、以及 **AI Coding Agent（Claude Code / Codex / Antigravity / Cursor 等）**
 * **规范融合底座**：

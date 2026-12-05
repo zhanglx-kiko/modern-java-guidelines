@@ -1,4 +1,4 @@
-// 现代 Java 开发手册（凌霄版）v2.3.2 · Gradle Kotlin DSL Spotless 配置片段
+// 现代 Java 开发手册（凌霄版）v2.3.3 · Gradle Kotlin DSL Spotless 配置片段
 // 适用于 [FMT-01] 至 [FMT-04] 和 [GATE-01]。运行 ./gradlew check 会执行格式检查。
 //
 // plugins {

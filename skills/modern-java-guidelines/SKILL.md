@@ -1,12 +1,12 @@
 ---
 name: modern-java-guidelines
-description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.3.2，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
+description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.3.3，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
 license: Apache-2.0
 ---
 
-# Modern Java Guidelines（凌霄版 v2.3.2）
+# Modern Java Guidelines（凌霄版 v2.3.3）
 
-在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.3.2。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
+在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.3.3。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
 
 ## 工作流程
 

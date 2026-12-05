@@ -1,6 +1,6 @@
 # 现代 Java 开发手册（凌霄版）
 
-* **文档版本**：v2.3.2（2026 LTS 基准）
+* **文档版本**：v2.3.3（2026 LTS 基准）
 * **适用范围**：JDK 8（存量维护） / JDK 21 LTS（主力生产） / JDK 25 LTS（新一代基线）
 * **目标读者**：服务端研发工程师、架构师、静态代码门禁维护者、以及 **AI Coding Agent（Claude Code / Codex / Antigravity / Cursor 等）**
 * **规范融合底座**：
@@ -456,7 +456,7 @@
 | 违反业务前置条件，且方法采用异常契约（未声明结果 ADT） | 抛出带 `A` 类错误码枚举的业务异常 | 返回 `Optional.empty()` 让上层漏判静默略过 |
 | 存在多种预期内的结构化业务裁决分支 | 采用 `sealed interface` 结果代数类型时，常规前置条件拒绝返回 `Rejected`。[§7.3](#73-现代-java-端到端标杆代码样板) 中，券核销后发生订单版本冲突须抛出专用异常，整笔事务回滚后由异常处理器映射为 `A7104` | 用抛异常充当常规业务分支控制流 |
 
-   * **NullAway 编译期门禁配置参考（Maven，`[JDK 21+]`）**：在 `maven-compiler-plugin` 的 `annotationProcessorPaths` 中加入 `error_prone_core` 与 `nullaway`；在 `<compilerArgs>` 中依次配置 `<arg>-XDcompilePolicy=simple</arg>`、`<arg>--should-stop=ifError=FLOW</arg>` 以及合并为**单一参数**的 `<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>`（切勿将 `-Xep` 拆成多个 `<arg>`；**当实际运行 `javac` 为 JDK 21 而非 JDK 22+/25 时，开启 `JSpecifyMode=true` 还必须在 OpenJDK 21.0.8+ 上追加 `<arg>-XDaddTypeAnnotationsToSymbol=true</arg>`**）；同时按实际运行 `javac` 的方式传递 `jdk.compiler` 模块 `--add-exports` / `--add-opens` 参数（进程内编译写入 `.mvn/jvm.config`，开启 `<fork>true</fork>` 或 Toolchains 派生子 `javac` 时使用 `<arg>-J--add-exports=...</arg>` 与 `<arg>-J--add-opens=...</arg>`）。
+   * **NullAway 编译期门禁配置参考（Maven，`[JDK 21+]`）**：在 `maven-compiler-plugin` 的 `annotationProcessorPaths` 中加入 `error_prone_core` 与 `nullaway`；在 `<compilerArgs>` 中依次配置 `<arg>-XDcompilePolicy=simple</arg>`、`<arg>--should-stop=ifError=FLOW</arg>` 以及合并为**单一参数**的 `<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>`（切勿将 `-Xep` 拆成多个 `<arg>`；**当实际运行 `javac` 为 JDK 21 而非 JDK 22+/25 时，开启 `JSpecifyMode=true` 还必须使用支持该参数的 OpenJDK 21.0.8+ 发行版——如 Eclipse Temurin 21.0.8+，Oracle JDK 21 不适用——并追加 `<arg>-XDaddTypeAnnotationsToSymbol=true</arg>`**）；同时按实际运行 `javac` 的方式传递 `jdk.compiler` 模块 `--add-exports` / `--add-opens` 参数（进程内编译写入 `.mvn/jvm.config`，开启 `<fork>true</fork>` 或 Toolchains 派生子 `javac` 时使用 `<arg>-J--add-exports=...</arg>` 与 `<arg>-J--add-opens=...</arg>`）。
 
 ### 1.7 日期、时间与分布式时钟规约
 
@@ -753,16 +753,22 @@
    * **号段纪律**：阿里黄山版标准附表已定义的编码必须保持原义，严禁篡改挪用（如 `A0410` 固定为“请求必填参数为空”，`B0200` 固定为“系统容灾功能被触发”，`B0210` 固定为“系统限流”）；各业务域自定义编码统一在团队独立规划号段（如 `A71xx`）内枚举登记。
    * **正例**：
      ```java
-     /** 订单域错误码枚举。跨进程响应仅序列化 code() 与 userTip() 字符串 [DOP-09]。 */
+     /** 订单域错误码枚举。跨进程响应仅序列化 code() 与 userTip() 字符串 [ERR-02][DOP-09]。 */
      public enum OrderErrorCode {
          /** 优惠券不存在、已过期或已被核销；用户侧前置条件不满足，记 WARN。 */
          COUPON_UNAVAILABLE("A7101", "优惠券不存在或已不可用"),
          /** 订单不存在或非本人订单（统一提示防止遍历探测订单号），记 WARN。 */
          ORDER_NOT_FOUND("A7102", "订单不存在"),
-         /** 订单当前状态不允许叠加优惠券（如已支付/已关闭），记 WARN。 */
+         /** 订单当前状态不允许叠加优惠券（如已支付/已关闭或已用券），记 WARN。 */
          ORDER_STATE_CONFLICT("A7103", "当前订单状态不允许使用优惠券"),
          /** 订单在本次操作期间被并发更新。事务已回滚，调用方可用原幂等键重试。 */
-         ORDER_VERSION_CONFLICT("A7104", "订单已更新，请重试");
+         ORDER_VERSION_CONFLICT("A7104", "订单已更新，请重试"),
+         /** 同一幂等键被用于不同订单或券码参数，违反幂等契约，记 WARN。 */
+         IDEMPOTENCY_PARAMETER_MISMATCH("A7105", "幂等键已绑定其他请求参数"),
+         /** 相同幂等键的并发请求正在执行中，调用方可稍后按原键重试，记 WARN。 */
+         IDEMPOTENCY_IN_PROGRESS("A7106", "相同请求正在处理中，请稍后重试"),
+         /** 优惠券立减面额超过当前订单应付总额，不满足订单用券金额条件，记 WARN。 */
+         COUPON_AMOUNT_EXCEEDS_ORDER("A7107", "优惠券面额超过订单金额");
 
          private final String code;
          private final String userTip;
@@ -1108,7 +1114,7 @@
 
 以下三个文件位于 `@NullMarked` 包，最低编译基线为 `--release 21`。`IdempotencyRepository` 由 `application` 声明、`infrastructure` 实现（`[ARC-01]`）。入口从可信上下文获取买家并检查重放；首次请求在事务外报价，在短事务中取得幂等槽、按数据库时间核销券、按订单版本写入折扣，并保存结果（`[SEC-06]`、`[TXN-01]`、`[TXN-04]`、`[TXN-05]`、`[TIM-06]`）。预期业务拒绝返回 `[ERR-02]` 定义的枚举错误码。
 
-本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。异常处理器在事务外返回 `ORDER_VERSION_CONFLICT`（HTTP 409），按 A 类记 `WARN`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。
+本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。适配层在事务外捕获该异常并按 A 类记 `WARN`：当前 Java 样板未引入 Web 依赖，在事务回滚后直接返回携带 `ORDER_VERSION_CONFLICT`（`A7104`）的业务响应体；接入 HTTP 的应用可由异常处理器将该冲突映射为 `409`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。完整可运行的四层样板源码、H2 数据库建表脚本与持久化状态集成测试位于仓库 `examples/src/main/java/com/lingxiao/order/` 与 `examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java`。
 
 ```java
 // === File 1: ApplyCouponCmd.java — 客户端仅提交目标参数；券码与幂等键原样严格校验不篡改 [SEC-06][CTL-04] ===
@@ -1275,6 +1281,9 @@ public class OrderCouponApplicationService {
         Order order = orderOpt.get();
         if (!order.canApplyCoupon()) {
             return persistRejection(buyer, cmd, OrderErrorCode.ORDER_STATE_CONFLICT);
+        }
+        if (!order.canAcceptDiscount(quote.discountAmount())) {
+            return persistRejection(buyer, cmd, OrderErrorCode.COUPON_AMOUNT_EXCEEDS_ORDER);
         }
         // 同码重发或报价后改价时，旧快照不能核销当前券。
         int rows = userCouponRepository.redeemIfUnusedAndUnexpired(

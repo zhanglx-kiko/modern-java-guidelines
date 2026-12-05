@@ -77,7 +77,7 @@ const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)
 if (!verMatch) {
   fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
 }
-const expectedVer = verMatch ? verMatch[1] : '2.3.2';
+const expectedVer = verMatch ? verMatch[1] : '2.3.3';
 const escapedVer = expectedVer.replace(/\./g, '\\.');
 
 const ruleMatches = [...manualText.matchAll(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\]/gm)].map((m) => m[1]);
@@ -275,6 +275,7 @@ function extractMarkdownLinkTargets(line) {
 }
 
 const mdFilesToVerify = [
+  'AGENTS.md',
   'README.md',
   'README_EN.md',
   'CONTRIBUTING.md',

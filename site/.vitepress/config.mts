@@ -21,7 +21,7 @@ function gfmSlugify(str: string): string {
 export default defineConfig({
   title: '现代 Java 开发手册（凌霄版）',
   description:
-    '面向 JDK 8、21 与 25 的现代 Java 工程规约：零第三方插件 IDEA 检查方案、CI 静态门禁配置与 AI 编程助手护栏（v2.3.2）',
+    '面向 JDK 8、21 与 25 的现代 Java 工程规约：零第三方插件 IDEA 检查方案、CI 静态门禁配置与 AI 编程助手护栏（v2.3.3）',
   base,
   cleanUrls: true,
   lastUpdated: false,
@@ -29,7 +29,7 @@ export default defineConfig({
   head: [
     ['meta', { name: 'theme-color', content: '#2563eb' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: '现代 Java 开发手册（凌霄版）v2.3.2' }],
+    ['meta', { property: 'og:title', content: '现代 Java 开发手册（凌霄版）v2.3.3' }],
     [
       'meta',
       {
@@ -61,7 +61,7 @@ export default defineConfig({
           { text: '门禁字典', link: '/guide/appendix-gates' },
           { text: '单页全文 / 导出 PDF', link: '/guide/full-manual' },
           {
-            text: 'v2.3.2',
+            text: 'v2.3.3',
             items: [
               {
                 text: '下载 IDEA 设置 ZIP（同源直连）',
@@ -70,7 +70,7 @@ export default defineConfig({
               },
               {
                 text: 'GitHub Releases（含书签版 PDF）',
-                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.2'
+                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.3'
               },
               {
                 text: '浏览 GitHub 仓库',
@@ -92,7 +92,7 @@ export default defineConfig({
             ]
           },
           {
-            text: '手册正文（v2.3.2）',
+            text: '手册正文（v2.3.3）',
             items: [
               { text: '第一章 编程规约', link: '/guide/ch01-programming' },
               { text: '第二章 异常、错误码、日志与资源安全', link: '/guide/ch02-exception-logging' },
@@ -123,7 +123,7 @@ export default defineConfig({
         langMenuLabel: '切换语言',
         footer: {
           message: '基于 Apache License 2.0 发布',
-          copyright: '现代 Java 开发手册（凌霄版）v2.3.2'
+          copyright: '现代 Java 开发手册（凌霄版）v2.3.3'
         }
       }
     },
@@ -133,9 +133,9 @@ export default defineConfig({
       link: '/en/',
       title: 'Modern Java Guidelines (Lingxiao Edition)',
       description:
-        'Executable modern Java coding guidelines for JDK 8, 21, and 25: zero-plugin IntelliJ IDEA inspections, CI static gates, and AI coding guardrails (v2.3.2)',
+        'Executable modern Java coding guidelines for JDK 8, 21, and 25: zero-plugin IntelliJ IDEA inspections, CI static gates, and AI coding guardrails (v2.3.3)',
       head: [
-        ['meta', { property: 'og:title', content: 'Modern Java Guidelines (Lingxiao Edition) v2.3.2' }],
+        ['meta', { property: 'og:title', content: 'Modern Java Guidelines (Lingxiao Edition) v2.3.3' }],
         [
           'meta',
           {
@@ -152,7 +152,7 @@ export default defineConfig({
           { text: 'Rule Reference (124)', link: '/en/rule-reference' },
           { text: 'Full Manual (ZH)', link: '/guide/overview' },
           {
-            text: 'v2.3.2',
+            text: 'v2.3.3',
             items: [
               {
                 text: 'Download IDEA Settings ZIP (Direct)',
@@ -161,7 +161,7 @@ export default defineConfig({
               },
               {
                 text: 'GitHub Releases (PDF & ZIP)',
-                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.2'
+                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.3'
               },
               {
                 text: 'GitHub Repository',
@@ -206,7 +206,7 @@ export default defineConfig({
         },
         footer: {
           message: 'Released under the Apache License 2.0',
-          copyright: 'Modern Java Development Manual (Lingxiao Edition) v2.3.2'
+          copyright: 'Modern Java Development Manual (Lingxiao Edition) v2.3.3'
         }
       }
     }

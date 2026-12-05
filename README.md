@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/version-v2.3.2-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![Version](https://img.shields.io/badge/version-v2.3.3-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
@@ -12,7 +12,7 @@
 **面向 JDK 8 / 21 / 25 研发团队与 AI 编程助手的可执行现代 Java 工程规约。**
 无需安装第三方插件即可导入 IntelliJ IDEA 获得实时诊断与 `Alt+Enter` 自动修复，并配套 Maven / Gradle 格式门禁与多工具静态检查配置，以及 Claude Code、Codex、Cursor、Antigravity、Junie、Copilot 编码护栏。
 
-[**在线阅读文档站**](https://zhanglx-kiko.github.io/modern-java-guidelines/) · [**阅读手册正文（Markdown）**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**下载 IDEA 设置 ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**PDF 书签版（Releases）**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**接入 AI 编程工具**](#接入-ai-编程工具) · [**接入 CI 门禁**](#接入构建和持续集成)
+[**在线阅读文档站**](https://zhanglx-kiko.github.io/modern-java-guidelines/) · [**阅读手册正文（Markdown）**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**下载 IDEA 设置 ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**PDF 书签版（Releases）**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**运行订单用券样板**](#在-idea-中查看示例与运行订单用券样板) · [**接入 AI 编程工具**](#接入-ai-编程工具) · [**接入 CI 门禁**](#接入构建和持续集成)
 
 ---
 
@@ -20,7 +20,7 @@
 
 手册参考了阿里巴巴和华为的 Java 编程规范、OpenJDK 的局部变量类型推断（Stuart Marks）与面向数据编程指南（Brian Goetz），以及 JSpecify 和 SonarSource 的规则；代码格式使用项目指定版本的 `palantir-java-format`。针对存量规约工具在现代 JDK 与 AI 协作场景下的断层，本仓库提供从文档条款到本地编辑器、CI 流水线和 AI 上下文的全链路配置：
 
-| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.3.2 |
+| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.3.3 |
 | --- | --- | --- |
 | **目标 JDK 代际** | 以 JDK 8 语法为主，缺少现代 LTS 原语边界 | 按 `[JDK 8]` / `[JDK 21]` / `[JDK 25]` 精确分级，覆盖 `record`、`sealed`、模式匹配、虚拟线程、`ScopedValue`、`Gatherers`，附 JDK 11 / 17 降级白名单 |
 | **IDEA 本地检查** | 传统 `p3c` 插件底层 AST 无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法 | 基于 IDEA 内置检查 + 结构化搜索替换（SSR）打包设置 ZIP，**无需安装第三方插件**，支持 `Alt+Enter` 自动修复与 `lx*` 代码模板 |
@@ -40,7 +40,7 @@
 
 ![IDEA 将 JDBC 金额文本参数的 toString() 替换为 toPlainString()](./docs/images/idea-preview-num02.jpg)
 
-`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，没有诊断）；直接传入 `orderNos.size()`（需手动改写）或带显式键值类型手算 `(int) (size / 0.75F + 1.0F)` 容量公式（如搭配 `var` 的 `new HashMap<K, V>(...)`，支持 `Alt+Enter` 自动替换）会被标出，在 JDK 21+ 下应改为 `HashMap.newHashMap(orderNos.size())`：
+`[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，没有诊断）；直接传入 `orderNos.size()` 会被标出（需手动改写）；在具备明确目标类型（非 `var` 推断）时使用钻石语法 `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))`，或使用显式键值类型 `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` 手算负载因子公式，均会被标出并支持 `Alt+Enter` 自动替换为 `HashMap.newHashMap(orderNos.size())`（显式类型保留为 `HashMap.<K, V>newHashMap(...)`）：
 
 ![同一检查下，固定容量 16 没有诊断，直接传入 orderNos.size() 的构造器被标出](./docs/images/idea-col05-capacity.png)
 
@@ -87,7 +87,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 1. 下载 [IDEA 设置 ZIP](./idea/dist/lingxiao-idea-settings.zip)。在 IDEA 中选择 **文件 → 管理 IDE 设置 → 导入设置**（`File → Manage IDE Settings → Import Settings`），直接选择未解压的 ZIP 原文件，按提示重启。
 2. 在 **设置 → 编辑器 → 检查**（`Settings → Editor → Inspections`）中按模块的目标字节码版本选择方案：
    - 目标为 JDK 8、21、25 的项目分别选择 `Lingxiao-JDK8`、`Lingxiao-JDK21` 或 `Lingxiao-JDK25`；
-   - **过渡期 JDK 11 / 17 项目请选择 `Lingxiao-JDK8` 作为基础方案**（该方案不会拦截 `var`、`record`、`List.of`、`Stream.toList()` 等已放行语法，仅不启用 JDK 19+/21+ 的 `HashMap.newHashMap` 与记录模式解构提示；语法白名单见[版本与维护](#版本与维护)）。
+   - **过渡期 JDK 11 / 17 项目请选择 `Lingxiao-JDK8` 作为基础方案**（语言级别边界由 `javac --release` 拦截，该方案不会拦截 `var`、`record`、`List.of`、`Stream.toList()` 等已放行语法，同时不启用 JDK 19+/21+ 的 `HashMap.newHashMap` 与记录模式解构提示；注意下方 `RES-04` 与 `TST-05` 两条 SSR 检查位于 `Lingxiao-JDK21` / `JDK25` 方案中，语法白名单见[版本与维护](#版本与维护)）。
    - 在 **设置 → 编辑器 → 代码样式 → Java** 中选择 `Lingxiao` 代码样式。
 3. **按需启用依赖业务上下文的检查**：通用方案默认关闭需结合包职责判定的检查项。可在 `Settings → Editor → Inspections` 搜索框输入以下规则编号，针对自定义包作用域（Scope）启用（团队通过 Git 共享时，请先将该检查方案 `Copy to Project` 转为项目级方案，勾选自定义作用域的 **Share scope**，并将 `.idea/inspectionProfiles/` 与 `.idea/scopes/` 一并纳入版本控制；[JetBrains 检查作用域说明](https://www.jetbrains.com/help/idea/configuring-scopes-and-file-colors.html)）：
    - `TIM-06`：对业务包启用 3 项无参 `now()` 检查（`LocalDate`、`LocalDateTime`、`Instant`，改用构造器注入的 `Clock`；`ZonedDateTime.now()` 另由 ArchUnit 覆盖）；
@@ -97,7 +97,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
    - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：对机器协议模块启用显式 `Locale.ROOT` 格式化检查；
    - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 3.4+ / 4.x 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
 
-> **环境前提与升级说明**：ZIP 只含 IDEA 设置（Community 与 Ultimate 版本均支持），无需运行脚本、安装第三方插件或修改项目依赖。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件；如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的两项 `[COL-05]` 脚本检查不会运行。升级同名全局方案时，重新导入新版设置 ZIP 并重启即可（注意重新导入会覆盖同名全局方案上的本地改动，需定制 `<scope>` 时推荐改用项目级方案）；若团队已将配置纳入项目 `.idea/` 版本控制，还需同步更新 `.idea/inspectionProfiles/` 与 `.idea/codeStyles/` 下的对应 XML（并合并保留已自定义的 `<scope>` 节点与 `.idea/scopes/`）。
+> **环境前提与升级说明**：ZIP 只含 IDEA 设置（Community 与 Ultimate 版本均支持），无需运行脚本、安装第三方插件或修改项目依赖。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件；如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的三项 `[COL-05]` 脚本检查不会运行。升级同名全局方案时，重新导入新版设置 ZIP 并重启即可（注意重新导入会覆盖同名全局方案上的本地改动，需定制 `<scope>` 时推荐改用项目级方案）；若团队已将配置纳入项目 `.idea/` 版本控制，还需同步更新 `.idea/inspectionProfiles/` 与 `.idea/codeStyles/` 下的对应 XML（并合并保留已自定义的 `<scope>` 节点与 `.idea/scopes/`）。
 
 ### 单独导入与团队共享
 
@@ -123,11 +123,35 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ---
 
-## 在 IDEA 中查看示例
+## 在 IDEA 中查看示例与运行订单用券样板
 
-用 IntelliJ IDEA 打开 [examples](./examples/) 并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。
+### 1. 在 IDEA 中查看配对正反例诊断
 
-浏览[正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/)和[反例](./examples/src/main/java/com/lingxiao/guidelines/violations/)，对照源码注释查看预期诊断。在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 查看修复建议。本机已安装 Maven 并将当前终端 `JAVA_HOME` 指向 JDK 21+ 时，可在 `examples/` 下运行 `mvn verify` 执行[示例测试](./examples/src/test/java/com/lingxiao/guidelines/compliant/)（或直接在 IDEA 中运行测试）。
+用 IntelliJ IDEA 打开 [examples](./examples/) 并加载 Maven 项目，选择 JDK 21 或更高版本。示例自带检查方案 `Lingxiao Examples JDK21`（已针对示例作用域开启上述上下文检查）。浏览[合规正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/)和[故意违规反例](./examples/src/main/java/com/lingxiao/guidelines/violations/)，对照源码注释查看预期诊断，在标有 `QUICK_FIX` 的位置按 `Alt+Enter` 预览自动修复。
+
+### 2. 实跑手册 §7.3「订单用券」四层样板与构建门禁
+
+[examples](./examples/) 内置手册 [§7.3「订单用券」](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md#73-现代-java-端到端标杆代码样板)的可运行四层实现（[`com.lingxiao.order`](./examples/src/main/java/com/lingxiao/order/)：`adapter` / `application` / `domain` / `infrastructure`）、[H2 建表脚本](./examples/src/main/resources/schema-order-coupon.sql)与[持久化集成测试](./examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java)（已接入 [Verify 工作流](./.github/workflows/verify.yml)）。在 `mvn verify` 中，PMD 直接读取 [`configs/pmd/lingxiao-pmd.xml`](./configs/pmd/lingxiao-pmd.xml)，Spotless 与 Error Prone + NullAway 使用 [`examples/pom.xml`](./examples/pom.xml) 中的插件配置，ArchUnit 执行样板内的架构测试类（[`LingxiaoArchitectureTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureTest.java) 与 [`LingxiaoArchitectureRuleScopeTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureRuleScopeTest.java)）；[`configs/lombok.config`](./configs/lombok.config) 随仓库分发供下游项目接入，当前样板未运行 Lombok 注解处理器。
+
+- **前置条件**：已安装 Maven 3.9+。样板代码通过 `--release 21` 固定目标字节码为 Java 21，并启用了 NullAway `JSpecifyMode=true`；运行 Maven 的宿主 `JAVA_HOME` 若选用 JDK 21，须为支持 `-XDaddTypeAnnotationsToSymbol=true` 的 **OpenJDK 21.0.8 或更新的 21 系列补丁**（如 **Eclipse Temurin 21.0.8+**；**Oracle JDK 21 不适用**，早于 `21.0.8` 的补丁亦不支持），也可使用 **JDK 22+（如 JDK 25 LTS）** 作为宿主 `JAVA_HOME`（若本机默认 `JAVA_HOME` 为 JDK 8 或不兼容发行版，请先在当前终端切换 `JAVA_HOME`）。
+- **执行目录**：仓库根目录（`modern-java-guidelines`）。
+- **执行命令**：
+
+```bash
+# 仅运行 §7.3「订单用券」端到端持久化集成测试
+mvn -f examples/pom.xml -B "-Dtest=OrderCouponApplicationServiceIntegrationTest" test
+
+# 运行全部示例单测、§7.3 集成测试、ArchUnit 架构门禁及 Spotless / PMD / NullAway 检查
+mvn -f examples/pom.xml -B verify
+```
+
+- **可观察的预期结果**：
+  1. **单独运行 §7.3 样板测试**：输出 `Tests run: 13, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`，在无外层测试事务下通过真实 `DataSourceTransactionManager` 校验 H2（MySQL 模式）最终持久化状态：
+     - **首次核销、数据库时间裁决与面额边界**：同库报价与最终核销 `UPDATE` 均以数据库时间 `CURRENT_TIMESTAMP(3)` 裁决有效期（应用 `Clock` 偏快时仍正常核销有效券，数据库已到期券稳定拒绝并持久化 `A7101`）；面额等于订单总额时实付为 `0.00`（`00000`）；超额面额券（如 30 元订单用 40 元有效券）在核销前拦截并返回 `COUPON_AMOUNT_EXCEEDS_ORDER`（`A7107`），落盘可重放拒绝回执，券保持 `UNUSED` 且订单金额与版本不变；
+     - **同键同参重放、异参拦截、真实同键并发竞争与已存在处理中记录**：同键同参重放直接返回首次提交回执（`00000`）且不重查报价；同键异参返回 `IDEMPOTENCY_PARAMETER_MISMATCH`（`A7105`）；两个独立事务以同买家、同订单、同券、同幂等键并发进入 `tryClaimKey` 申领路径时，败方等胜方提交后回滚空事务并在事务外读取胜方已提交回执，**双方得到相同的 `00000` 成功回执，券与订单各更新一次，数据库仅存一份 `COMPLETED/APPLIED` 回执**；若库中已存在先前独立提交的 `PROCESSING` 记录，则回滚并返回 `IDEMPOTENCY_IN_PROGRESS`（`A7106`），完成后重放返回 `00000`；
+     - **订单版本冲突回滚、原键重试与同券争抢**：券在事务内更新为 `USED` 且幂等槽写入 `PROCESSING` 后，若并发更新使订单乐观锁条件更新零行命中，抛出 `OrderVersionConflictException` 触发整笔事务回滚——数据库券状态恢复为 `UNUSED`、幂等占位记录一并撤销不留残锁，接口返回 `ORDER_VERSION_CONFLICT`（`A7104`）；调用方随后使用**原幂等键**重试即可在新版本待支付订单上成功核销（若重试前订单已变为 `PAID`，则提交 `ORDER_STATE_CONFLICT` / `A7103` 拒绝回执并支持同键重放）；不同幂等键并发争抢同一张券时至多一单核销成功。
+  2. **运行全量 `mvn -f examples/pom.xml -B verify`**：输出 `Tests run: 33, Failures: 0, Errors: 0`（含 [正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/) 12 项、§7.3 集成测试 13 项、[ArchUnit 四层架构与范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/) 8 项），并依次通过 `@NullMarked` 编译期 NullAway 空安全检查、`spotless:check` 及 `pmd:check`，输出 `BUILD SUCCESS`。（`violations/` 反例包默认在构建门禁中排除以保留 IDEA 教学诊断；执行 `mvn -f examples/pom.xml -B pmd:check "-Dlingxiao.pmd.exclude=none" "-Dpmd.analysisCache=false"` 可观察到 PMD 检出反例包中的 11 项预期违规。）
+  3. **门禁职责边界**：IDEA 检查方案提供实时 AST/SSR 诊断与 `Alt+Enter` 快修；Maven `verify` 执行编译期空安全、版式导入、PMD 复杂度/最佳实践、四层依赖方向与持久化集成测试；跨服务业务契约演进、真实下游超时及权限边界语义仍需结合人工评审与契约测试把关。
 
 ---
 
@@ -140,9 +164,9 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 | Lombok | [lombok.config](./configs/lombok.config) 将 `@SneakyThrows`、`@Data`、`@Cleanup`、`val` 和 `@Synchronized` 的使用设为编译错误（`[DOP-10]`；新建项目放根目录，存量项目可按已治理子模块启用）。 |
 | PMD 7.16+ | [PMD 规则集](./configs/pmd/lingxiao-pmd.xml)（可用于 Maven `maven-pmd-plugin` 或 Gradle `pmd` 插件）检查数值、区域设置、资源、异常及复杂度。业务方法和普通构造器最多 5 个形参；单构造器 Spring 组件类（如 `@Service`、`@RestController`）及标注 `@Autowired` / `@Inject` 的构造器自动豁免。使用自定义 Spring 组合注解时，将其全限定名加入规则集中 `ExcessiveParameterList` 的组件列表。 |
 | SonarQube | [JDK 21 Quality Profile](./configs/sonar/lingxiao-sonar-profile-jdk21.xml) 配置分析规则和阈值（JDK 8 / 11 / 17 / 25 模块请对照手册附录调整 `sonar.java.source` 与激活规则）。`javasecurity:*` 污点规则需要支持安全污点分析的 SonarQube 版本。IDEA 的方法与 Lambda 长度检查统计**非注释语句数**（上限分别为 `80` 和 `5`），而手册规定的**有效代码行上限**（单方法 `≤ 80`、Lambda `≤ 5`）由 Sonar 检查。仅运行 `./mvnw verify` 不会自动触发 Sonar 阻断合并，流水线须额外执行 Sonar 扫描并校验 Quality Gate 结果（如附加 `-Dsonar.qualitygate.wait=true`）。 |
-| Spotless | [Maven 配置](./configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](./configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入，测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
-| Error Prone 与 NullAway | [Maven 配置片段](./configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
-| ArchUnit | [架构测试模板](./configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线包 `parallelStream()` 及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充在线请求专用包，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
+| Spotless | [Maven 配置](./configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](./configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入（JDK 25 模块请同时取消 `<forbidModuleImports />` / `forbidModuleImports()` 注释，`[FMT-02]`），测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
+| Error Prone 与 NullAway | [Maven 配置片段](./configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，保留 `-XDcompilePolicy=simple` 与 `--should-stop=ifError=FLOW`，将 `-Xplugin:ErrorProne` 及所有 `-Xep*` 选项放在**同一个 `<arg>` 元素**内（使用 JDK 21 运行 `javac` 时须选用支持该参数的 OpenJDK 21.0.8+ 发行版——如 Eclipse Temurin 21.0.8+，Oracle JDK 21 不适用——并取消 `-XDaddTypeAnnotationsToSymbol=true` 注释；JDK 22+/25 原生支持），再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
+| ArchUnit | [架构测试模板](./configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线 `..web..` / `..rpc..` 包 `parallelStream()`（避免误拦 `adapter.batch` 等离线包）及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充其他在线请求入口包或类，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
 
 Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引用及共同祖先提交（例如在 GitHub Actions `actions/checkout` 中设置 `fetch-depth: 0` 或显式执行 `git fetch origin main`）；使用其他主分支名称的项目请调整 `ratchetFrom`。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。
 

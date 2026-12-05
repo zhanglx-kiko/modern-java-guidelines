@@ -1,6 +1,6 @@
-# JetBrains Junie Guidelines — Modern Java (Lingxiao v2.3.2)
+# JetBrains Junie Guidelines — Modern Java (Lingxiao v2.3.3)
 
-将本文件放在项目的 `.junie/guidelines.md`，供 Junie 在生成、修改或审查 Java 代码时遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）v2.3.2。
+将本文件放在项目的 `.junie/guidelines.md`，供 Junie 在生成、修改或审查 Java 代码时遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）v2.3.3。
 
 ## 修改前核对（Step-0）
 

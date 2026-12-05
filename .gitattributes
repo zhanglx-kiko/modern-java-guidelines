@@ -22,5 +22,6 @@
 *.mjs linguist-documentation
 *.mdc linguist-documentation
 *.config linguist-documentation
+*.sql linguist-documentation
 site/** linguist-documentation
 skills/** linguist-documentation

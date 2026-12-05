@@ -74,6 +74,11 @@ public class ConcurrencyAndResourceViolations {
         return new HashMap<>(orderNos.size());
     }
 
+    public Map<String, Integer> createDiamondFormulaMapForOrders(List<String> orderNos) {
+        // EXPECT_ERROR + QUICK_FIX: [COL-05] 预期错误。自动修复结果为 HashMap.newHashMap(orderNos.size())。
+        return new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F));
+    }
+
     public int demonstrateExceptionAndResourceViolations(byte[] payload) {
         // EXPECT_ERROR: [RES-02] 预期错误。将 Charset.forName("UTF-8") 改为 StandardCharsets.UTF_8。
         String text = new String(payload, java.nio.charset.Charset.forName("UTF-8"));

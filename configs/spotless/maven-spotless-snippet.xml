@@ -1,5 +1,5 @@
 <!--
-  现代 Java 开发手册（凌霄版）v2.3.2 · Maven Spotless 配置片段
+  现代 Java 开发手册（凌霄版）v2.3.3 · Maven Spotless 配置片段
   适用规则为 [FMT-01] 至 [FMT-04] 和 [GATE-01]。
     - 格式化器为 palantir-java-format 2.103.0，使用 PALANTIR 风格。
     - spotless:apply 格式化生产与测试源码。verify 分别检查两类源码的导入。

@@ -1,6 +1,6 @@
-# Java Engineering Rules (Lingxiao Standard v2.3.2)
+# Java Engineering Rules (Lingxiao Standard v2.3.3)
 
-Follow the **Modern Java Development Manual (Lingxiao Edition v2.3.2)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This file works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID (for example, `[TXN-04]`) for full clauses and code samples.
+Follow the **Modern Java Development Manual (Lingxiao Edition v2.3.3)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This file works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID (for example, `[TXN-04]`) for full clauses and code samples.
 
 ## Pre-Modification Probe (Step-0)
 

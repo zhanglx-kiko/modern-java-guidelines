@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  现代 Java 开发手册（凌霄版）v2.3.2 · SonarQube Quality Profile [JDK 21]
+  现代 Java 开发手册（凌霄版）v2.3.3 · SonarQube Quality Profile [JDK 21]
   本方案选用手册附录中的 JDK 21 规则，并配置 [AGT-09] 的复杂度阈值。
   在 SonarQube 的 Quality Profiles 页面选择 Restore，导入本文件。
   说明：

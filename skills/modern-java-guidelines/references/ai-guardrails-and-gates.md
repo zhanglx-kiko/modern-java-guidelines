@@ -58,7 +58,7 @@
 
 以下三个文件位于 `@NullMarked` 包，最低编译基线为 `--release 21`。`IdempotencyRepository` 由 `application` 声明、`infrastructure` 实现（`[ARC-01]`）。入口从可信上下文获取买家并检查重放；首次请求在事务外报价，在短事务中取得幂等槽、按数据库时间核销券、按订单版本写入折扣，并保存结果（`[SEC-06]`、`[TXN-01]`、`[TXN-04]`、`[TXN-05]`、`[TIM-06]`）。预期业务拒绝返回 `[ERR-02]` 定义的枚举错误码。
 
-本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。异常处理器在事务外返回 `ORDER_VERSION_CONFLICT`（HTTP 409），按 A 类记 `WARN`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。
+本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。适配层在事务外捕获该异常并按 A 类记 `WARN`：当前 Java 样板未引入 Web 依赖，在事务回滚后直接返回携带 `ORDER_VERSION_CONFLICT`（`A7104`）的业务响应体；接入 HTTP 的应用可由异常处理器将该冲突映射为 `409`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。完整可运行的四层样板源码、H2 数据库建表脚本与持久化状态集成测试位于仓库 `examples/src/main/java/com/lingxiao/order/` 与 `examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java`。
 
 ```java
 // === File 1: ApplyCouponCmd.java — 客户端仅提交目标参数；券码与幂等键原样严格校验不篡改 [SEC-06][CTL-04] ===
@@ -225,6 +225,9 @@ public class OrderCouponApplicationService {
         Order order = orderOpt.get();
         if (!order.canApplyCoupon()) {
             return persistRejection(buyer, cmd, OrderErrorCode.ORDER_STATE_CONFLICT);
+        }
+        if (!order.canAcceptDiscount(quote.discountAmount())) {
+            return persistRejection(buyer, cmd, OrderErrorCode.COUPON_AMOUNT_EXCEEDS_ORDER);
         }
         // 同码重发或报价后改价时，旧快照不能核销当前券。
         int rows = userCouponRepository.redeemIfUnusedAndUnexpired(

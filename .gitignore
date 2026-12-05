@@ -27,7 +27,9 @@ build/
 !/idea/project-template/.idea/inspectionProfiles/Project_Default.xml
 !/idea/project-template/.idea/inspectionProfiles/profiles_settings.xml
 
-# 在全局忽略 .cursor/、.junie/、.github/ 的环境中仍纳入 AI 规则模板。
+# 在全局忽略 .cursor/、.junie/、.github/、.mvn/ 的环境中仍纳入 AI 规则模板与示例编译配置。
+!/examples/.mvn/
+!/examples/.mvn/jvm.config
 !/ai/.cursor/
 !/ai/.cursor/rules/
 !/ai/.cursor/rules/**

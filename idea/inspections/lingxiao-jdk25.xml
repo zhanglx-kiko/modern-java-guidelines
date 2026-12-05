@@ -1,6 +1,6 @@
 <profile version="1.0">
   <option name="myName" value="Lingxiao-JDK25" />
-  <!-- 现代 Java 开发手册（凌霄版）v2.3.2 · IntelliJ IDEA 检查方案 [JDK 25] -->
+  <!-- 现代 Java 开发手册（凌霄版）v2.3.3 · IntelliJ IDEA 检查方案 [JDK 25] -->
   <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
 
   <!-- IDEA 内置 Java 检查 -->
@@ -267,9 +267,9 @@
 
     <replaceConfiguration name="[COL-05] 用 HashMap.newHashMap 替换容量计算公式"
                           uuid="0f5d42a1-2514-4e7a-9b01-7e5c30025014"
-                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于按 Collection.size() 和默认负载因子计算容量、且能保留显式键值类型的构造器调用。"
+                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于按源集合或映射的 size() 和默认负载因子计算容量、且能保留显式键值类型的构造器调用。"
                           suppressId="LingxiaoCol05NewHashMap"
-                          problemDescriptor="[COL-05] 将源集合的 size() 传给 HashMap.newHashMap，省略负载因子计算"
+                          problemDescriptor="[COL-05] 将源集合或映射的 size() 传给 HashMap.newHashMap，省略负载因子计算"
                           text="new java.util.HashMap&lt;$key$, $value$&gt;((int) ($items$.size() / 0.75F + 1.0F))"
                           recursive="false"
                           caseInsensitive="false"
@@ -282,7 +282,38 @@
       <constraint name="__context__" script="&quot;__context__ instanceof com.intellij.psi.PsiNewExpression &amp;&amp; __context__.anonymousClass == null &amp;&amp; __context__.classReference?.parameterList?.typeParameterElements?.length == 2&quot;" within="" contains="" />
       <constraint name="key" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
       <constraint name="value" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
-      <constraint name="items" nameOfExprType="java\.util\.Collection" exprTypeWithinHierarchy="true" within="" contains="" />
+      <constraint name="items" within="" contains=""
+                  script="&quot;items instanceof com.intellij.psi.PsiExpression
+                          &amp;&amp; items.type != null
+                          &amp;&amp; ['java.util.Collection', 'java.util.Map'].any { com.intellij.psi.util.InheritanceUtil.isInheritor(items.type, it) }&quot;" />
+    </replaceConfiguration>
+
+    <replaceConfiguration name="[COL-05] 用 HashMap.newHashMap 替换钻石语法容量计算公式"
+                          uuid="0f5d42a1-2528-4e7a-9b01-7e5c30025028"
+                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于存在明确目标类型（非 var 推断）、使用钻石操作符 &lt;&gt; 且按源集合或映射的 size() 和默认负载因子计算容量的构造器调用。"
+                          suppressId="LingxiaoCol05NewHashMap"
+                          problemDescriptor="[COL-05] 将源集合或映射的 size() 传给 HashMap.newHashMap，省略负载因子计算"
+                          text="new java.util.HashMap&lt;&gt;((int) ($items$.size() / 0.75F + 1.0F))"
+                          recursive="false"
+                          caseInsensitive="false"
+                          type="JAVA"
+                          pattern_context="default"
+                          search_injected="false"
+                          reformatAccordingToStyle="false"
+                          shortenFQN="true"
+                          replacement="java.util.HashMap.newHashMap($items$.size())">
+      <constraint name="__context__" within="" contains=""
+                  script="&quot;def p = com.intellij.psi.util.PsiUtil.skipParenthesizedExprUp(__context__.parent);
+                          __context__ instanceof com.intellij.psi.PsiNewExpression
+                          &amp;&amp; __context__.anonymousClass == null
+                          &amp;&amp; !(p instanceof com.intellij.psi.PsiReferenceExpression)
+                          &amp;&amp; !(p instanceof com.intellij.psi.PsiLocalVariable &amp;&amp; p.typeElement?.inferredType)
+                          &amp;&amp; __context__.classReference?.parameterList?.typeParameterElements?.length == 1
+                          &amp;&amp; __context__.classReference.parameterList.typeParameterElements[0].type instanceof com.intellij.psi.PsiDiamondType&quot;" />
+      <constraint name="items" within="" contains=""
+                  script="&quot;items instanceof com.intellij.psi.PsiExpression
+                          &amp;&amp; items.type != null
+                          &amp;&amp; ['java.util.Collection', 'java.util.Map'].any { com.intellij.psi.util.InheritanceUtil.isInheritor(items.type, it) }&quot;" />
     </replaceConfiguration>
 
     <searchConfiguration name="[COL-05] 用 HashMap.newHashMap 指定预期元素数"
@@ -491,6 +522,7 @@
   <inspection_tool class="0f5d42a1-2512-4e7a-9b01-7e5c30025012" enabled="false" level="WARNING" enabled_by_default="false" />
   <inspection_tool class="0f5d42a1-2513-4e7a-9b01-7e5c30025013" enabled="false" level="WARNING" enabled_by_default="false" />
   <inspection_tool class="0f5d42a1-2514-4e7a-9b01-7e5c30025014" enabled="true" level="ERROR" enabled_by_default="true" />
+  <inspection_tool class="0f5d42a1-2528-4e7a-9b01-7e5c30025028" enabled="true" level="ERROR" enabled_by_default="true" />
   <inspection_tool class="0f5d42a1-2527-4e7a-9b01-7e5c30025027" enabled="true" level="ERROR" enabled_by_default="true" />
   <inspection_tool class="0f5d42a1-2515-4e7a-9b01-7e5c30025015" enabled="false" level="WARNING" enabled_by_default="false" />
   <inspection_tool class="0f5d42a1-2516-4e7a-9b01-7e5c30025016" enabled="true" level="ERROR" enabled_by_default="true" />

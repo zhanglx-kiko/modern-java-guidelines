@@ -36,9 +36,9 @@
 ### 环境前置要求
 
 - **Git**（仓库 [`.gitattributes`](./.gitattributes) 已锁定文本文件 `LF` 换行，Windows 下请保持 UTF-8 无 BOM 与 `LF` 换行）
-- **JDK 21 或更高版本**（注意：若本机默认 `JAVA_HOME` 指向 JDK 8，执行 Maven 前须将当前终端的 `JAVA_HOME` 切换至 JDK 21+，例如 PowerShell 下执行 `$env:JAVA_HOME = '你的JDK21路径'`，Bash 下执行 `export JAVA_HOME=/path/to/jdk-21`）
+- **宿主 JDK（运行 Maven 与 `javac`）**：样板工程通过 `<release>21</release>` 锁定目标字节码为 Java 21，并启用了 NullAway `JSpecifyMode=true` 与 `-XDaddTypeAnnotationsToSymbol=true`。当使用 JDK 21 运行 Maven 时，须使用支持该 `javac` 参数的 **OpenJDK 21.0.8 或更新的 21 系列补丁**（如 **Eclipse Temurin 21.0.8+**；**Oracle JDK 21 不适用**，早于 `21.0.8` 的 21 补丁亦不支持）；也可使用 **JDK 22+（如 JDK 25 LTS）** 作为宿主 `JAVA_HOME`。若本机默认 `JAVA_HOME` 指向 JDK 8 或不兼容发行版，执行 Maven 前请先在当前终端切换 `JAVA_HOME`（PowerShell：`$env:JAVA_HOME = '你的Temurin21或JDK25路径'`；Bash：`export JAVA_HOME=/path/to/temurin-21`）
 - **Maven 3.9+**（已加入 `PATH`，`examples/` 使用系统 `mvn` 命令）
-- **Node.js 20+**（含 `npm`；线上 CI 使用 Node.js 22 与 Temurin JDK 21）
+- **Node.js 20+**（含 `npm`；线上 CI 使用 Node.js 22 与 Eclipse Temurin JDK 21）
 - **跨平台 PowerShell 7（`pwsh`）**（两个 `.ps1` 脚本均声明了 `#Requires -Version 7.0`，不可使用 Windows 旧版 `powershell.exe` 5.1 替代）
 
 ### 本地完整校验命令
@@ -50,7 +50,7 @@
 pwsh -File ./scripts/build-idea-artifacts.ps1
 pwsh -File ./scripts/build-skill-references.ps1
 
-# 2. 编译并执行 JDK 21 示例工程单元测试（请确保当前终端 JAVA_HOME 为 JDK 21+）
+# 2. 编译并执行示例工程单测、§7.3 集成测试及 Spotless / PMD / NullAway / ArchUnit 门禁（宿主 JAVA_HOME 为 OpenJDK 21.0.8+ 如 Temurin 21.0.8+，或 JDK 25）
 mvn -f examples/pom.xml -B verify
 
 # 3. 使用锁定的依赖构建在线文档站，并运行全仓一致性与站内搜索回归校验

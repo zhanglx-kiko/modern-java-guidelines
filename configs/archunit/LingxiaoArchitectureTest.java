@@ -20,11 +20,12 @@ import java.time.ZonedDateTime;
 import java.util.Collection;
 
 /**
- * 《现代 Java 开发手册（凌霄版）》v2.3.2 的 ArchUnit 测试，检查分层依赖、依赖注入、日志、时间及并行流使用。
+ * 《现代 Java 开发手册（凌霄版）》v2.3.3 的 ArchUnit 测试，检查分层依赖、依赖注入、日志、时间及并行流使用。
  *
  * <p>将本文件放入项目的 {@code src/test/java}，按包名调整路径，并将 {@code @AnalyzeClasses} 的
  * {@code packages} 改为待检查的根包。测试依赖为 {@code com.tngtech.archunit:archunit-junit5}。
  */
+@SuppressWarnings("unused")
 @AnalyzeClasses(
         packages = "com.lingxiao",
         importOptions = {ImportOption.DoNotIncludeTests.class})
@@ -87,7 +88,11 @@ public class LingxiaoArchitectureTest {
             .callMethod(ZoneId.class, "systemDefault")
             .because("[TIM-03][TIM-06] 必须通过构造器注入的 Clock 与显式业务时区获取时间，严禁调用无参 now() 或 ZoneId.systemDefault()");
 
-    /** [COL-09] 将项目中处理在线 Web/RPC 请求的包加入检查范围。多个入口共享的代码须结合调用链审查。 */
+    /**
+     * [COL-09] 默认检查 ..web.. 与 ..rpc.. 包（覆盖顶层 web/rpc 及 adapter.web、adapter.rpc 等在线入口），
+     * 避免把 adapter.batch、adapter.mq 等离线或异步包一并拦截。若项目有其他命名的在线请求入口包或类，请补充到条件中；
+     * 多个入口共享的代码须结合调用链审查。
+     */
     @ArchTest
     static final ArchRule noParallelStreamInOnlineCode = noClasses()
             .that()

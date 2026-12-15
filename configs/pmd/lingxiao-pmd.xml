@@ -5,7 +5,7 @@
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.net/ruleset_2_0_0.xsd">
 
   <description>
-    《现代 Java 开发手册（凌霄版）》v2.3.3 的 PMD 规则集，适用于 PMD 7.16 及以上版本。
+    《现代 Java 开发手册（凌霄版）》v2.3.4 的 PMD 规则集，适用于 PMD 7.x（7.16 起）。
     可在 Maven 的 maven-pmd-plugin、Gradle 的 pmd 插件或支持自定义规则集的 IDE 插件中加载。
   </description>
 
@@ -17,7 +17,17 @@
 
   <!-- 2. 异常处理与资源生命周期 [EXC-01][EXC-03][RES-01][RES-04] -->
   <rule ref="category/java/errorprone.xml/EmptyCatchBlock" />
-  <rule ref="category/java/errorprone.xml/AvoidCatchingThrowable" />
+  <!-- 7.18 起同名内置规则已弃用。保留 7.16 起可用的精确类型检查，不扩大到 RuntimeException 或 Error。 -->
+  <rule name="AvoidCatchingThrowable" language="java" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+        message="[EXC-01] 禁止捕获 Throwable。周期任务按 [CON-10] 区分可恢复失败与需要重抛的异常。">
+    <description>精确检查 java.lang.Throwable。Error 的捕获位置和重抛语义由评审与调度测试确认。</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath">
+        <value>//CatchParameter[ClassType[pmd-java:typeIsExactly('java.lang.Throwable')]]/VariableId</value>
+      </property>
+    </properties>
+  </rule>
   <rule ref="category/java/errorprone.xml/ReturnFromFinallyBlock" />
   <rule ref="category/java/errorprone.xml/CloseResource" />
   <rule ref="category/java/errorprone.xml/UseLocaleWithCaseConversions" />

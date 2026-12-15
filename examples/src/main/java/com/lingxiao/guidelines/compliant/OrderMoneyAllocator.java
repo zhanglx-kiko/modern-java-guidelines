@@ -66,7 +66,7 @@ public final class OrderMoneyAllocator {
         Map<Long, String> formatted = HashMap.newHashMap(amountByOrderId.size());
         for (Map.Entry<Long, BigDecimal> entry : amountByOrderId.entrySet()) {
             // EXPECT_OK: [NUM-02] 无此项诊断。toPlainString() 以普通十进制形式输出金额，即使金额带有指数也会展开。
-            String amountText = entry.getValue().toPlainString();
+            var amountText = entry.getValue().toPlainString();
             // EXPECT_OK: [RES-04] 无此项诊断。String.format 显式指定 Locale.ROOT，以固定格式生成协议文本。
             formatted.put(entry.getKey(), String.format(Locale.ROOT, "CNY %s", amountText));
         }
@@ -91,23 +91,23 @@ public final class OrderMoneyAllocator {
         List<BigDecimal> remainders = new ArrayList<>(caps.size());
         List<Integer> remainderOrder = new ArrayList<>(caps.size());
         BigDecimal allocated = BigDecimal.ZERO;
-        for (int i = 0; i < caps.size(); i++) {
-            BigDecimal numerator = normalizedTotal.multiply(caps.get(i));
+        for (BigDecimal cap : caps) {
+            int lineIndex = shares.size();
+            BigDecimal numerator = normalizedTotal.multiply(cap);
             BigDecimal share = numerator.divide(capSum, scale, RoundingMode.DOWN);
             BigDecimal remainder = numerator.subtract(share.multiply(capSum));
             shares.add(share);
             remainders.add(remainder);
             if (remainder.signum() > 0) {
-                remainderOrder.add(i);
+                remainderOrder.add(lineIndex);
             }
             allocated = allocated.add(share);
         }
         remainderOrder.sort((left, right) -> remainders.get(right).compareTo(remainders.get(left)));
-        int remainingUnits =
+        var remainingUnits =
                 normalizedTotal.subtract(allocated).movePointRight(scale).intValueExact();
         BigDecimal unit = BigDecimal.ONE.movePointLeft(scale);
-        for (int i = 0; i < remainingUnits; i++) {
-            int line = remainderOrder.get(i);
+        for (int line : remainderOrder.subList(0, remainingUnits)) {
             shares.set(line, shares.get(line).add(unit));
         }
         return Collections.unmodifiableList(shares);

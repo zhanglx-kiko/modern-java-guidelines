@@ -15,7 +15,7 @@
 2. **[AGT-02]【强制】** `[全版本]` **代码审美与“反 AI 废话（Anti-Slop）”整洁度准则**：
    * **卫语句扁平化**：异常与拒绝分支前置早返回，主成功路径保持在第一层缩进，写出干净利落的代码；
    * **可读性优先于炫技**：Stream 链严禁内嵌多层子 Stream 或受检异常强包 RuntimeException，逻辑复杂时果断用清晰的 `for` 循环或具名私有方法表达；
-   * **零废话注释与零过度设计**：严禁生成逐行复述代码的步骤注释；遵循“事不过三（Rule of Three）”原则——未出现第 3 个真实业务变体前，严禁预造 `Strategy` / `Factory` / `Abstract` 抽象层级。
+   * **禁止无意义的注释与过度设计**。严禁生成逐行复述代码的步骤注释，严禁为假设中的变体预造 `Strategy` / `Factory` / `Abstract` 多层结构。“事不过三”是判断重复逻辑是否值得抽象的参考，不能阻止为现有两种实现或明确的跨层端口定义必要契约（`[DOP-08]`）。
 
 3. **[AGT-03]【强制】** `[全版本]` **外科手术式最小变更与歧义追问原则**：
    * **修改存量仓库最小 Diff 铁律**：严禁对未触及代码做无故重排（Spotless 配置 `<ratchetFrom>` 按变更文件筛选范围，提交前仍须审阅文件 Diff 避免污染无关历史段落），严禁擅自修改已对外发布的接口路径、字段名、错误码或公共方法签名；
@@ -35,7 +35,7 @@
 | **流按固定大小分批** | `forEach` 往外部集合塞元素；乱引新库 | 已有 Guava 用 `Lists.partition`，否则下标切片 | 同 `[JDK 8]` | `gather(Gatherers.windowFixed(n))` |
 | **未使用局部/Lambda/异常/模式变量** | JDK 8 Lambda、`[JDK 21]` 或普通方法形参写 `_` | 具名如 `ignored` | 具名如 `ignored` | 单下划线 `_`（JEP 456；普通方法与构造器形参仍须具名） |
 | **简单字符串拼接** | `STR."..."`（已移除） | `"orderId=" + orderId` | `"orderId=" + orderId` | `"orderId=" + orderId` |
-| **机器可读协议格式化** | 依赖默认 Locale 的 `formatted` / `format` | `String.format(Locale.ROOT, ...)` | `String.format(Locale.ROOT, ...)` | `String.format(Locale.ROOT, ...)` |
+| **区域中立的协议格式化** | 依赖默认 Locale 的 `formatted` / `format` | `String.format(Locale.ROOT, ...)` | `String.format(Locale.ROOT, ...)` | `String.format(Locale.ROOT, ...)` |
 | **获取当前业务时间** | 无参 `LocalDateTime.now()` | `LocalDateTime.now(clock)` | `LocalDateTime.now(clock)` | `LocalDateTime.now(clock)` |
 | **安全身份上下文透传** | 公开 `ScopedValue` Key；调 `orElse(null)` | 私有 `ThreadLocal` + `finally remove` | 轻量私有 `ThreadLocal` + `remove` | 私有 `ScopedValue` + 受控入口（JEP 506） |
 | **虚拟线程内互斥** | `[JDK 21]` 用 `synchronized` 包裹阻塞 I/O | N/A（平台线程） | `ReentrantLock`（优先移出 I/O） | 短临界区可用 `synchronized`（JEP 491） |
@@ -58,12 +58,19 @@
 
 以下三个文件位于 `@NullMarked` 包，最低编译基线为 `--release 21`。`IdempotencyRepository` 由 `application` 声明、`infrastructure` 实现（`[ARC-01]`）。入口从可信上下文获取买家并检查重放；首次请求在事务外报价，在短事务中取得幂等槽、按数据库时间核销券、按订单版本写入折扣，并保存结果（`[SEC-06]`、`[TXN-01]`、`[TXN-04]`、`[TXN-05]`、`[TIM-06]`）。预期业务拒绝返回 `[ERR-02]` 定义的枚举错误码。
 
-本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。适配层在事务外捕获该异常并按 A 类记 `WARN`：当前 Java 样板未引入 Web 依赖，在事务回滚后直接返回携带 `ORDER_VERSION_CONFLICT`（`A7104`）的业务响应体；接入 HTTP 的应用可由异常处理器将该冲突映射为 `409`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。完整可运行的四层样板源码、H2 数据库建表脚本与持久化状态集成测试位于仓库 `examples/src/main/java/com/lingxiao/order/` 与 `examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java`。
+本例中，若核销券后因订单被并发更新而写入零行，`updateWithVersionOrThrow` 抛出专用运行时异常。整笔事务回滚，本次券核销与幂等占位一并撤销。适配层在事务外捕获该异常并按 A 类记 `WARN`：当前 Java 样板未引入 Web 依赖，在事务回滚后直接返回携带 `ORDER_VERSION_CONFLICT`（`A7104`）的业务响应体；接入 HTTP 的应用可由异常处理器将该冲突映射为 `409`。调用方可用原键重试。若重试取得有效报价并查到归属订单，但订单状态已不允许用券，则提交 `ORDER_STATE_CONFLICT` 拒绝回执，后续同键同参重放该回执。
+
+**本样板不叠加、不替换已有优惠**。取得有效报价并找到订单后，只有待支付、未绑券且原优惠为零时才可用券，否则持久化 `A7103` 拒绝回执。券面额超过当前应付金额时返回 `A7107`，这两种拒绝都不核销券。条件更新还会复核原价、原优惠、应付和版本。重建订单时要求原价、优惠和应付均非负，且原价等于优惠加应付。金额不一致属于 B 类数据故障，样板抛出 `IllegalStateException`，事务回滚且不保存业务拒绝回执。修复数据后可用原键重试。下游需要叠加时，先按 `[AGT-03]` 确认顺序、上限与舍入规则。
+
+**券码和幂等键按原文匹配**。两者须能无损编码为 UTF-8，长度为 1 到 64 个 Java UTF-16 代码单元，按 `isBlank` 与 `strip` 拒绝全空白及首尾空白。大小写、重音、预组合字符和分解序列均不自动归一化。幂等唯一键只包含租户、已认证买家、操作和请求键。订单 ID 和券码单独比较，同键异参返回 `A7105`。
+
+四层源码在 `examples/src/main/java/com/lingxiao/order/`，集成测试在 `examples/src/test/java/com/lingxiao/order/application/`。从仓库根目录运行 `mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test` 验证 H2，使用本机 Docker 运行 `pwsh -File ./scripts/verify-mysql.ps1` 验证 MySQL 8.4 和旧表升级。`examples/src/main/resources/schema-order-coupon.sql` 仅用于建表。已有样板表请先阅读仓库 README 的升级说明，再评估同目录的 `upgrade-order-coupon-identifiers.sql`。
 
 ```java
 // === File 1: ApplyCouponCmd.java — 客户端仅提交目标参数；券码与幂等键原样严格校验不篡改 [SEC-06][CTL-04] ===
 package com.lingxiao.order.application;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /** 申请使用优惠券命令。操作者真实身份由服务端可信认证上下文提供。 */
@@ -78,14 +85,20 @@ public record ApplyCouponCmd(Long orderId, String couponCode, String idempotency
         if (orderId <= 0) {
             throw new IllegalArgumentException("orderId must be positive");
         }
-        if (couponCode.isBlank() || couponCode.length() > MAX_CODE_LENGTH || !couponCode.equals(couponCode.strip())) {
+        if (!isExactIdentifier(couponCode, MAX_CODE_LENGTH)) {
             throw new IllegalArgumentException("Invalid raw couponCode");
         }
-        if (idempotencyKey.isBlank()
-                || idempotencyKey.length() > MAX_IDEMPOTENCY_KEY_LENGTH
-                || !idempotencyKey.equals(idempotencyKey.strip())) {
+        if (!isExactIdentifier(idempotencyKey, MAX_IDEMPOTENCY_KEY_LENGTH)) {
             throw new IllegalArgumentException("Invalid raw idempotencyKey");
         }
+    }
+
+    // 拒绝无法无损编码的孤立代理项，防止 JDBC 将不同标识符替换为同一字符。
+    private static boolean isExactIdentifier(String value, int maxLength) {
+        return value.length() <= maxLength
+                && !value.isBlank()
+                && value.equals(value.strip())
+                && StandardCharsets.UTF_8.newEncoder().canEncode(value);
     }
 }
 ```
@@ -266,8 +279,8 @@ public class OrderCouponApplicationService {
    1. **版本与包命名空间合规**：确认符合目标 `<release>` 基线（未在 `[JDK 8]` 用高版本 API，未在 `[JDK 21]` 误用 `_` / `ScopedValue` / `Gatherers`，未开启 `--enable-preview` 或孵化模块，未混淆 Java SE `javax.*` 与 Jakarta EE `jakarta.*` 及 Boot 3/4 差异）；
    2. **金额、时间与空安全**：精确金额无 `double` 路径、除法带显式舍入模式、比较用 `compareTo == 0`、分摊总额守恒、逐行不超上限；应用与领域层从注入的 `Clock` 取当前时间，最终核销有效期由数据库权威时间裁决；集合返回值无 `null`；
    3. **并发、锁与事务一致性**：分布式锁包在事务外；`@Transactional` 全异常回滚、无同类自调用、**事务内零外部网络 I/O**；扣减与状态变更使用条件更新并按预期校验更新行数（单行期望 `== 1`）；关键事件走同事务 Outbox 而非仅靠 `afterCommit`；
-   4. **资源、编码与区域中立**：局部流与目录流置于 `try-with-resources`；编解码显式 `StandardCharsets.UTF_8`；机器文本显式 `Locale.ROOT`（未用 `formatted` 拼协议数字）；无生吞 `InterruptedException`；
-   5. **安全与日志红线**：从可信上下文取身份防 IDOR；全网段（含 `0.0.0.0/8`、`100.64.0.0/10`）防 SSRF；上传/解压防软链接与压缩炸弹；敏感对象覆写 `toString()` 脱敏；预期业务拒绝记 `WARN` 且无“先 `log.error` 再重抛”；
+   4. **资源、编码与区域中立**：局部流与目录流置于 `try-with-resources`；编解码显式 `StandardCharsets.UTF_8`；机器文本显式指定协议区域，中立格式用 `Locale.ROOT`（未用 `formatted` 拼协议数字）；无生吞 `InterruptedException`；
+   5. **安全与日志红线**：从可信上下文取身份防 IDOR；全网段（含 `0.0.0.0/8`、`100.64.0.0/10`）防 SSRF；上传/解压防软链接与压缩炸弹；敏感对象覆写 `toString()` 脱敏；预期业务拒绝记 `WARN` 且底层无重复记录后重抛。周期任务在最外层按 `[CON-10]` 处理；
    6. **代码美感与最小变更**：导入语句符合 `[FMT-02]`（生产代码零通配符导入，测试静态通配导入按该条白名单检查），无注释掉的废弃代码，满足 `[AGT-09]` 全部量化复杂度护栏，未顺手重排无关存量代码；
    7. **单测与契约测试覆盖**：新增逻辑、边界/异常/越权/并发重放分支已补齐对应代际 JUnit Jupiter + AssertJ 测试；
    8. **工程门禁实跑验证**：使用项目自带 Wrapper 执行校验与测试生命周期 `./mvnw verify`（或 `./gradlew check`；使用 Spotless `apply` 时须配 `<ratchetFrom>` 按变更文件筛选并在提交前审阅整文件 Diff；存量未配齐插件的模块执行 `./mvnw test`），区分“实跑通过”与“环境受限未验证”，严禁将未运行的检查谎报为通过。
@@ -290,7 +303,7 @@ public class OrderCouponApplicationService {
 | :--- | :--- | :--- | :--- |
 | 1 | 在 `@NullMarked` 内部领域层反复套写防御式 `if (x != null)` | 信任边界一次性校验，内部直接按非空契约编写 | `[CTL-04]` / `[NUL-04]` |
 | 2 | 用 `Optional.ofNullable(x).ifPresent(...)` 替代简单 `if`；或 `.orElse(null)` 后再判空 | 局部直接写 `if (x != null)`；跨层 `Optional` 用 `map/orElseGet` 或 `isPresent/isEmpty` 守卫分支 | `[NUL-04]` |
-| 3 | `catch (Exception e) { log.error(...); throw e; }` 重复打日志 | 底层带业务上下文重抛，边界统一记录一次 | `[LOG-04]` |
+| 3 | 底层 `catch (Exception e) { log.error(...); throw e; }` 导致重复日志 | 底层带业务上下文重抛，边界统一记录一次 | `[LOG-04]` |
 | 4 | `catch (Exception e) { throw new RuntimeException(e); }` 裸抛无语义异常 | 转译为携带枚举错误码的领域异常或基础设施异常 | `[EXC-02]` / `[ERR-02]` |
 | 5 | `catch (InterruptedException e)` 仅打日志吞掉中断 | 先 `Thread.currentThread().interrupt()` 再转译退出 | `[EXC-04]` |
 | 6 | 使用 `@SneakyThrows` 藏匿受检异常；字段上贴 `@Autowired` | 显式声明或受控转译异常；统一 `private final` 构造器注入 | `[DOP-10]` |
@@ -309,19 +322,19 @@ public class OrderCouponApplicationService {
 | 19 | 向经典 SLF4J 传 `log.debug("{}", (Supplier<?>) () -> ...)` | 使用 `if (log.isDebugEnabled())` 或 SLF4J 2 `log.atDebug()` | `[LOG-02]` |
 | 20 | 在 Spring Boot 4 写已移除的 `@MockBean` 或无过渡依赖写 Jackson 2；或幻觉 `jakarta.sql.DataSource` | Boot 4 用 `@MockitoBean` 并按有效 BOM 对齐 Jackson 3；Java SE 保留 `javax.sql.*` | `[AGT-01]` / `[TST-05]` |
 | 21 | 未经允许私自往 `pom.xml` 引入 Hutool / Fastjson / Commons Lang3 | 严格复用 JDK 标准库与工程既有依赖 | `[AGT-01]` |
-| 22 | 只有一个业务实现时提前造出 `Strategy + Factory + Abstract` 三层设计模式 | 遵循 Rule of Three，出现第 3 个变体时再提炼多态抽象 | `[AGT-02]` |
-| 23 | 生产代码用 `Thread.sleep` 等待异步结果；单测用 `Thread.sleep` 拼凑时序 | 生产用回调/信号量/退避调度器；单测统一用 Awaitility | `[TST-03]` |
+| 22 | 为假设中的变体堆叠 `Strategy + Factory + Abstract` 三层结构 | 按实际调用需求提取契约。已有两个实现时可定义共用接口 | `[AGT-02]` / `[DOP-08]` |
+| 23 | 生产代码用 `Thread.sleep` 等待异步结果；单测用 `Thread.sleep` 拼凑时序 | 生产用回调/信号量/退避调度器，单测用有超时的完成信号或 Awaitility 轮询 | `[TST-03]` |
 
 2. **[AGT-09]【强制】** `[全版本]` **量化代码复杂度唯一权威护栏**（可同步配置至团队 Sonar Quality Profile 与 Checkstyle）：
 
 | 度量维度 | 硬性上限 | 超限重构手段与对应静态规则 |
 | :--- | :--- | :--- |
-| **单方法非空非注释代码行** | **80 行**（新写目标 ≤ 40 行；长 SQL/JSON 文本块提取为 `private static final` 常量以免触发门禁） | 按独立业务子步骤提炼具名私有方法（Sonar `java:S138`） |
+| **单方法非空非注释代码行** | **80 行**（包含声明和结束大括号所在行。新写目标 ≤ 40 行；长 SQL/JSON 文本块提取为 `private static final` 常量以免触发门禁） | 按独立业务子步骤提炼具名私有方法（Sonar `java:S138`） |
 | **业务方法形参个数** | **5 个**（Spring 构造器依赖注入不计入；依赖过多按职责拆类） | 聚合封装为高内聚命令/上下文对象（Sonar `java:S107`） |
 | **控制流嵌套深度** | **3 层** | 卫语句前置早返回、提取子谓词方法（Sonar `java:S134`） |
 | **方法认知复杂度** | **15** | 消除循环套分支、采用箭头 `switch ->` 或表驱动（Sonar `java:S3776`） |
 | **嵌套三目运算符** | **0（严禁嵌套）** | 拆分为清晰的 `if-else` 或 `switch` 表达式（Sonar `java:S3358`） |
-| **Lambda 表达式体** | **5 行** | 提炼为具名私有方法并通过方法引用或单行调用委托（Sonar `java:S5612`） |
+| **Lambda 表达式非空非注释代码行** | **5 行**（包含起止行） | 提炼为具名私有方法并通过方法引用或单行调用委托（Sonar `java:S5612`） |
 | **公开方法布尔开关参数** | **0（禁止 `boolean isAdmin` 切分支）** | 拆分为两个语义明确的独立公开方法（Sonar `java:S2301`） |
 | **单文件非空非注释代码行（LOC）** | **500 行**（若用 Checkstyle `FileLength` 统计物理总行可设 800 行） | 按单一职责原则拆分为独立协作类（Sonar `java:S104`） |
 
@@ -345,14 +358,14 @@ public class OrderCouponApplicationService {
 
 ## 附录：可执行规则字典与自动化门禁映射表
 
-由于传统 `p3c` 插件底层 AST 解析器无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法，《凌霄版》统一采用 **Spotless + PMD 7.16+ + Error Prone / NullAway + ArchUnit + SonarQube** 构建分级门禁。下表列出已映射自动检查器的核心规约及其真实检测边界（标注 **`编译`** / **`静态`** / **`架构`** / **`运行期`** / **`人工`**；未列入下表的其他强制条款均属专项单测与人工审查闭环项）：
+由于传统 `p3c` 插件底层 AST 解析器无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法，《凌霄版》统一采用 **Spotless + PMD 7.x（7.16 起） + Error Prone / NullAway + ArchUnit + SonarQube** 构建分级门禁。下表列出已映射自动检查器的核心规约及其真实检测边界（标注 **`编译`** / **`静态`** / **`架构`** / **`运行期`** / **`人工`**；未列入下表的其他强制条款均属专项单测与人工审查闭环项）：
 
 | 关联规约 ID | 检查内容摘要 | 版本基线 | 对应规则键 / 工具配置与真实覆盖边界 | 门禁类型 |
 | :--- | :--- | :--- | :--- | :--- |
 | **`[FMT-01]` ~ `[FMT-04]`** | 缩进、折行、导入、文本块与增量排版 | `[全版本]` / `[JDK 21+]` / `[JDK 25]` | Spotless 锁定 `palantir-java-format` 及 `PALANTIR` 风格（本文样例使用 2.103.0），按变更文件应用 `ratchetFrom`。生产源码启用 `forbidWildcardImports`，目标 25 另启用 `forbidModuleImports`。Maven 将主源码和测试源码分别配置 Spotless `check`，都绑定到 Maven 的 `verify` 阶段。仅在限定为测试源码的执行中设置 `path=*`、`step=forbidWildcardImports`，`shortCode` 精确匹配 `[FMT-02]` 允许的每条完整静态导入语句。120 列硬上限及文本块适用性另行检查 | 静态 + 人工 |
 | **`[NUM-02]`** | 严禁 `new BigDecimal(double)`；协议精度与舍入校验 | `[全版本]` | `java:S2111`（拦截 `double` 构造；舍入时点与 `toPlainString` 靠单测与审查） | 静态 + 人工 |
 | **`[NUM-06]`** | 使用 `Math.clamp` 替代手工嵌套 `Math.min/max` 及区间校验 | `[JDK 21+]` | `java:S6885`（替换建议）、`java:S6913`（区间上下界翻转检测） | 静态 |
-| **`[VAR-01]`** | 上下文类型自解释时使用 `var` | `[JDK 21+]` | `java:S6212` | 静态 |
+| **`[VAR-01]`** | 仅在局部类型自解释且不属于禁用场景时使用 `var` | `[JDK 21+]` | `java:S6212` 仅提示候选位置，如对 `int i = 0` 建议 `var`，按本手册保留显式类型 | 静态 + 人工 |
 | **`[VAR-02]`** | 未使用的 `catch` 异常参数改用未命名变量 `_` | `[JDK 25]` | `java:S7467`（注：`S7466` 仅检查已写未命名变量的 `var` 声明） | 静态 |
 | **`[DOP-04]` / `[DOP-05]`** | `instanceof` 类型模式匹配与 Record Pattern 解构 | `[JDK 21+]` | `java:S6201`、`java:S6878`；`sealed` 无 `default` 穷尽检查由 `javac` 保障 | 编译 + 静态 |
 | **`[DOP-10]`** | 禁字段注入；禁用 `@SneakyThrows` / `@Data` 等高危 Lombok 注解 | `[全版本]` | `java:S6813`（字段注入）；新建工程根目录 `lombok.config` `flagUsage = error` | 编译 + 静态 |
@@ -362,11 +375,12 @@ public class OrderCouponApplicationService {
 | **`[COL-07]`** | 倒序遍历与只读倒序使用 `SequencedCollection.reversed()` | `[JDK 21+]` | `java:S6876`、`java:S6877` | 静态 |
 | **`[COL-08]`** | 自定义顺序流聚集器使用 `Gatherer.ofSequential()` | `[JDK 25]` | `java:S7481` | 静态 |
 | **`[CON-01]` / `[CON-02]`** | 阻塞任务迁移虚拟线程；禁设虚拟线程守护/优先级；JDK 21 防 `synchronized` 钉死 | `[版本分级]` | `java:S6881`、`java:S6901`；`[JDK 21]` 启用 `java:S6906`（不覆盖 JDK 25 `native` 阻塞） | 静态 + 人工 |
+| **`[CON-10]` / `[EXC-01]`** | 周期任务按异常类型处理，禁捕 `Throwable` | `[全版本]` | PMD `AvoidCatchingThrowable` 检查捕获类型，`PreserveStackTrace` 辅助检查异常链。`Error` 捕获位置、可恢复性和异常完成由评审及 `PeriodicTaskTest` 确认 | 静态 + 测试 + 人工 |
 | **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[JDK 25]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
 | **`[CTL-01]` ~ `[CTL-03]`** | 认知复杂度 ≤ 15、嵌套 ≤ 3 层、箭头 `switch ->`、防穿透、防正则 ReDoS | `[全版本]` / `[JDK 21+]` | `java:S3776`、`java:S134`、`java:S6880`、`java:S6208`、`java:S128`、`java:S5852`；箭头语法偏好、输入长度上限及正则在具体输入下的耗时由评审或专项测试核验 | 静态 + 人工 |
 | **`[CMT-04]`** | 严禁提交被注释掉的大段废弃代码 | `[全版本]` | `java:S125` | 静态 |
 | **`[EXC-02]` / `[EXC-04]`** | 严禁创建异常不抛出；严禁吞没 `InterruptedException` | `[全版本]` | `java:S3984`、`java:S2142` | 静态 |
-| **`[RES-01]` / `[RES-04]`** | 局部独占资源置于 `try-with-resources` 关闭；协议文本显式 `Locale.ROOT` | `[全版本]` | `java:S2093`（推荐 TWR）、`java:S2095`（查未关闭）；PMD `UseLocaleWithCaseConversions`（仅覆盖大小写，格式化靠审查） | 静态 + 人工 |
+| **`[RES-01]` / `[RES-04]`** | 局部独占资源置于 `try-with-resources` 关闭；显式指定协议区域，中立格式用 `Locale.ROOT` | `[全版本]` | `java:S2093`（推荐 TWR）、PMD `CloseResource`、可用时的 `java:S2095`（查未关闭）；PMD `UseLocaleWithCaseConversions`（仅覆盖大小写，格式化靠审查） | 静态 + 人工 |
 | **`[LOG-05]`** | 外部不可信输入写日志防 CRLF 注入 | `[全版本]` | `javasecurity:S5145`（需包含安全污点分析引擎的 Sonar 版本）+ JSON 编码器 | 静态 |
 | **`[ARC-01]` / `[DOP-09]`** | 四层单向依赖守护；RPC 出参 DTO 禁用裸 `enum` | `[全版本]` | `ArchUnit` 四层依赖单测（RPC 出参裸 `enum` 按契约包扩展规则或靠审查） | 架构 + 人工 |
 | **`[SQL-05]`** | 阻断动态条件蒸发导致的无 `WHERE` 全表更新/删除 | `[全版本]` | MyBatis-Plus `BlockAttackInnerInterceptor` + Mapper 切片单测 | 运行期 + 人工 |
@@ -378,6 +392,7 @@ public class OrderCouponApplicationService {
 ### 工程接入执行标准
 
 1. **[GATE-01]【强制】** `[全版本]` **门禁真实性与闭环登记原则**：
-   * **分模块绑定 `sonar.java.source` 与显式 Quality Profile**：在每个模块的构建配置中精确声明目标源码版本（`8`、`21` 或 `25`），并在团队 SonarQube Quality Profile 中显式激活上表规则及自定义阈值（注：`sonar.java.source` 仅控制已激活规则的版本过滤，不会自动启用未加入 Profile 的规则）；
+   * **核对源码版本和实际生效的 Quality Profile**。构建时按模块声明目标源码版本（`8`、`11`、`17`、`21` 或 `25`）。SonarQube 按项目和语言绑定方案，同一项目下的 Java 模块共用一份方案。需要不同方案时拆为独立分析项目。`sonar.java.source` 不会激活规则。
+   * **导入后核对导出的规则键、优先级与阈值**。即使 Restore 报告零失败，分析器仍可能跳过不支持的规则。缺项须登记并补充相应检查，如资源关闭检查、日志与文件路径的边界测试和评审。首次扫描应同时检查实际问题清单和 Quality Gate，默认新代码门禁通过不能证明存量代码没有问题。
    * **本地与 AI 增量门禁执行**：Spotless 统一配置 `<ratchetFrom>origin/main</ratchetFrom>` 按变更文件控制格式化范围（应用后仍须核对文件 Diff）；PMD、NullAway、ArchUnit 与单测统一绑定至构建验证阶段（Maven `./mvnw verify` / Gradle `./gradlew check`），防止 `pmd:check` 先于编译执行缺失类型字节码；
    * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置并确认违反【强制】条款的新增问题也必须阻断，包括低于上述级别的命中（如 `java:S107` 超出团队形参上限）。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  现代 Java 开发手册（凌霄版）v2.3.3 · SonarQube Quality Profile [JDK 21]
+  现代 Java 开发手册（凌霄版）v2.3.4 · SonarQube Quality Profile [JDK 21]
   本方案选用手册附录中的 JDK 21 规则，并配置 [AGT-09] 的复杂度阈值。
   在 SonarQube 的 Quality Profiles 页面选择 Restore，导入本文件。
   说明：
-    1. JDK 21 模块使用本 Profile，并设置 sonar.java.source=21。JDK 8 / 25 模块应按附录选择对应 Profile 与源码版本。
-    2. 含 javasecurity:* 污点规则（S5145 / S2083），需要支持安全污点分析的 SonarQube 版本；
-       如果目标实例无法识别这两条规则，可在导入副本中移除它们，并单独安排相应的安全检查。
+    1. JDK 21 模块使用本 Profile，并设置 sonar.java.source=21。JDK 8 / 11 / 17 / 25 模块应按附录选择对应 Profile 与源码版本。
+    2. 导入后备份并逐项核对规则键、级别与参数。Restore 报告零失败也可能跳过不可用规则。
+       Community Build 26.12.0.136340（SonarJava 9.0）实测启用 38/41 项，缺少 java:S2095 和
+       javasecurity:S5145、S2083。支持这些规则的实例应保留它们。缺项须补充检查，见手册 [GATE-01]。
     3. JDK 25 专属规则（java:S7467 / java:S7481 / java:S8432）已在文末以注释标出，按需启用。
 -->
 <profile>
@@ -35,7 +36,7 @@
       <parameters />
     </rule>
 
-    <!-- [VAR-01] 在上下文能够清楚表明类型时使用 var -->
+    <!-- [VAR-01] 仅作候选提示。数字字面量等禁用 var 的情形按手册评审 -->
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S6212</key>

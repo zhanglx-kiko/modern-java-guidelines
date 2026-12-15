@@ -5,7 +5,7 @@
 ### 5.1 建表、索引与 SQL 编写规约
 
 1. **[SQL-01]【强制】** `[全版本]` 库表与字段映射基础铁律：
-   * 字符集统一使用 **`utf8mb4`**（明确排序规则如 `utf8mb4_0900_ai_ci` 或大小写敏感 `utf8mb4_bin`），严禁使用 3 字节 `utf8`（`utf8mb3`）；表名与字段名一律小写字母加下划线；
+   * 字符集统一使用 **`utf8mb4`**，严禁使用 3 字节 `utf8`（`utf8mb3`）。表名与字段名一律小写字母加下划线。按字段明确相等性，保证 Java 比较、数据库查询与唯一索引一致。`utf8mb4_0900_ai_ci` 忽略重音和大小写，不能用于区分这些差异的原样标识符。§7.3 在 MySQL 8.4 上对这类列使用 `utf8mb4_0900_bin`（`NO PAD`），并在入口校验原文。
    * 表达“是与否”的列命名为 `is_xxx`（`tinyint`，`1` 是 / `0` 否），**Java `DO`/`PO` 属性必须去掉 `is` 前缀并声明为包装类型 `Boolean`（如 `is_deleted` -> `Boolean deleted`，遵守 `[NAM-03]`，严禁用基本类型 `boolean` 防止默认 `false` 造成动态查询与局部更新误伤）**；**同时必须在 ORM 中显式声明列映射**（MyBatis `<result column="is_deleted" property="deleted"/>`、MyBatis-Plus `@TableField("is_deleted")`、JPA `@Column(name = "is_deleted")`），严禁仅依赖 `mapUnderscoreToCamelCase` 自动映射（否则会找 `isDeleted` 导致属性恒为 `null`！）；
    * 金额、费率等精确数值列**必须使用 `decimal(precision, scale)`** 或按最小货币单位存为有符号 `bigint`，严禁使用 `float` / `double`；
    * 任何业务表必备三个审计字段：`id`（推荐统一用**有符号 `bigint`** 主键，与 Java `Long` 值域严格对称，避免 `bigint unsigned` 在 JDBC `getObject` 时返回 `BigInteger` 引发类型转换异常）、`gmt_create`（`datetime(3)`）、`gmt_modified`（`datetime(3)`），所有表与字段必须写明 `COMMENT`。
@@ -50,14 +50,14 @@
 3. **[TXN-03]【推荐】** `[全版本]` Redis 缓存一致性规范：所有缓存 Key 必须包含**租户/业务域与结构版本号前缀**（如 `trade:order:v2:{tenantId}:{orderId}`），设置带随机抖动的 `TTL` 防雪崩；数据库与缓存双写采用<strong>“先更库，事务提交后删缓存（Cache-Aside）”</strong>，对删除失败配置重试或有限陈旧窗口兜底。
 
 4. **[TXN-04]【强制】** `[全版本]` **资金、库存、优惠券与状态机变更的原子条件更新铁律**：
-   * **严禁“先普通 `SELECT` 读出余量/状态 -> 在 Java 内存计算 -> 无条件 `UPDATE` 覆盖”**（并发请求下必然发生丢失更新、超卖或一券多用 TOCTOU 资损）！
+   * **严禁“先普通 `SELECT` 读出余量/状态 -> 在 Java 内存计算 -> 无条件 `UPDATE` 覆盖”**。在缺少其他并发控制时，多个请求可能依据同一旧状态写入，造成丢失更新、超卖或一券多用。
    * 扣减与状态流转必须在 SQL `WHERE` 中携带**归属主体、未软删除标识（如 `delete_token = 0`，防命中历史软删行）、前置状态、有效期条件、充足余量或乐观锁版本号 `version`**，且 `SET` 必须实际推进状态或版本号（如 `UPDATE t_coupon SET status = 'USED', order_id = #{orderId}, version = version + 1 WHERE tenant_id = #{tenantId} AND buyer_id = #{buyerId} AND coupon_code = #{couponCode} AND id = #{quote.couponId} AND version = #{quote.couponVersion} AND delete_token = 0 AND status = 'UNUSED' AND valid_until > CURRENT_TIMESTAMP(3)`）；
    * 事务外取得的报价必须绑定到同一券实例和报价时的版本。上例的 `couponId` 永不复用，`couponVersion` 取自本地权威券记录；任何影响折扣金额或适用条件的变更，都必须与该记录的版本递增在同一事务提交。
    * 上例按 MySQL 条件更新语句开始时的数据库时间判断，等于截止时刻即失效。若业务约定取得行锁后仍须有效，在同一短事务中先按归属及唯一键执行锁定读（`FOR UPDATE`），再单独执行上述条件更新，让有效期比较取锁后的数据库时间。
    * **必须区分“零行未命中”与“异常多行命中”并精确校验更新行数**：期望更新单行时，`rows == 0` 代表未满足前置条件（在尚未修改任何业务表时可记录预期拒绝回执，若已修改前置表则必须回滚），而 **`rows > 1`（或任何偏离契约的异常行数）代表唯一约束缺失或谓词漏过滤，必须立即抛异常强制回滚整笔事务**，严禁当成普通业务拒绝提交！当 `SET` 实际改变状态或 `version` 时默认驱动计数与实际更新一致，严禁擅自改动存量数据源的 `useAffectedRows` 连接参数。
 
 5. **[TXN-05]【强制】** `[全版本]` **可重放写入口幂等与可靠事件投递（Outbox）铁律**：
-   1. **写入口强制幂等**：支付/退款回调、MQ 消费者、带重试的写接口必须基于天然业务幂等键（作用域：`tenant_id + verified_actor + biz_op + request_key`）结合数据库唯一索引（`[SQL-02]`）与请求参数摘要校验实现持久幂等——同键同参重放返回首次持久化结果（幂等成功语义），同键异参报错拒绝；**严禁仅依赖 Redis `SETNX` 充当唯一幂等保障**（主从切换或过期会导致资金重复入账，Redis 仅作前置防抖）；
+   1. **写入口强制幂等**。支付/退款回调、MQ 消费者和带重试的写接口必须在数据库中以 `tenant_id + verified_actor + biz_op + request_key` 为唯一键（`[SQL-02]`）。对已绑定的业务参数单独逐字段比较或校验按约定生成的摘要，**不得把请求参数或摘要追加到该唯一键中**。同键同参重放首次持久化结果（包括业务拒绝），同键异参必须拒绝。标识符相等性按 `[SQL-01]` 统一。严禁仅依赖 Redis `SETNX` 保证幂等。
       回执只能写入本事务已占用的那条幂等记录，并确认恰好更新一行。InnoDB 检测到死锁（1213）时会自动回滚被选中的整笔事务。锁等待超时（1205）默认只回滚超时语句，启用 `innodb_rollback_on_timeout` 时才会自动回滚整笔事务。本幂等写入口遇到 1205 时必须确保整笔事务回滚，避免提交此前的占位或业务写入。两种情况如需重试，均须在原事务结束后用原幂等键重新进入写入口，自动重试须限制次数。[MySQL 8.4 事务错误处理](https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html)
    2. **区分可靠事件与可丢失回调**：凡影响账务、履约或跨服务最终一致性的领域事件，**必须采用本地消息表（Transactional Outbox）与业务写库在同一个本地数据库事务中原子落盘**，由后台投递器重试发送并在消费端按事件唯一 ID 同事务去重；**严禁仅用进程内 `TransactionSynchronization.afterCommit` 异步直接发 MQ 承载关键业务事件**（数据库提交后、MQ 发出前若进程重启或网络闪断，事件将永久丢失！`afterCommit` 仅可用于唤醒 Outbox 投递器或触发容许丢失的本地缓存失效）。
 

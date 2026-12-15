@@ -1,6 +1,6 @@
 # 现代 Java 开发手册（凌霄版）
 
-* **文档版本**：v2.3.3（2026 LTS 基准）
+* **文档版本**：v2.3.4（2026 LTS 基准）
 * **适用范围**：JDK 8（存量维护） / JDK 21 LTS（主力生产） / JDK 25 LTS（新一代基线）
 * **目标读者**：服务端研发工程师、架构师、静态代码门禁维护者、以及 **AI Coding Agent（Claude Code / Codex / Antigravity / Cursor 等）**
 * **规范融合底座**：
@@ -9,7 +9,7 @@
   * 《Google Java Style Guide》结构约定 + `palantir-java-format` —— 4 空格缩进 / 120 列宽 / 防阶梯式 Lambda 现代自动排版标准
   * OpenJDK 与业界权威指南 —— Stuart Marks《Local Variable Type Inference Style Guidelines》与 Brian Goetz《Data-Oriented Programming in Java》
   * 现代空安全契约 —— JSpecify 1.0（`@NullMarked` / `@Nullable`）+ Error Prone / NullAway 编译期空指针拦截体系
-  * 可执行规则库 —— SonarSource Java Rules + PMD 7.16+ + Spotless + ArchUnit
+  * 可执行规则库 —— SonarSource Java Rules + PMD 7.x（7.16 起） + Spotless + ArchUnit
 
 ## 凡例、标签约定与 AI 执行协议
 
@@ -36,7 +36,7 @@
 | **`[版本分级]`** | 按子条款划分 | 同一规约在不同代际下存在互斥实现路径，须严格按子条款或互斥列对号入座 |
 
 * **窄作用域优先原则**：同一编码场景命中多个条款时，**作用域集合更窄者优先**（`[JDK 25]` / `[JDK 21]` > `[JDK 21+]` > `[全版本]`；对照矩阵列头统一使用互斥标签 `[JDK 8]` / `[JDK 21]` / `[JDK 25]`）。
-* **过渡期 JDK 11 / 17 仓库降级规则**：一律以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`。**严禁在 JDK 17 中生成 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）**。
+* **过渡期 JDK 11 / 17 仓库降级规则**：一律以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`List/Set/Map.copyOf`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`。**严禁在 JDK 17 中生成 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）**。
 
 ### 3. AI Coding Agent 前置执行协议（Step-0 Protocol）
 

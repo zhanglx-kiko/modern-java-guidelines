@@ -43,6 +43,9 @@ public class JdbcOrderRepository implements OrderRepository {
               AND delete_token = 0
               AND order_status = 'UNPAID'
               AND coupon_template_id IS NULL
+              AND discount_amount = 0
+              AND payable_amount = total_amount
+              AND total_amount = :expectedTotal
               AND version = :expectedVersion
             """;
 
@@ -73,6 +76,7 @@ public class JdbcOrderRepository implements OrderRepository {
                 .param("tenantId", order.getTenantId())
                 .param("buyerId", order.getBuyerId())
                 .param("orderId", order.getId())
+                .param("expectedTotal", order.getTotalAmount())
                 .param("expectedVersion", order.getVersion())
                 .update();
         if (rows == 0) {

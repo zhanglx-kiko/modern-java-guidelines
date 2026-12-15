@@ -69,22 +69,28 @@ public final class Order {
                     .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
             payableAmount = Objects.requireNonNull(payableAmount, "payableAmount must not be null")
                     .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            if (totalAmount.signum() < 0
+                    || discountAmount.signum() < 0
+                    || payableAmount.signum() < 0
+                    || totalAmount.compareTo(discountAmount.add(payableAmount)) != 0) {
+                throw new IllegalStateException("Inconsistent persisted order pricing");
+            }
         }
     }
 
-    /** 仅待支付且尚未绑定优惠券的订单允许用券。 */
+    /** 本例不叠加或替换优惠。仅待支付、无已有优惠且未绑券的订单允许用券。 */
     public boolean canApplyCoupon() {
-        return status == OrderStatus.UNPAID && couponTemplateId == null;
+        return status == OrderStatus.UNPAID && couponTemplateId == null && discountAmount.signum() == 0;
     }
 
     /** 校验优惠券立减面额是否为正数且不超过当前订单应付总额。 */
     public boolean canAcceptDiscount(BigDecimal rawDiscount) {
         Objects.requireNonNull(rawDiscount, "rawDiscount must not be null");
         BigDecimal normalized = rawDiscount.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
-        return normalized.signum() > 0 && normalized.compareTo(totalAmount) <= 0;
+        return normalized.signum() > 0 && normalized.compareTo(payableAmount) <= 0;
     }
 
-    /** 应用优惠券立减金额并重算实付金额。 */
+    /** 应用优惠券立减金额并重算应付金额。 */
     public void applyDiscount(Long templateId, BigDecimal rawDiscount) {
         Objects.requireNonNull(templateId, "templateId must not be null");
         Objects.requireNonNull(rawDiscount, "rawDiscount must not be null");
@@ -92,12 +98,12 @@ public final class Order {
             throw new IllegalStateException("Order cannot apply coupon in state: " + status);
         }
         if (!canAcceptDiscount(rawDiscount)) {
-            throw new IllegalArgumentException("Discount must be positive and not exceed totalAmount");
+            throw new IllegalArgumentException("Discount must be positive and not exceed payableAmount");
         }
         BigDecimal normalized = rawDiscount.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
         this.couponTemplateId = templateId;
         this.discountAmount = normalized;
-        this.payableAmount = totalAmount.subtract(normalized);
+        this.payableAmount = payableAmount.subtract(normalized);
     }
 
     public Long getId() {

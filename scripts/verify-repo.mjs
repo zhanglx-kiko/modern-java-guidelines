@@ -41,6 +41,7 @@ const rawPaths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', 
   .filter((f) => f.length > 0);
 const visibleGitPaths = new Set(rawPaths.map((p) => p.replace(/\\/g, '/')));
 
+const utf8 = new TextDecoder('utf-8', { fatal: true });
 let checkedTextFiles = 0;
 for (const relPath of rawPaths) {
   const fullPath = path.join(repoRoot, relPath);
@@ -60,9 +61,15 @@ for (const relPath of rawPaths) {
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     fail(`[Encoding] UTF-8 BOM detected in text file: ${relPath}`);
   }
-  const text = buf.toString('utf8');
-  if (!CRLF_EXTS.has(ext) && text.includes('\r\n')) {
-    fail(`[EOL] CRLF detected in LF-only file: ${relPath}`);
+  let text;
+  try {
+    text = utf8.decode(buf);
+  } catch {
+    fail(`[Encoding] Invalid UTF-8 in text file: ${relPath}`);
+    continue;
+  }
+  if (!CRLF_EXTS.has(ext) && text.includes('\r')) {
+    fail(`[EOL] CR detected in LF-only file: ${relPath}`);
   }
   if (text.length > 0 && !text.endsWith('\n')) {
     fail(`[EOF] Missing final newline: ${relPath}`);
@@ -77,20 +84,20 @@ const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)
 if (!verMatch) {
   fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
 }
-const expectedVer = verMatch ? verMatch[1] : '2.3.3';
+const expectedVer = verMatch ? verMatch[1] : '2.3.4';
 const escapedVer = expectedVer.replace(/\./g, '\\.');
 
-const ruleMatches = [...manualText.matchAll(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\]/gm)].map((m) => m[1]);
-const seenRules = new Set();
-for (const id of ruleMatches) {
-  if (seenRules.has(id)) {
-    fail(`[Manual] Duplicate rule ID found: ${id}`);
-  }
-  seenRules.add(id);
+const levels = new Map([['强制', 'Mandatory'], ['推荐', 'Recommended'], ['参考', 'Reference']]);
+const scopes = new Map([['全版本', 'All'], ['版本分级', 'Versioned'], ['JDK 8', 'JDK 8'],
+  ['JDK 21', 'JDK 21'], ['JDK 21+', 'JDK 21+'], ['JDK 25', 'JDK 25']]);
+const manualRules = new Map();
+for (const [, id, suffix] of manualText.matchAll(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\](.*)$/gm)) {
+  if (manualRules.has(id)) fail(`[Manual] Duplicate rule ID found: ${id}`);
+  const [, level, scope] = suffix.match(/^【([^】]+)】\*\*\s*`\[([^\]]+)\]`/) || [];
+  if (!levels.has(level) || !scopes.has(scope)) fail(`[Manual] Invalid level or JDK scope for ${id}`);
+  manualRules.set(id, { level: levels.get(level), scope: scopes.get(scope) });
 }
-if (seenRules.size < 120) {
-  fail(`[Manual] Unexpectedly low rule count (${seenRules.size}), expected >= 120`);
-}
+const seenRules = new Set(manualRules.keys());
 if (manualText.includes('modern-java-manual-lingxiao.md')) {
   fail('[Manual] Stale filename reference modern-java-manual-lingxiao.md found in manual');
 }
@@ -126,27 +133,59 @@ for (const [rel, pattern] of versionChecks) {
   }
 }
 
-// 校验英文规则速查索引 site/en/rule-reference.md 与手册正文规则编号集合 1:1 严格对齐
+// 规则索引必须对应同一条款、约束等级与版本。摘要含义仍需人工复核。
 const enRuleRefPath = path.join(repoRoot, 'site/en/rule-reference.md');
 const enRuleRefText = fs.readFileSync(enRuleRefPath, 'utf8');
-const enRuleMatches = [...enRuleRefText.matchAll(/\[\*\*\[([A-Z]+-\d+)\]\*\*\]/g)].map((m) => m[1]);
+const advertisedCount = Number(enRuleRefText.match(/^# .*\(All (\d+) Rules\)$/m)?.[1]);
+if (seenRules.size < 124 || advertisedCount !== seenRules.size) {
+  fail(`[Manual] Found ${seenRules.size} rules, EN heading says ${advertisedCount} (expected at least 124)`);
+}
 const seenEnRules = new Set();
-for (const id of enRuleMatches) {
-  if (seenEnRules.has(id)) {
-    fail(`[EN Rule Ref] Duplicate rule ID in site/en/rule-reference.md: ${id}`);
-  }
+for (const [, id, tail] of enRuleRefText.matchAll(/^\|\s*\[\*\*\[([A-Z]+-\d+)\]\*\*\](.*)$/gm)) {
+  if (seenEnRules.has(id)) fail(`[EN Rule Ref] Duplicate rule ID: ${id}`);
   seenEnRules.add(id);
-  if (!seenRules.has(id)) {
-    fail(`[EN Rule Ref] Unknown rule ID "${id}" in site/en/rule-reference.md (not in root manual)`);
+  const rule = manualRules.get(id);
+  if (!rule) {
+    fail(`[EN Rule Ref] Unknown rule ID: ${id}`);
+    continue;
+  }
+  const [, anchor, level, scope] = tail.match(/^\(\/guide\/[^#)]+#([^)]+)\)\s*\|\s*(\w+)\s*\|\s*`([^`]+)`\s*\|/) || [];
+  if (anchor !== id.toLowerCase() || level !== rule.level || scope !== rule.scope) {
+    fail(`[EN Rule Ref] ${id} must link to #${id.toLowerCase()} and use ${rule.level} / ${rule.scope}`);
   }
 }
 for (const id of seenRules) {
-  if (!seenEnRules.has(id)) {
-    fail(`[EN Rule Ref] Manual rule ID "${id}" missing from site/en/rule-reference.md`);
+  if (!seenEnRules.has(id)) fail(`[EN Rule Ref] Missing rule: ${id}`);
+}
+
+// 各独立入口都要在 JDK 11 白名单中明确放行 copyOf，不能仅在 record 示例中使用它。
+const whitelistFiles = versionChecks.map(([rel]) => rel).filter((rel) =>
+  rel.startsWith('ai/') || rel.startsWith('skills/') || rel.startsWith('README') ||
+  rel.endsWith('getting-started.md') || rel === path.basename(manualPath));
+for (const rel of whitelistFiles) {
+  const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  const whitelist = text.split('\n').find((line) => line.includes('`JDK 11+`') && line.includes('`List/Set/Map.of`'));
+  if (!whitelist?.split('`JDK 17`')[0].includes('`List/Set/Map.copyOf`')) {
+    fail(`[Whitelist] Missing JDK 11+ List/Set/Map.copyOf in ${rel}`);
+  }
+}
+
+// §7.3 的完整文件按顺序与实际编译的源码逐一比对。只忽略代码围栏旁的空白。
+const sampleFiles = ['ApplyCouponCmd.java', 'CouponApplyResult.java', 'OrderCouponApplicationService.java'];
+const sample = manualText.match(/^### 7\.3 [^\n]*\n([\s\S]*?)^### 7\.4 /m)?.[1] || '';
+const blocks = [...sample.matchAll(/^```java\n\/\/ === File (\d+): (\w+\.java) [^\n]*\n([\s\S]*?)^```$/gm)];
+if (blocks.length !== sampleFiles.length) fail(`[Samples] Expected ${sampleFiles.length} complete files in §7.3`);
+for (const [index, file] of sampleFiles.entries()) {
+  const [, number, name, source] = blocks[index] || [];
+  const rel = `examples/src/main/java/com/lingxiao/order/application/${file}`;
+  if (Number(number) !== index + 1 || name !== file || !visibleGitPaths.has(rel) ||
+      source?.trim() !== fs.readFileSync(path.join(repoRoot, rel), 'utf8').trim()) {
+    fail(`[Samples] §7.3 File ${index + 1} must match ${rel}`);
   }
 }
 console.log(
-  `✓ Checked ${seenRules.size} unique rule IDs (1:1 synced with EN reference) & version v${expectedVer} alignment across ${versionChecks.length} files`
+  `✓ Checked ${seenRules.size} rule IDs, levels, scopes & anchors, ${whitelistFiles.length} JDK whitelists, ` +
+  `${blocks.length} Java samples & version v${expectedVer} alignment across ${versionChecks.length} files`
 );
 
 // 3. 校验 SKILL.md Frontmatter（兼容多行标量与嵌套映射）与 agents/openai.yaml 规范
@@ -293,6 +332,17 @@ const mdFilesToVerify = [
     .map((f) => `skills/modern-java-guidelines/references/${f}`)
 ];
 
+function checkRepositoryUrl(url, location) {
+  const match = url.match(/^https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^#?]+)(?:#(.+))?/);
+  if (!match) return;
+  const target = path.join(repoRoot, decodeURIComponent(match[1]));
+  if (!fs.existsSync(target)) {
+    fail(`[Links] ${location} points to missing repository path: ${url}`);
+  } else if (match[2] && target.endsWith('.md') && !getSlugs(target).has(decodeURIComponent(match[2]))) {
+    fail(`[Links] ${location} points to missing repository anchor: ${url}`);
+  }
+}
+
 let totalLinksChecked = 0;
 for (const relMd of mdFilesToVerify) {
   if (!visibleGitPaths.has(relMd)) {
@@ -319,16 +369,7 @@ for (const relMd of mdFilesToVerify) {
 
     for (const rawUrl of extractMarkdownLinkTargets(line)) {
       totalLinksChecked++;
-      const ghMatch = rawUrl.match(
-        /^https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^#?]+)/
-      );
-      if (ghMatch) {
-        const ghRel = decodeURIComponent(ghMatch[1]);
-        if (!fs.existsSync(path.join(repoRoot, ghRel))) {
-          fail(`[Links] ${relMd}:${idx + 1} GitHub URL points to non-existent repo path: ${rawUrl}`);
-        }
-        continue;
-      }
+      checkRepositoryUrl(rawUrl, `${relMd}:${idx + 1}`);
       if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl)) {
         if (!/^(?:https?|mailto):/i.test(rawUrl)) {
           fail(`[Links] ${relMd}:${idx + 1} unsupported URL scheme: ${rawUrl}`);
@@ -370,14 +411,10 @@ for (const siteDoc of [
   'site/.vitepress/config.mts'
 ]) {
   const txt = fs.readFileSync(path.join(repoRoot, siteDoc), 'utf8');
-  const ghRe = /https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/([^\s)"'`#]+)/g;
-  let m;
-  while ((m = ghRe.exec(txt)) !== null) {
+  const ghRe = /https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/(?:blob|tree|raw)\/main\/[^\s)"'`<>]+/g;
+  for (const [url] of txt.matchAll(ghRe)) {
     totalLinksChecked++;
-    const ghRel = decodeURIComponent(m[1]);
-    if (!fs.existsSync(path.join(repoRoot, ghRel))) {
-      fail(`[Links] ${siteDoc} references missing repo path: ${ghRel}`);
-    }
+    checkRepositoryUrl(url, siteDoc);
   }
 }
 console.log(`✓ Checked ${totalLinksChecked} Markdown & repository links (including badge & nested links)`);
@@ -559,6 +596,7 @@ if (withSite) {
           continue;
         }
         if (/^(?:https?|mailto|data):/i.test(url)) {
+          checkRepositoryUrl(url, relHf);
           checkedHtmlAttrs++;
           continue;
         }
@@ -785,7 +823,7 @@ if (withSite) {
       const totalSearchAssertions =
         requiredRootQueries.length + 1 + requiredEnQueries.length + seenRules.size * 4;
       console.log(
-        `✓ Passed VitePress HTML link/anchor audit (${checkedHtmlAttrs} refs across ${htmlFiles.length} pages) & ${totalSearchAssertions} bilingual search assertions`
+        `Checked VitePress HTML links and anchors (${checkedHtmlAttrs} refs across ${htmlFiles.length} pages) & ${totalSearchAssertions} bilingual search assertions`
       );
     }
   }

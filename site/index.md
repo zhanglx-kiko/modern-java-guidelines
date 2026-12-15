@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: 现代 Java 开发手册
-  text: 凌霄版 · v2.3.3
+  text: 凌霄版 · v2.3.4
   tagline: 面向 JDK 8 / 21 / 25 研发团队与 AI 编程助手的可执行工程规约。导入设置 ZIP 即可启用 IDEA 原生检查与自动修复，无需安装第三方插件。
   actions:
     - theme: brand
@@ -27,7 +27,7 @@ features:
   - title: 专治 AI 编程老旧写法与跨代幻觉
     details: 内置 Step-0 环境核对协议与 23 条 AI 高频反模式黑名单，配套标准 Agent Skill（SKILL.md）及 AGENTS.md、CLAUDE.md、Cursor、Junie、Copilot 项目级指引。
   - title: 编译与 CI 全链路自动化门禁
-    details: 规约条款与 Spotless（Maven / Gradle 增量锁版）、Lombok 编译拦截、PMD 7.16+、JSpecify + Error Prone / NullAway、ArchUnit 及 SonarQube 逐一映射。
+    details: 规约条款与 Spotless（Maven / Gradle 增量锁版）、Lombok 编译拦截、PMD 7.x（7.16 起）、JSpecify + Error Prone / NullAway、ArchUnit 及 SonarQube 逐一映射。
 ---
 
 ## 编辑器诊断与自动修复预览

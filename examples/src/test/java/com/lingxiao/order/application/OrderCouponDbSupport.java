@@ -47,11 +47,10 @@ final class OrderCouponDbSupport {
         this.dbBaselineNow = Objects.requireNonNull(dbBaselineNow);
     }
 
-    static void executeSchemaScript(JdbcClient client) throws IOException {
+    static void executeSchemaScript(JdbcClient client, String resource) throws IOException {
         String ddl;
-        try (InputStream in = Objects.requireNonNull(
-                OrderCouponDbSupport.class.getResourceAsStream("/schema-order-coupon.sql"),
-                "schema-order-coupon.sql not found")) {
+        try (InputStream in =
+                Objects.requireNonNull(OrderCouponDbSupport.class.getResourceAsStream(resource), resource)) {
             ddl = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         for (String statement : ddl.split(";")) {

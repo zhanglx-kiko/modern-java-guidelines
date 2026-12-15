@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: Modern Java Guidelines
-  text: Lingxiao Edition · v2.3.3
+  text: Lingxiao Edition · v2.3.4
   tagline: Executable engineering rules for JDK 8, 21, and 25 teams and AI coding agents. Import a single ZIP into IntelliJ IDEA for native inspections and Alt+Enter quick-fixes with zero third-party plugins.
   actions:
     - theme: brand
@@ -27,7 +27,7 @@ features:
   - title: Guardrails Against AI Hallucinations
     details: Ships with a Step-0 environment probe protocol, 23 high-frequency AI anti-patterns, standalone English repository instructions for Claude Code, Codex, Cursor, Junie, and Copilot, and a cross-project Agent Skill (Chinese SKILL.md).
   - title: Compile-Time & CI Gate Alignment
-    details: Rule IDs map directly to Spotless (palantir-java-format), Lombok compiler flags, PMD 7.16+, JSpecify + Error Prone / NullAway, ArchUnit, and SonarQube quality profiles.
+    details: Rule IDs map directly to Spotless (palantir-java-format), Lombok compiler flags, PMD 7.x (7.16 or later), JSpecify + Error Prone / NullAway, ArchUnit, and SonarQube quality profiles.
 ---
 
 ## Connect AI Coding Assistants

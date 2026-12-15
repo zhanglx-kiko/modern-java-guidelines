@@ -4,7 +4,7 @@
 
 ### 2.1 异常处理规约
 
-1. **[EXC-01]【强制】** `[全版本]` 严禁捕获 `Throwable` 或 `Error`（如 `OutOfMemoryError`、`StackOverflowError`，`[CON-10]` 调度线程顶层记录后重抛除外）；严禁将异常用于常规业务控制流分支；**严禁出现空的 `catch` 块静默吞掉异常**，也严禁在 `catch` 中仅打日志却向上层返回伪造的空数据掩盖系统故障。
+1. **[EXC-01]【强制】** `[全版本]` 严禁捕获 `Throwable`。严禁捕获 `Error`，仅允许在 `[CON-10]` 周期任务最外层单独捕获 `Error`、记录后原样重抛；严禁将异常用于常规业务控制流分支；**严禁出现空的 `catch` 块静默吞掉异常**，也严禁在 `catch` 中仅打日志却向上层返回伪造的空数据掩盖系统故障。
 
 2. **[EXC-02]【强制】** `[全版本]` 捕获底层技术异常向上转译抛出领域或基础设施自定义异常时，**必须将原始异常实例 `cause` 作为构造参数完整传入**，严禁只拼接 `e.getMessage()` 导致根因堆栈丢失，也严禁 `new XxxException(...)` 后漏写 `throw` 关键字（Sonar `java:S3984`）。
    * **反例**：`catch (IOException e) { throw new StorageException("Upload failed: " + e.getMessage()); }`
@@ -47,7 +47,7 @@
          COUPON_UNAVAILABLE("A7101", "优惠券不存在或已不可用"),
          /** 订单不存在或非本人订单（统一提示防止遍历探测订单号），记 WARN。 */
          ORDER_NOT_FOUND("A7102", "订单不存在"),
-         /** 订单当前状态不允许叠加优惠券（如已支付/已关闭或已用券），记 WARN。 */
+         /** 订单已支付、已关闭、已绑券或已有其他优惠，不允许用券，记 WARN。 */
          ORDER_STATE_CONFLICT("A7103", "当前订单状态不允许使用优惠券"),
          /** 订单在本次操作期间被并发更新。事务已回滚，调用方可用原幂等键重试。 */
          ORDER_VERSION_CONFLICT("A7104", "订单已更新，请重试"),
@@ -81,7 +81,7 @@
 ### 2.3 资源生命周期、外部调用与区域设置安全
 
 1. **[RES-01]【强制】** `[全版本]`（资源所有权与生命周期红线）明确区分<strong>“当前方法局部创建并独占的资源”</strong>与<strong>“容器/事务/连接池托管的共享资源”</strong>：
-   * 局部创建的 `InputStream`、`OutputStream`、`Reader`、`Writer`、压缩流、流式 `HttpResponse` 的响应体流（`try (InputStream body = response.body())`，注意 `HttpResponse` 本身未实现 `AutoCloseable`！）、以及 **`Files.lines()`（`Stream<String>`）与 `Files.list()` / `Files.walk()` / `Files.find()`（`Stream<Path>`）返回的持有底层文件/目录句柄的流**，**必须由创建方置于 `try-with-resources` 中自动关闭**（Sonar `java:S2093`、`java:S2095`）；
+   * 局部创建的 `InputStream`、`OutputStream`、`Reader`、`Writer`、压缩流、流式 `HttpResponse` 的响应体流（`try (InputStream body = response.body())`，注意 `HttpResponse` 本身未实现 `AutoCloseable`！）、以及 **`Files.lines()`（`Stream<String>`）与 `Files.list()` / `Files.walk()` / `Files.find()`（`Stream<Path>`）返回的持有底层文件/目录句柄的流**，**必须由创建方置于 `try-with-resources` 中自动关闭**（Sonar `java:S2093` 提示改用自动关闭，未关闭资源另用 PMD `CloseResource` 及可用时的 `java:S2095` 检查）；
    * 全局复用的单例客户端（如 `HttpClient`）或 Spring 事务托管的 `Connection` / `SqlSession` 严禁在单次业务请求方法中手工 `close()`。
    * **正例**：
      ```java
@@ -108,7 +108,7 @@
              .build();
      ```
 
-4. **[RES-04]【强制】** `[全版本]` **机器可读文本的 `Locale.ROOT` 中立红线**：生成任何协议报文、加签验签原文、缓存 Key、SQL 标识符或大小写转换比对时，所有区域敏感 API **必须显式传入 `Locale.ROOT`**（如 `str.toUpperCase(Locale.ROOT)`、`String.format(Locale.ROOT, "%.4f", ratio)`）；**严禁用依赖宿主机默认 Locale 的 `"%.2f".formatted(val)` 格式化协议数字**（实测在 `de_DE` 等欧洲区域设置下小数点会输出为逗号 `"1,50"`，土耳其语区域下 `"TITLE".toLowerCase()` 会输出无点 `"tıtle"` 导致协议崩溃！）；金额严禁用 `%f` 格式化，一律走 `[NUM-02]` 的 `toPlainString()`。
+4. **[RES-04]【强制】** `[全版本]` 机器可读文本的区域敏感操作必须显式指定 `Locale`。遵循协议指定的区域或语言，如英文月份、星期使用 `Locale.ENGLISH`（`[TIM-02]`）。区域中立的数字格式与大小写转换使用 `Locale.ROOT`，如 `String.format(Locale.ROOT, "%.4f", ratio)` 和 `str.toUpperCase(Locale.ROOT)`。要求原样比较的标识符禁止擅自转换大小写。严禁用依赖默认区域的 `"%.2f".formatted(val)` 格式化协议数字，在 `de_DE` 下小数点可能变为逗号。金额按 `[NUM-02]` 用 `toPlainString()`，禁用 `%f`。
 
 ### 2.4 日志规约
 
@@ -125,7 +125,7 @@
 
 3. **[LOG-03]【强制】** `[全版本]` **严格对齐日志级别与监控告警语义**：`ERROR` 仅用于需要人工介入排查的系统故障、数据不一致或下游 `C` 类核心异常；客户端参数非法、权限拒绝及其他 `A` 类预期拒绝统一记 **`WARN`**，不触发系统故障电话告警；关键状态流转里程碑记 `INFO`（注意：在事务回调内部打印的日志不代表数据库最终提交成功，审计级完成信号以事务提交后或持久化事件为准），严禁在循环体内无节制打印 `INFO` 日志刷爆磁盘。
 
-4. **[LOG-04]【强制】** `[全版本]` **严禁“底层 `catch` 打印 `log.error` 后又将同一异常原样（或包装后）向上抛出”**，防止全局异常拦截器重复记录造成多倍告警风暴。严格遵循<strong>“底层丰富上下文向上抛，信任边界统一兜底记”</strong>原则。
+4. **[LOG-04]【强制】** `[全版本]` **严禁“底层 `catch` 打印 `log.error` 后又将同一异常原样（或包装后）向上抛出”**，防止全局异常拦截器重复记录造成多倍告警风暴。底层补充上下文后向上抛出，由信任边界统一记录。`[CON-10]` 周期任务最外层就是该任务的日志边界。记录后原样重抛，让调度器标记异常完成。监控端检测停止状态并告警，避免重复打印同一堆栈。
 
 5. **[LOG-05]【强制】** `[全版本]` **防日志注入（CRLF Injection）与禁整包盲打**：将未经授信的外部输入（HTTP Header、查询参数、上传文件名）写入文本日志前必须过滤或转义 `\r`、`\n` 控制字符（或全量采用自动转义的 JSON 结构化日志编码器，参考 `javasecurity:S5145`）；严禁无差别打印 `log.info("req={}", request)`（`record` 默认生成的 `toString()` 会全字段展开潜在隐私或大报文）。
 
@@ -137,7 +137,7 @@
 
 2. **[TST-02]【强制】** `[全版本]` 测试用例覆盖严格遵循 **BCDE 原则**：**Border**（空集合、`0`、极值、最大批量上限、跨年/闰年/过期临界点）、**Correct**（合法输入断言精确结果与状态变更）、**Design**（对齐领域不变量契约）、**Error**（非法参数、跨用户越权、并发冲突、下游超时模拟，断言精确异常类型与错误码且无脏数据残留）。
 
-3. **[TST-03]【强制】** `[全版本]` 测试代码置于 `src/test/java` 下，统一采用当前框架 BOM 托管的 **JUnit Jupiter（`org.junit.jupiter.api.Test`）+ AssertJ + Mockito**，严禁在新测试中混引遗留 JUnit 4（`org.junit.Test`）；多组边界输入优先使用 `@ParameterizedTest`；异步断言严禁硬写 `Thread.sleep(...)`，统一使用 **Awaitility**。
+3. **[TST-03]【强制】** `[全版本]` 测试代码置于 `src/test/java` 下，统一采用当前框架 BOM 托管的 **JUnit Jupiter（`org.junit.jupiter.api.Test`）+ AssertJ + Mockito**，严禁在新测试中混引遗留 JUnit 4（`org.junit.Test`）；多组边界输入优先使用 `@ParameterizedTest`；异步断言严禁硬写 `Thread.sleep(...)`。等待明确完成信号时使用有超时的 `Future.get` 或同步器，轮询异步状态时统一使用 **Awaitility**。
    * **正例（`[JDK 21+]`；存量 `[JDK 8]` 对应测试使用普通类与 `Collections.emptyList()`）**：
      ```java
      @Test

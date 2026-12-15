@@ -54,7 +54,7 @@ public class ConcurrencyAndResourceViolations {
         // SCOPE_WARNING: [SEC-04] 预期警告。new Random() 不适合生成安全验证码，应使用 SecureRandom。
         int verificationCode = new Random().nextInt(100_000, 1_000_000);
 
-        // SCOPE_WARNING: [RES-04] 预期警告。formatted() 使用默认区域设置。协议文本应使用 String.format(Locale.ROOT, ...)。
+        // SCOPE_WARNING: [RES-04] 预期警告。formatted() 使用默认区域设置。此处的区域中立协议数字应使用 String.format(Locale.ROOT, ...)。
         String protocol = "%.2f-%d-%d".formatted(1.5D, count, verificationCode);
 
         // EXPECT_ERROR: [LOG-01] 预期错误。将 System.out.println(...) 改为参数化日志调用。
@@ -113,6 +113,14 @@ public class ConcurrencyAndResourceViolations {
             }
             // EXPECT_ERROR: [EXC-03] 预期错误。移除 finally 中的 return 0，保留 try 的返回值或抛出的异常。
             return 0;
+        }
+    }
+
+    public void catchThrowableInBusinessCode(Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable failure) { // PMD: [EXC-01] AvoidCatchingThrowable
+            throw new IllegalStateException("Business action failed", failure);
         }
     }
 

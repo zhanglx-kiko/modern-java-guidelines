@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/version-v2.3.3-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![Version](https://img.shields.io/badge/version-v2.3.4-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
@@ -20,12 +20,12 @@
 
 手册参考了阿里巴巴和华为的 Java 编程规范、OpenJDK 的局部变量类型推断（Stuart Marks）与面向数据编程指南（Brian Goetz），以及 JSpecify 和 SonarSource 的规则；代码格式使用项目指定版本的 `palantir-java-format`。针对存量规约工具在现代 JDK 与 AI 协作场景下的断层，本仓库提供从文档条款到本地编辑器、CI 流水线和 AI 上下文的全链路配置：
 
-| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.3.3 |
+| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.3.4 |
 | --- | --- | --- |
 | **目标 JDK 代际** | 以 JDK 8 语法为主，缺少现代 LTS 原语边界 | 按 `[JDK 8]` / `[JDK 21]` / `[JDK 25]` 精确分级，覆盖 `record`、`sealed`、模式匹配、虚拟线程、`ScopedValue`、`Gatherers`，附 JDK 11 / 17 降级白名单 |
 | **IDEA 本地检查** | 传统 `p3c` 插件底层 AST 无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法 | 基于 IDEA 内置检查 + 结构化搜索替换（SSR）打包设置 ZIP，**无需安装第三方插件**，支持 `Alt+Enter` 自动修复与 `lx*` 代码模板 |
 | **AI 协同编码** | 面向人工阅读，AI 易生成过时样板、滥用 `@Data` / `@Autowired` 或产生跨版本 API 幻觉 | 内置 Step-0 环境核对协议与 **23 条 AI 高频反模式黑名单**，提供标准 `SKILL.md` 及多工具项目指引 |
-| **空安全与构建门禁** | 依赖运行期判空或单一格式检查，规范与流水线脱节 | 规则编号对齐 `lombok.config`、Spotless（`palantir-java-format`）、PMD 7.16+、JSpecify + Error Prone / NullAway、ArchUnit 与 SonarQube |
+| **空安全与构建门禁** | 依赖运行期判空或单一格式检查，规范与流水线脱节 | 规则编号对齐 `lombok.config`、Spotless（`palantir-java-format`）、PMD 7.x（7.16 起）、JSpecify + Error Prone / NullAway、ArchUnit 与 SonarQube |
 
 ### 编辑器实时诊断与 `Alt+Enter` 自动修复效果
 
@@ -94,7 +94,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
    - `COL-09`：对在线 Web/RPC 请求包启用禁用 `parallelStream()` 检查；
    - `SEC-04`：对验证码、令牌等安全敏感模块启用 `SecureRandom` 检查；
    - `AGT-08`：对异步等待场景启用禁用 `Thread.sleep` 检查；
-   - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：对机器协议模块启用显式 `Locale.ROOT` 格式化检查；
+   - `RES-04`（`Lingxiao-JDK21` / `JDK25`）：在机器协议模块检查 `String.formatted(...)`。按协议显式指定区域，中立格式用 `Locale.ROOT`，英文日期名称用 `Locale.ENGLISH`。
    - `TST-05`（`Lingxiao-JDK21` / `JDK25`）：对 Spring Boot 3.4+ / 4.x 测试模块启用 `@MockitoBean` 替换 `@MockBean` 检查。
 
 > **环境前提与升级说明**：ZIP 只含 IDEA 设置（Community 与 Ultimate 版本均支持），无需运行脚本、安装第三方插件或修改项目依赖。请使用支持目标 Java 语言级别的 IDEA 版本（如 JDK 8/11/17 建议 2022.3+，JDK 21 建议 2023.3+，JDK 25 需支持 Java 25 语言级别的 2025.3+），并保持启用 IDEA 自带的 **Structural Search（结构化搜索）** 插件；如已禁用自带的 **Groovy** 插件，请重新启用，否则 JDK 21、25 方案中的三项 `[COL-05]` 脚本检查不会运行。升级同名全局方案时，重新导入新版设置 ZIP 并重启即可（注意重新导入会覆盖同名全局方案上的本地改动，需定制 `<scope>` 时推荐改用项目级方案）；若团队已将配置纳入项目 `.idea/` 版本控制，还需同步更新 `.idea/inspectionProfiles/` 与 `.idea/codeStyles/` 下的对应 XML（并合并保留已自定义的 `<scope>` 节点与 `.idea/scopes/`）。
@@ -131,7 +131,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ### 2. 实跑手册 §7.3「订单用券」四层样板与构建门禁
 
-[examples](./examples/) 内置手册 [§7.3「订单用券」](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md#73-现代-java-端到端标杆代码样板)的可运行四层实现（[`com.lingxiao.order`](./examples/src/main/java/com/lingxiao/order/)：`adapter` / `application` / `domain` / `infrastructure`）、[H2 建表脚本](./examples/src/main/resources/schema-order-coupon.sql)与[持久化集成测试](./examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java)（已接入 [Verify 工作流](./.github/workflows/verify.yml)）。在 `mvn verify` 中，PMD 直接读取 [`configs/pmd/lingxiao-pmd.xml`](./configs/pmd/lingxiao-pmd.xml)，Spotless 与 Error Prone + NullAway 使用 [`examples/pom.xml`](./examples/pom.xml) 中的插件配置，ArchUnit 执行样板内的架构测试类（[`LingxiaoArchitectureTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureTest.java) 与 [`LingxiaoArchitectureRuleScopeTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureRuleScopeTest.java)）；[`configs/lombok.config`](./configs/lombok.config) 随仓库分发供下游项目接入，当前样板未运行 Lombok 注解处理器。
+[examples](./examples/) 内置手册 [§7.3「订单用券」](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md#73-现代-java-端到端标杆代码样板)的可运行四层实现（[`com.lingxiao.order`](./examples/src/main/java/com/lingxiao/order/)：`adapter` / `application` / `domain` / `infrastructure`）、[H2 / MySQL 建表脚本](./examples/src/main/resources/schema-order-coupon.sql)与[持久化集成测试](./examples/src/test/java/com/lingxiao/order/application/)（已接入 [Verify 工作流](./.github/workflows/verify.yml)）。在 `mvn verify` 中，PMD 直接读取 [`configs/pmd/lingxiao-pmd.xml`](./configs/pmd/lingxiao-pmd.xml)，Spotless 与 Error Prone + NullAway 使用 [`examples/pom.xml`](./examples/pom.xml) 中的插件配置，ArchUnit 执行样板内的架构测试类（[`LingxiaoArchitectureTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureTest.java) 与 [`LingxiaoArchitectureRuleScopeTest`](./examples/src/test/java/com/lingxiao/guidelines/arch/LingxiaoArchitectureRuleScopeTest.java)）；[`configs/lombok.config`](./configs/lombok.config) 随仓库分发供下游项目接入，当前样板未运行 Lombok 注解处理器。
 
 - **前置条件**：已安装 Maven 3.9+。样板代码通过 `--release 21` 固定目标字节码为 Java 21，并启用了 NullAway `JSpecifyMode=true`；运行 Maven 的宿主 `JAVA_HOME` 若选用 JDK 21，须为支持 `-XDaddTypeAnnotationsToSymbol=true` 的 **OpenJDK 21.0.8 或更新的 21 系列补丁**（如 **Eclipse Temurin 21.0.8+**；**Oracle JDK 21 不适用**，早于 `21.0.8` 的补丁亦不支持），也可使用 **JDK 22+（如 JDK 25 LTS）** 作为宿主 `JAVA_HOME`（若本机默认 `JAVA_HOME` 为 JDK 8 或不兼容发行版，请先在当前终端切换 `JAVA_HOME`）。
 - **执行目录**：仓库根目录（`modern-java-guidelines`）。
@@ -139,19 +139,46 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ```bash
 # 仅运行 §7.3「订单用券」端到端持久化集成测试
-mvn -f examples/pom.xml -B "-Dtest=OrderCouponApplicationServiceIntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
 
 # 运行全部示例单测、§7.3 集成测试、ArchUnit 架构门禁及 Spotless / PMD / NullAway 检查
 mvn -f examples/pom.xml -B verify
+
+pwsh -File ./scripts/verify-pmd-examples.ps1
+pwsh -File ./scripts/verify-mysql.ps1
 ```
 
 - **可观察的预期结果**：
-  1. **单独运行 §7.3 样板测试**：输出 `Tests run: 13, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`，在无外层测试事务下通过真实 `DataSourceTransactionManager` 校验 H2（MySQL 模式）最终持久化状态：
+  1. **单独运行 §7.3 样板测试**：输出 `Tests run: 22, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`，在无外层测试事务下通过真实 `DataSourceTransactionManager` 校验 H2（MySQL 模式）最终持久化状态：
      - **首次核销、数据库时间裁决与面额边界**：同库报价与最终核销 `UPDATE` 均以数据库时间 `CURRENT_TIMESTAMP(3)` 裁决有效期（应用 `Clock` 偏快时仍正常核销有效券，数据库已到期券稳定拒绝并持久化 `A7101`）；面额等于订单总额时实付为 `0.00`（`00000`）；超额面额券（如 30 元订单用 40 元有效券）在核销前拦截并返回 `COUPON_AMOUNT_EXCEEDS_ORDER`（`A7107`），落盘可重放拒绝回执，券保持 `UNUSED` 且订单金额与版本不变；
      - **同键同参重放、异参拦截、真实同键并发竞争与已存在处理中记录**：同键同参重放直接返回首次提交回执（`00000`）且不重查报价；同键异参返回 `IDEMPOTENCY_PARAMETER_MISMATCH`（`A7105`）；两个独立事务以同买家、同订单、同券、同幂等键并发进入 `tryClaimKey` 申领路径时，败方等胜方提交后回滚空事务并在事务外读取胜方已提交回执，**双方得到相同的 `00000` 成功回执，券与订单各更新一次，数据库仅存一份 `COMPLETED/APPLIED` 回执**；若库中已存在先前独立提交的 `PROCESSING` 记录，则回滚并返回 `IDEMPOTENCY_IN_PROGRESS`（`A7106`），完成后重放返回 `00000`；
      - **订单版本冲突回滚、原键重试与同券争抢**：券在事务内更新为 `USED` 且幂等槽写入 `PROCESSING` 后，若并发更新使订单乐观锁条件更新零行命中，抛出 `OrderVersionConflictException` 触发整笔事务回滚——数据库券状态恢复为 `UNUSED`、幂等占位记录一并撤销不留残锁，接口返回 `ORDER_VERSION_CONFLICT`（`A7104`）；调用方随后使用**原幂等键**重试即可在新版本待支付订单上成功核销（若重试前订单已变为 `PAID`，则提交 `ORDER_STATE_CONFLICT` / `A7103` 拒绝回执并支持同键重放）；不同幂等键并发争抢同一张券时至多一单核销成功。
-  2. **运行全量 `mvn -f examples/pom.xml -B verify`**：输出 `Tests run: 33, Failures: 0, Errors: 0`（含 [正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/) 12 项、§7.3 集成测试 13 项、[ArchUnit 四层架构与范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/) 8 项），并依次通过 `@NullMarked` 编译期 NullAway 空安全检查、`spotless:check` 及 `pmd:check`，输出 `BUILD SUCCESS`。（`violations/` 反例包默认在构建门禁中排除以保留 IDEA 教学诊断；执行 `mvn -f examples/pom.xml -B pmd:check "-Dlingxiao.pmd.exclude=none" "-Dpmd.analysisCache=false"` 可观察到 PMD 检出反例包中的 11 项预期违规。）
+     - **金额和标识符边界**。已有优惠返回可重放的 `A7103`，金额损坏时回滚且不占用幂等键。券码和幂等键区分大小写、重音与 Unicode 组合形式。
+  2. **全量 Maven 验证**输出 `Tests run: 48, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`。包含 [18 项正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/)、22 项 H2 集成测试与 [8 项 ArchUnit 架构和范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/)，并执行 NullAway、Spotless 与 PMD 检查。教学反例包 `violations/` 在 Spotless 和常规 PMD 门禁中排除。
   3. **门禁职责边界**：IDEA 检查方案提供实时 AST/SSR 诊断与 `Alt+Enter` 快修；Maven `verify` 执行编译期空安全、版式导入、PMD 复杂度/最佳实践、四层依赖方向与持久化集成测试；跨服务业务契约演进、真实下游超时及权限边界语义仍需结合人工评审与契约测试把关。
+
+- **额外 CI 检查**需要 PowerShell 7。[PMD 回归脚本](./scripts/verify-pmd-examples.ps1) 纳入反例包，按类、方法和规则逐项比对 12 条诊断，并要求包括[周期任务正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/PeriodicTask.java)在内的合规源码零告警。[MySQL 脚本](./scripts/verify-mysql.ps1) 需要可运行 Linux 容器的本机 Docker。脚本启动一次性 `mysql:8.4.11`，仅绑定本机回环随机端口，运行 22 项用券测试与 1 项旧表升级测试（`Tests run: 23`），结束后移除容器。仅 `mysql-it` 配置在测试期间引入 Oracle Connector/J 9.6.0。首次使用需能获取镜像和 Maven 依赖。
+
+### 3. 已复用旧版订单用券样板时如何升级
+
+本样板不叠加或替换已有优惠。券码与幂等键按原文比较，区分大小写、重音和 Unicode 组合形式。Java 与 MySQL 需同步使用这套语义。请先核对业务规则，尤其是历史客户端是否曾用不同大小写重试同一请求。
+
+1. 新库用[建表脚本](./examples/src/main/resources/schema-order-coupon.sql)。`CREATE TABLE IF NOT EXISTS` 不会更新已有表。仅当旧表与本样板一致时，才评估[旧表升级脚本](./examples/src/main/resources/upgrade-order-coupon-identifiers.sql)。先在副本核对 `SHOW CREATE TABLE`、唯一索引、历史回执与实际请求原文。旧规则下已被当成同一键的不同拼写无法由 DDL 自动还原，须先核对并处理仍在重试的请求，防止切换后被作为新请求执行。
+2. 在维护窗口停写并排空在途事务，备份并验证可恢复性。按脚本顺序执行两条 `ALTER TABLE`。MySQL DDL 会隐式提交。如果只完成了一部分，保持停写，核对实际列和索引后补齐未完成的步骤。
+3. 确认 `t_user_coupon.coupon_code` 和 `t_idempotency_record` 的 `biz_op`、`idempotency_key`、`coupon_code` 均为 `utf8mb4_0900_bin`，两个唯一索引的列和顺序与建表脚本一致。用配套代码在隔离副本复验原键重放、异参拒绝、不同原键独立处理和金额边界，再恢复写入。新键写入后不可盲目改回旧排序规则，若有问题先停写并核对可能合并的键及新增回执。
+
+### 4. 验证 JDK 8、11、17、21、25 的语法与标准库用法
+
+[独立样板](./examples/jdk-baselines/)分别验证各版本有代表性的语法与标准库用法。Maven 订单用券样板仍固定使用 `--release 21`。
+
+以 JDK 17 为例，先用 `javac -version` 和 `java -version` 确认两者均为 17。在仓库根目录创建空目录 `target/baselines`，从仓库根目录依次执行以下命令。
+
+```bash
+javac -encoding UTF-8 -d target/baselines examples/jdk-baselines/Jdk17.java
+java -cp target/baselines com.lingxiao.baseline.Jdk17
+```
+
+两条命令均应以退出码 0 结束，程序成功时没有输出。验证其他版本时，将编译器和运行时一起切换到目标 JDK，并将两条命令中的 `17` 同时替换为 `8`、`11`、`21` 或 `25`。
 
 ---
 
@@ -162,11 +189,13 @@ mvn -f examples/pom.xml -B verify
 | 工具 | 配置与适用范围 |
 | --- | --- |
 | Lombok | [lombok.config](./configs/lombok.config) 将 `@SneakyThrows`、`@Data`、`@Cleanup`、`val` 和 `@Synchronized` 的使用设为编译错误（`[DOP-10]`；新建项目放根目录，存量项目可按已治理子模块启用）。 |
-| PMD 7.16+ | [PMD 规则集](./configs/pmd/lingxiao-pmd.xml)（可用于 Maven `maven-pmd-plugin` 或 Gradle `pmd` 插件）检查数值、区域设置、资源、异常及复杂度。业务方法和普通构造器最多 5 个形参；单构造器 Spring 组件类（如 `@Service`、`@RestController`）及标注 `@Autowired` / `@Inject` 的构造器自动豁免。使用自定义 Spring 组合注解时，将其全限定名加入规则集中 `ExcessiveParameterList` 的组件列表。 |
-| SonarQube | [JDK 21 Quality Profile](./configs/sonar/lingxiao-sonar-profile-jdk21.xml) 配置分析规则和阈值（JDK 8 / 11 / 17 / 25 模块请对照手册附录调整 `sonar.java.source` 与激活规则）。`javasecurity:*` 污点规则需要支持安全污点分析的 SonarQube 版本。IDEA 的方法与 Lambda 长度检查统计**非注释语句数**（上限分别为 `80` 和 `5`），而手册规定的**有效代码行上限**（单方法 `≤ 80`、Lambda `≤ 5`）由 Sonar 检查。仅运行 `./mvnw verify` 不会自动触发 Sonar 阻断合并，流水线须额外执行 Sonar 扫描并校验 Quality Gate 结果（如附加 `-Dsonar.qualitygate.wait=true`）。 |
+| PMD 7.x（7.16 起） | [PMD 规则集](./configs/pmd/lingxiao-pmd.xml)（可用于 Maven `maven-pmd-plugin` 或 Gradle `pmd` 插件）检查数值、区域设置、资源、异常及复杂度。业务方法和普通构造器最多 5 个形参；单构造器 Spring 组件类（如 `@Service`、`@RestController`）及标注 `@Autowired` / `@Inject` 的构造器自动豁免。使用自定义 Spring 组合注解时，将其全限定名加入规则集中 `ExcessiveParameterList` 的组件列表。 |
+| SonarQube | [JDK 21 Quality Profile](./configs/sonar/lingxiao-sonar-profile-jdk21.xml) 配置分析规则和阈值（JDK 8 / 11 / 17 / 25 模块请对照手册附录调整 `sonar.java.source` 与激活规则）。`javasecurity:*` 需要支持污点分析的版本。IDEA 的方法与 Lambda 长度检查统计**非注释语句数**（上限分别为 `80` 和 `5`），而手册规定的**有效代码行上限**（单方法 `≤ 80`、Lambda `≤ 5`）由 Sonar 检查。仅运行 `./mvnw verify` 不会自动触发 Sonar 阻断合并，流水线须额外执行 Sonar 扫描并校验 Quality Gate 结果（如附加 `-Dsonar.qualitygate.wait=true`）。 |
 | Spotless | [Maven 配置](./configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](./configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入（JDK 25 模块请同时取消 `<forbidModuleImports />` / `forbidModuleImports()` 注释，`[FMT-02]`），测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
 | Error Prone 与 NullAway | [Maven 配置片段](./configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，保留 `-XDcompilePolicy=simple` 与 `--should-stop=ifError=FLOW`，将 `-Xplugin:ErrorProne` 及所有 `-Xep*` 选项放在**同一个 `<arg>` 元素**内（使用 JDK 21 运行 `javac` 时须选用支持该参数的 OpenJDK 21.0.8+ 发行版——如 Eclipse Temurin 21.0.8+，Oracle JDK 21 不适用——并取消 `-XDaddTypeAnnotationsToSymbol=true` 注释；JDK 22+/25 原生支持），再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
 | ArchUnit | [架构测试模板](./configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线 `..web..` / `..rpc..` 包 `parallelStream()`（避免误拦 `adapter.batch` 等离线包）及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充其他在线请求入口包或类，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
+
+**核对 SonarQube 实际生效的检查。** 在 `Quality Profiles → Restore` 导入后绑定到分析项目，再用 `Back up` 导出为 `backup.xml`。在仓库根目录运行 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml`。脚本会报告缺失的规则和不一致的优先级或显式参数。Community Build 26.12.0.136340（SonarJava 9.0）实测导入 38/41 项，未启用 `java:S2095`、`javasecurity:S5145` 和 `javasecurity:S2083`。缺项须另用 PMD `CloseResource`、日志和文件路径边界测试及评审补充。`S6212` 只提示候选位置，数字字面量等场景按 `[VAR-01]` 保留显式类型。首次扫描也要查问题清单，默认新代码门禁可能通过。
 
 Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引用及共同祖先提交（例如在 GitHub Actions `actions/checkout` 中设置 `fetch-depth: 0` 或显式执行 `git fetch origin main`）；使用其他主分支名称的项目请调整 `ratchetFrom`。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。
 
@@ -191,11 +220,11 @@ Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引�
 ## 版本与维护
 
 - **版本标签语义**：手册的 `[全版本]` 对应主力代际 `{8, 21, 25}`，其通用工程规约同样覆盖过渡期 JDK 11 / 17 项目；`[JDK 8]`、`[JDK 21]`、`[JDK 25]` 分别限定到对应字节码版本，`[JDK 21+]` 适用于 JDK 21 和 25。
-- **过渡期 JDK 11 / 17 降级规则**：代际差异条款统一以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`；严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
+- **过渡期 JDK 11 / 17 降级规则**：代际差异条款统一以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`List/Set/Map.copyOf`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`；严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
 - **配置与文档同步维护**：
   - 修改 [IDEA 配置源文件](./idea/) 后，在仓库根目录使用跨平台 PowerShell 7 运行 `pwsh -File ./scripts/build-idea-artifacts.ps1`（[生成脚本](./scripts/build-idea-artifacts.ps1)），同步更新 `idea/project-template/`、`examples/.idea/` 检查方案及 `idea/dist/lingxiao-idea-settings.zip`。
   - 修改手册正文后，在仓库根目录使用 PowerShell 7 运行 `pwsh -File ./scripts/build-skill-references.ps1`（[同步脚本](./scripts/build-skill-references.ps1)）更新 Agent Skill 的 `references/` 切片；若涉及规则编号、核心强制红线、阈值或版本边界调整，请同步核对 `site/en/rule-reference.md`、`skills/modern-java-guidelines/SKILL.md`、`ai/`、`idea/`、`configs/`、`examples/` 与 `README.md` / `README_EN.md`。
-  - [在线文档站](./site/) 本地预览或构建需 Node.js 20+，在仓库根目录执行 `npm --prefix site ci` 后运行 `npm --prefix site run docs:dev` 或 `npm --prefix site run docs:build`（前置脚本会自动从根目录手册正文同步全部章节，并将 `idea/dist/lingxiao-idea-settings.zip` 复制至站点同源下载目录）。推送 `main` 分支后由 [GitHub Actions](./.github/workflows/deploy-docs.yml) 自动构建部署至 GitHub Pages（首次在仓库 `Settings → Pages → Source` 切换为 `GitHub Actions` 后，如未自动触发，可在 `Actions` 页面手动运行一次该工作流；Fork 仓库启用 Pages 时会自动适配子路径）。
+  - [在线文档站](./site/) 本地预览或构建需 Node.js 20+，在仓库根目录执行 `npm --prefix site ci` 后运行 `npm --prefix site run docs:dev` 或 `npm --prefix site run docs:build`（前置脚本会自动从根目录手册正文同步全部章节，并将 `idea/dist/lingxiao-idea-settings.zip` 复制至站点同源下载目录）。首次启用请将 `Settings → Pages → Source` 设为 `GitHub Actions`。推送 `main` 或在 `main` 手动运行 [Verify](./.github/workflows/verify.yml) 时，只有验证成功后才会[发布](./.github/workflows/deploy-docs.yml)本次构建并检查过的站点产物。PR 仅验证。
   - 仓库通过 [Verify 工作流](./.github/workflows/verify.yml) 与 [`scripts/verify-repo.mjs`](./scripts/verify-repo.mjs) 自动校验示例编译测试、派生文件同步、链接锚点与站内搜索精度；提交问题或参与修订请阅读[参与贡献与仓库维护指南](./CONTRIBUTING.md)。
 
 本项目按 Apache License 2.0 发布。[许可证全文](./LICENSE)

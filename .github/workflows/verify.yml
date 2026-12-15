@@ -12,11 +12,34 @@ permissions:
 
 concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  baselines:
+    name: Check manual examples on JDK ${{ matrix.jdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        jdk: [8, 11, 17, 21, 25]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+      - name: Compile and run the matching language and API sample without preview features
+        run: |
+          mkdir -p target/baselines
+          javac -encoding UTF-8 -d target/baselines examples/jdk-baselines/Jdk${{ matrix.jdk }}.java
+          java -cp target/baselines com.lingxiao.baseline.Jdk${{ matrix.jdk }}
+
   verify:
+    needs: baselines
     name: Verify Examples, Sync Scripts & Docs
+    permissions:
+      contents: read
+      pages: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -53,11 +76,46 @@ jobs:
             throw "Derived text artifacts are out of sync with source files. Please run the sync scripts and commit all generated files."
           }
 
+      - name: Check SonarQube profile keys and complexity thresholds
+        shell: pwsh
+        run: ./scripts/verify-sonar-profile.ps1
+
       - name: Compile and test Java 21 examples
         run: mvn -f examples/pom.xml -B verify
 
+      - name: Check PMD diagnostics on compliant and intentionally violating examples
+        shell: pwsh
+        run: ./scripts/verify-pmd-examples.ps1
+
+      - name: Test order coupons and schema upgrade on isolated MySQL
+        shell: pwsh
+        run: ./scripts/verify-mysql.ps1
+
+      - name: Resolve Pages base for the exact build to publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: pages
+        uses: actions/configure-pages@v6
+
       - name: Build VitePress site and run repository & search regression checks
+        env:
+          VITEPRESS_BASE: ${{ steps.pages.outcome == 'success' && format('{0}/', steps.pages.outputs.base_path) || '' }}
+          VITEPRESS_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
         run: |
           npm --prefix site ci
           npm --prefix site run docs:build
           node ./scripts/verify-repo.mjs --with-site
+
+      - name: Upload the verified Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/.vitepress/dist
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yml

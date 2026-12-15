@@ -72,7 +72,7 @@
      String wireAmount = unitShare.toPlainString();
      ```
 
-3. **[NUM-03]【强制】** `[全版本]` 所有包装类对象（`Integer`、`Long`、`Boolean` 等）之间的值比较**必须使用 `equals` 或 `Objects.equals(a, b)`**，严禁使用 `==`（即使数值落在 `-128` 至 `127` 缓存区间内也严禁依赖）。**同时必须保证比较两侧与集合查找键的包装类型完全一致**：`Objects.equals(1L, 1)` 返回 `false`，`Map<Long, Order>.get(intOrderId)` 会自动装箱为 `Integer` 导致永远返回 `null`！跨层传递的主键 ID 统一固定为 `Long`。
+3. **[NUM-03]【强制】** `[全版本]` 所有包装类对象（`Integer`、`Long`、`Boolean` 等）之间的值比较**必须使用 `equals` 或 `Objects.equals(a, b)`**，严禁使用 `==`（即使数值落在 `-128` 至 `127` 缓存区间内也严禁依赖）。**同时必须保证比较两侧与集合查找键的包装类型完全一致**：`Objects.equals(1L, 1)` 返回 `false`，对键类型为 `Long` 的映射调用 `get(intOrderId)` 时，`int` 会装箱为 `Integer`。`HashMap` 通常查不到对应的 `Long` 键并返回 `null`，使用自然排序的非空 `TreeMap` 则可能抛出 `ClassCastException`。跨层传递的主键 ID 统一固定为 `Long`。
 
 4. **[NUM-04]【强制】** `[全版本]` **防范自动拆箱 `NullPointerException` 与三目运算符隐式拆箱陷阱**：
    * 数据库聚合查询结果、RPC 返回值或 Map 取值若可能为 `null`，严禁直接赋值给基本数据类型（`int` / `long` / `boolean`）；
@@ -135,14 +135,15 @@
          List<BigDecimal> remainders = new ArrayList<>(caps.size());
          List<Integer> remainderOrder = new ArrayList<>(caps.size());
          BigDecimal allocated = BigDecimal.ZERO;
-         for (int i = 0; i < caps.size(); i++) {
-             BigDecimal numerator = normalizedTotal.multiply(caps.get(i));
+         for (BigDecimal cap : caps) {
+             int lineIndex = shares.size();
+             BigDecimal numerator = normalizedTotal.multiply(cap);
              BigDecimal share = numerator.divide(capSum, scale, RoundingMode.DOWN);
              BigDecimal remainder = numerator.subtract(share.multiply(capSum));
              shares.add(share);
              remainders.add(remainder);
              if (remainder.signum() > 0) {
-                 remainderOrder.add(i);
+                 remainderOrder.add(lineIndex);
              }
              allocated = allocated.add(share);
          }
@@ -150,8 +151,7 @@
          int remainingUnits =
                  normalizedTotal.subtract(allocated).movePointRight(scale).intValueExact();
          BigDecimal unit = BigDecimal.ONE.movePointLeft(scale);
-         for (int i = 0; i < remainingUnits; i++) {
-             int line = remainderOrder.get(i);
+         for (int line : remainderOrder.subList(0, remainingUnits)) {
              shares.set(line, shares.get(line).add(unit));
          }
          return Collections.unmodifiableList(shares);
@@ -202,8 +202,8 @@
    * 对**新建且协议受控**的无状态载体（不需要 ORM 运行期代理回填或原地状态突变的 `Request`、`Response`、`Cmd`、`Qry`、`DTO`、`VO`、`DomainEvent` 及值对象如 `Money`），默认声明为 `record`（存量已发布契约的兼容性前置条件见 `[DOP-09]` 与 `[TST-06]`）。
    * **Lombok 互斥铁律**：**严禁在 `record` 上叠加 `@Data`、`@Value`、`@Setter`、`@NoArgsConstructor`、`@AllArgsConstructor`**；组件 ≤ 5 个的 `record` 直接使用规范构造器或具名静态工厂，仅当组件 > 5 个时允许谨慎添加 `@Builder`。
 
-3. **[DOP-03]【强制】** `[JDK 21+]` `record` 仅提供组件引用的**浅不可变（Shallowly Immutable）**。若 `record` 组件包含 `List`、`Set`、`Map`，必须在紧凑构造器（Compact Constructor）中执行防御性不可变拷贝（`List.copyOf` / `Set.copyOf` / `Map.copyOf`，且其元素自身也应为不可变类型）与业务不变量校验；**严禁在 `record` 组件中使用原始数组 `T[]` 或 `byte[]`**（数组的 `equals`、`hashCode`、`toString` 基于内存引用地址，会彻底破坏 `record` 值相等语义）。
-   * **金额值对象标度铁律**：若 `record`（如 `Money`）包含 `BigDecimal` 组件且参与值相等判定，应在紧凑构造器中按币种既定标度使用 **`RoundingMode.UNNECESSARY`** 校验并固定标度（如 `amount = amount.setScale(currencyScale, RoundingMode.UNNECESSARY)`，超精度输入立即抛 `ArithmeticException` 拒绝）——**严禁在值对象构造器中私自用 `HALF_UP` 静默篡改入参金额，更严禁使用 `stripTrailingZeros()` 归一化**（实测会将 `"100"` 变为负标度 `1E+2`，破坏 `toString` 与入库精度）。
+3. **[DOP-03]【强制】** `[JDK 21+]` `record` 仅提供组件引用的**浅不可变（Shallowly Immutable）**。若 `record` 组件包含 `List`、`Set`、`Map`，必须在紧凑构造器（Compact Constructor）中执行防御性不可变拷贝（`List.copyOf` / `Set.copyOf` / `Map.copyOf`，且其元素自身也应为不可变类型）与业务不变量校验；**严禁在 `record` 组件中使用原始数组 `T[]` 或 `byte[]`**（数组默认按对象身份判等。两个内容相同的不同数组会让自动生成的 `record.equals` 返回 `false`）。
+   * **金额值对象的固定标度**。`record`（如 `Money`）中的 `BigDecimal` 组件参与值相等判定时，应在紧凑构造器中按币种标度执行 `amount = amount.setScale(currencyScale, RoundingMode.UNNECESSARY)`。它检查数值能否无舍入地表示，例如标度为 2 时 `1.230` 可精确转成 `1.23`，`1.231` 会抛出 `ArithmeticException`。协议若限制原文的小数位数，须在归一化前校验原文。严禁私自用 `HALF_UP` 舍入或用 `stripTrailingZeros()` 代替固定标度。后者保留数值，但可能改变 `equals` 结果、产生负标度或使 `toString()` 输出科学计数法（如 `100` 变为 `1E+2`）。
    * **正例**：
      ```java
      /** 单次批量审批的申请编号与说明，申请编号按提交顺序冻结。 */
@@ -318,7 +318,7 @@
 
 7. **[DOP-07]【强制】** `[JDK 25]` 企业级服务端工程与二方包**严禁使用无外层 `class` 声明的紧凑源文件及实例 `void main()` 方法（JEP 512）**；该特性仅允许在本地运维单文件脚本或原型演示中使用。
 
-8. **[DOP-08]【推荐】** `[全版本]` **拒绝无意义的“单实现接口壳”膨胀**：领域层的 `Repository` 端口、基础设施防腐层的外部网关接口、跨进程 RPC Facade 以及确有 ≥ 2 种策略实现的扩展点必须定义 `interface`；应用编排层的 `XxxApplicationService` 或内部纯业务组件若仅有唯一实现，**直接定义为具体类，禁止机械生成 `IXxxService` + `XxxServiceImpl` 空壳接口对**。
+8. **[DOP-08]【推荐】** `[全版本]` 领域 `Repository` 端口、基础设施防腐层的外部网关、跨进程 RPC Facade，以及已有两种或更多实现且需要统一调用的扩展点，推荐用 `interface` 表达契约。只有单一实现的应用编排类或内部组件，推荐直接使用具体类，避免机械生成 `IXxxService` + `XxxServiceImpl`。
 
 9. **[DOP-09]【强制】** `[全版本]` **跨进程与持久化契约演进兼容四铁律（只增不改、对未知值宽容）**：
    1. **二方包返回值与消息体禁裸传 `enum`**（阿里黄山版核心红线）：RPC 二方包出参 DTO 及 MQ 消息体中禁止直接使用 `enum` 类型字段（提供方新增枚举值会导致未升级消费方反序列化直接报错），应传输稳定的 `String` 编码并在消费方防腐层映射为本地枚举（未知编码显式降级为 `UNKNOWN` 或按协议拒绝）；
@@ -365,7 +365,7 @@
 
 1. **[TIM-01]【强制】** `[全版本]` 新写业务代码全面使用 **`java.time`（JSR-310）不可变线程安全时间体系**：物理时间点用 `Instant`，无时区日历日期/时间用 `LocalDate` / `LocalDateTime`，带时区时间用 `ZonedDateTime` / `OffsetDateTime`，时间跨度用 `Duration`（精确秒/纳秒）与 `Period`（年/月/日）。**严禁在新代码中声明 `java.util.Date`、`java.sql.Date`、`Calendar` 及非线程安全的 `SimpleDateFormat`**。
 
-2. **[TIM-02]【强制】** `[全版本]` 日期格式化统一使用线程安全的 `DateTimeFormatter` 并声明为 `static final` 常量；日历年格式化**必须使用小写 `yyyy`（或严格模式 `ResolverStyle.STRICT` 下的 `uuuu`），严禁误用大写 `YYYY`（随 Locale 周规则变化的周历年 Week-based Year，在跨年周会导致年份跳变 1 年的严重线上资损，Sonar `java:S3986`）**；24 小时制使用大写 `HH`，严禁误用 12 小时制小写 `hh`；模式中若包含英文月份/星期文本（如 `MMM`、`EEE`），必须显式指定 `Locale.ROOT`。
+2. **[TIM-02]【强制】** `[全版本]` 日期格式化统一使用线程安全的 `DateTimeFormatter` 并声明为 `static final` 常量；日历年格式化**必须使用小写 `yyyy`（或严格模式 `ResolverStyle.STRICT` 下的 `uuuu`），严禁误用大写 `YYYY`（随 Locale 周规则变化的周历年 Week-based Year，跨年周的周历年可能与日历年相差 1 年，Sonar `java:S3986`）**；24 小时制使用大写 `HH`，严禁误用 12 小时制小写 `hh`；月份和星期文本须显式指定协议要求的区域。使用完整英文名称时可用 `DateTimeFormatter.ofPattern("MMMM EEEE", Locale.ENGLISH)`，不能依赖 `Locale.ROOT` 提供完整英语词形。
    * **正例**：`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")`
    * **反例**：`DateTimeFormatter.ofPattern("YYYY-MM-dd hh:mm:ss")`
 
@@ -416,7 +416,7 @@
 3. **[COL-03]【强制】** `[全版本]` **严禁在 `foreach` 循环里直接对集合调用 `remove` / `add`**：多数情况下会抛出 `ConcurrentModificationException`；**而在 `ArrayList` 中删除倒数第二个元素时实测不会抛异常，但会导致最后一个元素被静默跳过漏处理**（比崩溃更隐蔽危险）！按条件删除元素必须使用 `collection.removeIf(predicate)` 或显式 `Iterator.remove()`。
 
 4. **[COL-04]【强制】** `[全版本]` **警惕集合视图与数组转换三大陷阱**：
-   1. **`Arrays.asList()` 陷阱**：返回定长数组视图，调用 `add` / `remove` 直接抛 `UnsupportedOperationException`，且修改原数组会同步污染列表；不可变列表在 `[JDK 21+]` 用 `List.of(...)`，可变列表在 `[JDK 21+]` 用 `new ArrayList<>(List.of(...))`、在 `[JDK 8]` 用 `new ArrayList<>(Arrays.asList(...))`；
+   1. **`Arrays.asList()` 陷阱**：返回与原数组共享存储的定长视图，`set` 可替换元素并写回数组。改变长度的操作（如 `add` 或删除已有元素）会抛 `UnsupportedOperationException`，`remove(Object)` 未找到目标时则可能返回 `false`；不可变列表在 `[JDK 21+]` 用 `List.of(...)`，可变列表在 `[JDK 21+]` 用 `new ArrayList<>(List.of(...))`、在 `[JDK 8]` 用 `new ArrayList<>(Arrays.asList(...))`；
    2. **`List.subList()` 陷阱**：返回原 `List` 的视图而非独立拷贝！严禁将 `subList` 强转为 `ArrayList` 或直接用于 RPC / 缓存序列化；大集合切片后长期持有 `subList` 会阻碍原大集合 GC 引发 OOM；需要独立子集时必须写为 `new ArrayList<>(list.subList(from, to))`；
    3. **集合转数组铁律**：`[JDK 21+]` 首选构造器引用 `collection.toArray(String[]::new)`，`[JDK 8]` 使用 `collection.toArray(new String[0])`，严禁调用无参 `toArray()` 强转。
 
@@ -531,13 +531,13 @@
 7. **[CON-07]【强制】** `[全版本]` **生产编译、测试及线上运行环境严禁添加 `--enable-preview` 开启任何预览特性，同时严禁依赖或启用 `--add-modules jdk.incubator.*` 孵化模块**（如已撤回的 `STR."..."` 字符串模板，以及 JDK 25 中仍处预览态的 `StructuredTaskScope` JEP 505、`StableValue` JEP 502、基本类型模式匹配 JEP 507 均严禁带入生产主干）。
 
 8. **[CON-08]【强制】** `[全版本]` **分布式锁与数据库事务嵌套顺序铁律**：
-   * **必须遵循“先在事务外获取分布式锁 -> 开启并提交本地事务 -> 在 `finally` 中释放锁”**！严禁在 `@Transactional` 方法内部加锁并在方法返回前释放（此时事务尚未提交，其他并发节点立即抢到锁并读到未提交前的旧库存/旧状态，必然引发超卖或重复入账）；
-   * 必须使用带等待超时的 `tryLock(waitTime, unit)`，释放前必须校验锁持有者身份（如 Redisson `lock.isHeldByCurrentThread()` 或 Lua 脚本校验唯一 Token），严禁裸调 `DEL` 误删他人锁；分布式锁仅作并发冲突削峰，最终数据正确性仍必须由 `[SQL-02]` 唯一索引与 `[TXN-04]` 条件更新兜底。
+   * 先在事务外获取分布式锁，再开启本地事务，**提交或回滚完成后**在 `finally` 中释放锁。严禁在 `@Transactional` 方法体内加锁并在事务完成前释放。提前释放会留下竞争窗口，后续请求可能读到旧状态，也可能等待数据库锁。若缺少唯一约束或条件更新等保护，可能发生超卖或重复入账。
+   * 必须使用带等待超时的 `tryLock(waitTime, unit)`，释放时必须原子校验持有者身份并解锁（如使用校验持有者的 Redisson `unlock()` 或在同一 Lua 脚本内比较唯一 Token 并删除）。仅在释放前调用 `isHeldByCurrentThread()` 无法防止检查后租约过期，严禁裸调 `DEL` 误删他人锁；分布式锁仅作并发冲突削峰，最终数据正确性仍必须由 `[SQL-02]` 唯一索引与 `[TXN-04]` 条件更新兜底。
 
-9. **[CON-09]【强制】** `[全版本]` **`ConcurrentHashMap.computeIfAbsent` / `compute` / `merge` 铁律**：映射函数执行期间持有哈希桶级锁，函数体必须**极度轻量、严禁执行任何远程 RPC / DB 阻塞 I/O**（否则会阻塞同桶所有其他 Key 的并发更新），且**严禁在映射函数内递归修改同一个 `ConcurrentHashMap`**（JDK 9+ 对可检测的递归更新直接抛 `IllegalStateException: Recursive update`，JDK 8 下可触发死循环打满 CPU）；带远程加载的本地缓存统一使用工程已引入的 Caffeine `LoadingCache`，或采用“锁外预加载 + `putIfAbsent`”。
+9. **[CON-09]【强制】** `[全版本]` **`ConcurrentHashMap.computeIfAbsent` / `compute` / `merge` 铁律**：计算期间可能阻塞其他更新，函数体必须**保持轻量、严禁执行远程 RPC / DB 阻塞 I/O**，且**严禁在映射函数内修改同一个 `ConcurrentHashMap`**。递归更新可能无法完成，部分实现可检测到并抛出 `IllegalStateException`。不得依赖运行时检测。带远程加载的本地缓存统一使用工程已引入的 Caffeine `LoadingCache`，或采用“锁外预加载 + `putIfAbsent`”。
 
 10. **[CON-10]【强制】** `[全版本]` **定时调度与线程池任务的异常兜底及 MDC 透传**：
-    1. `ScheduledExecutorService.scheduleAtFixedRate` / `scheduleWithFixedDelay` 的任务体**一旦抛出未捕获异常，后续所有调度周期将被静默永久取消**！必须在任务最外层 `try-catch (Throwable)` 记录日志兜底（`Error` 记录后重抛）；
+    1. `ScheduledExecutorService.scheduleAtFixedRate` / `scheduleWithFixedDelay` 的某次执行若以异常结束，该任务的后续执行会被抑制。必须保留并监控 `ScheduledFuture`。异常完成时，`get` 抛出携带原始原因的 `ExecutionException`，与显式取消不同。仅在确认本轮可安全跳过时，才在任务最外层捕获相应异常、记录完整异常并正常返回。其他运行时异常记录后原样重抛。`Error` 单独 `catch (Error error)`，记录后 `throw error`，严禁统一捕获 `Throwable`。可运行示例见 `examples` 中的 `PeriodicTask`。
     2. 向线程池提交“触发即忘”任务应使用 `execute()` 或在任务内显式捕获记录异常，严禁调用 `submit()` 后丢弃返回的 `Future` 导致异常被彻底静默吞没；
     3. Spring `ThreadPoolTaskExecutor` 使用 `TaskDecorator` 透传日志上下文。提交任务时捕获允许传播的 MDC 字段（如 `traceId`）；执行前用 `MDC.getCopyOfContextMap()` 保存当前线程的原快照，在 `try` 内安装提交方快照（无值则 `MDC.clear()`）并执行任务，在 `finally` 中恢复原快照（原快照为 `null` 则 `clear()`，否则 `setContextMap(...)`）。这也适用于 `CallerRunsPolicy` 在提交线程执行任务的情况。
 

@@ -1,12 +1,12 @@
 ---
 name: modern-java-guidelines
-description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.3.3，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
+description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.3.4，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
 license: Apache-2.0
 ---
 
-# Modern Java Guidelines（凌霄版 v2.3.3）
+# Modern Java Guidelines（凌霄版 v2.3.4）
 
-在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.3.3。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
+在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.3.4。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
 
 ## 工作流程
 
@@ -19,7 +19,7 @@ license: Apache-2.0
 3. **跨代语法与包名硬边界**：
    - **全版本禁令**：任何版本均禁止使用已撤回或仍处于预览/孵化阶段的特性（如 `STR."..."`、`StructuredTaskScope`、`StableValue`）。`[全版本]` 通用规约同时覆盖主力代际（`8` / `21` / `25`）与过渡期（`11` / `17`）工程。
    - **主力代际边界**：`JDK 8` 禁用 `var`、`record`、`List.of`、`Stream.toList()`；`JDK 21` 禁用未命名变量 `_`、`ScopedValue`、`Gatherers`；`JDK 25` 使用 `ScopedValue.where(...)` 必须链式调用返回载体的 `.run(...)` 或 `.call(...)`，严禁调用会抛 `NullPointerException` 的 `ScopedValue.orElse(null)`。
-   - **过渡期 `JDK 11 / 17` 降级白名单**：一律以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`。严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
+   - **过渡期 `JDK 11 / 17` 降级白名单**：一律以 `[JDK 8]` 规约为底线，仅白名单放行对应版本已转正原语——`JDK 11+` 放行 `var`、`List/Set/Map.of`、`List/Set/Map.copyOf`、`Optional.isEmpty`、`Optional.orElseThrow()`、`String.isBlank/strip`、`Collection.toArray(IntFunction)`、`HttpClient`；`JDK 17` 额外放行文本块 `"""`、`record`、`sealed`、`instanceof` 类型模式、箭头 `switch ->`、`Stream.toList()`。严禁在 `JDK 17` 中使用 `HashMap.newHashMap(n)`（19+）、`Math.clamp`（21+）、`SequencedCollection`（21+）、`switch` 类型/Record 模式解构与 `case null`（21+）及虚拟线程（21+）。
    - **Spring Boot 包命名空间**：Boot `2.7` 的 Servlet、Bean Validation、JPA、JTA 使用 `javax.*`；Boot `3.x` / `4.x` 使用对应的 `jakarta.*`。Java SE 自带包（`javax.sql.*`、`javax.crypto.*`、`javax.net.ssl.*`、`javax.transaction.xa.*`）在所有版本均保留 `javax.*`，严禁幻觉出 `jakarta.sql.*`。Boot `4.x` 使用 `@MockitoBean` 及 Jackson 3（核心包 `tools.jackson.*`，注解仍为 `com.fasterxml.jackson.annotation.*`）。
 
 ### 2. 核心强制红线（冲突裁决优先级从高到低）
@@ -28,11 +28,11 @@ license: Apache-2.0
 
 - **安全与权限（`[SEC-01]` ~ `[SEC-06]`、`[SQL-05]`）**：只从可信认证上下文获取操作者身份，严禁采信客户端传入的 `userId`、`buyerId`、`tenantId`（防 IDOR）；严禁拼接 SQL，MyBatis `UPDATE`/`DELETE` 严禁将主键或租户核心定位条件包入动态标签；安全敏感随机值必须使用 `SecureRandom`（`[SEC-04]`）；敏感模型必须重写 `toString()` 脱敏（`[SEC-05]`）。
 - **金额与数值（`[NUM-02]` ~ `[NUM-05]`）**：严禁 `new BigDecimal(double)`；比较数值相等用 `compareTo == 0`；`divide` 显式传入协议标度与 `RoundingMode`（需求未明确时先向用户确认）；金额转文本传输、入库或参与验签统一用 `toPlainString()`；相同包装类型比较用 `Objects.equals`；溢出敏感整数运算用 `Math.*Exact`。
-- **时间与区域（`[TIM-01]` ~ `[TIM-06]`、`[RES-04]`）**：新业务代码禁用 `Date`、`SimpleDateFormat`、`ZoneId.systemDefault()`，严禁误用周历年 `YYYY`；业务代码通过构造器注入 `java.time.Clock` 并调用 `now(clock)`，禁用无参 `now()`；协议格式化与大小写转换显式传 `Locale.ROOT`，严禁用 `String.formatted(...)` 拼接协议数字。
+- **时间与区域（`[TIM-01]` ~ `[TIM-06]`、`[RES-04]`）**：新业务代码禁用 `Date`、`SimpleDateFormat`、`ZoneId.systemDefault()`，严禁误用周历年 `YYYY`；业务代码通过构造器注入 `java.time.Clock` 并调用 `now(clock)`，禁用无参 `now()`；显式指定协议要求的区域，区域中立格式和大小写转换用 `Locale.ROOT`，英文日期名称用 `Locale.ENGLISH`，严禁用 `String.formatted(...)` 拼接协议数字。
 - **数据模型与空安全（`[NAM-03]`、`[DOP-02]` ~ `[DOP-10]`、`[ARC-02]`、`[NUL-01]` ~ `[NUL-04]`）**：布尔字段与 `record` 组件严禁加 `is` 前缀；集合/数组返回值严禁返回 `null`；在 `JDK 21` 及以上版本，新建 Req/Resp/Cmd/Qry/DTO/VO/Event 默认用 `record`，集合组件在紧凑构造器中用 `List.copyOf` 防御拷贝（过渡期 `JDK 17` 可按白名单使用 `record`）；禁用 Lombok `@Data`、`@SneakyThrows`、`@Cleanup`、`val`、`@Synchronized`（`[DOP-10]`），禁用 `@Autowired` 字段注入（`[DOP-10]`）与核心业务 `BeanUtils.copyProperties`（`[ARC-02]`）。
-- **集合、并发、锁与事务（`[COL-09]`、`[CON-01]` ~ `[CON-10]`、`[TXN-01]` ~ `[TXN-05]`、`[TST-03]`）**：在线 Web/RPC 请求链路禁用 `parallelStream()`（`[COL-09]`）；禁用 `Executors` 创建无界队列或无界线程数的平台线程池（仅豁免 `newVirtualThreadPerTaskExecutor`）；严禁用 `Thread.sleep` 等待异步结果或编排单测时序（`[TST-03]`、`[AGT-08]`）；分布式锁必须在事务开启前获取、事务结束后释放（`[CON-08]`）；使用 `@Transactional(rollbackFor = Exception.class)`，无同类自调用，**事务内零远程 HTTP/RPC/MQ I/O**（`[TXN-01]`）；扣减与状态流转必须使用带前置状态的 SQL 条件更新并校验影响行数（单行期望 `== 1`，`[TXN-04]`）；可靠事件写同事务 Outbox（`[TXN-05]`）。
-- **异常、资源与日志（`[EXC-01]` ~ `[LOG-05]`）**：禁止空 `catch` 和 `finally` 中 `return`；捕获 `InterruptedException` 若不直接上抛，必须立即 `Thread.currentThread().interrupt()` 再转译退出；禁止底层 `log.error` 后再重抛同一异常；禁用 `System.out` 和 `printStackTrace`；局部独占流用 `try-with-resources` 关闭，文本编解码显式指定 `StandardCharsets.UTF_8`。
-- **量化复杂度与最小改动（`[AGT-03]`、`[AGT-09]`、`[CTL-01]`）**：单方法有效代码 ≤ 80 行（新方法目标 ≤ 40 行），单文件有效代码 ≤ 500 行（均不含空行与注释）；业务方法与普通构造器形参 ≤ 5 个（单构造器 Spring 组件类及显式标注 `@Autowired` / `@Inject` 的依赖注入构造器除外）；控制流嵌套 ≤ 3 层，认知复杂度 ≤ 15；零嵌套三目运算符；Lambda 体 ≤ 5 行；公开方法禁布尔开关参数；控制语句体必加 `{}`；修改存量文件仅触及任务必需代码，不顺手大面积重排无关代码。
+- **集合、并发、锁与事务（`[COL-09]`、`[CON-01]` ~ `[CON-10]`、`[TXN-01]` ~ `[TXN-05]`、`[TST-03]`）**：在线 Web/RPC 请求链路禁用 `parallelStream()`（`[COL-09]`）；禁用 `Executors` 创建无界队列或无界线程数的平台线程池（仅豁免 `newVirtualThreadPerTaskExecutor`）；严禁用 `Thread.sleep` 等待异步结果或编排单测时序（`[TST-03]`、`[AGT-08]`）；事务开始前限时获取分布式锁。提交或回滚完成后，在 `finally` 中原子校验持有者并解锁（`[CON-08]`）。使用 `@Transactional(rollbackFor = Exception.class)`，无同类自调用，**事务内零远程 HTTP/RPC/MQ I/O**（`[TXN-01]`）；扣减与状态流转必须使用带前置状态的 SQL 条件更新并校验影响行数（单行期望 `== 1`，`[TXN-04]`）；可靠事件写同事务 Outbox（`[TXN-05]`）。重试写入按租户、已验证操作者、操作和请求键建唯一索引，业务参数另行比对，同键异参拒绝。Java、SQL 查询与唯一索引按同样的标识符语义判等。周期任务监控 `ScheduledFuture`，仅可恢复异常可记录后继续，其他运行时异常及单独捕获的 `Error` 记录后原样重抛，禁捕 `Throwable`。
+- **异常、资源与日志（`[EXC-01]` ~ `[LOG-05]`）**：禁止空 `catch` 和 `finally` 中 `return`；捕获 `InterruptedException` 若不直接上抛，必须立即 `Thread.currentThread().interrupt()` 再转译退出；禁止底层记录 `log.error` 后再重抛。异常在边界统一记录一次，周期任务最外层按 `[CON-10]` 记录后原样重抛。禁用 `System.out` 和 `printStackTrace`；局部独占流用 `try-with-resources` 关闭，文本编解码显式指定 `StandardCharsets.UTF_8`。
+- **量化复杂度与最小改动（`[AGT-03]`、`[AGT-09]`、`[CTL-01]`）**：单方法有效代码 ≤ 80 行（新方法目标 ≤ 40 行），单文件有效代码 ≤ 500 行（均不含空行与注释）；业务方法与普通构造器形参 ≤ 5 个（单构造器 Spring 组件类及显式标注 `@Autowired` / `@Inject` 的依赖注入构造器除外）；控制流嵌套 ≤ 3 层，认知复杂度 ≤ 15；零嵌套三目运算符；Lambda 体 ≤ 5 行；公开方法禁布尔开关参数；控制语句体必加 `{}`；修改存量文件仅触及任务必需代码，不顺手大面积重排无关代码。允许为两个真实实现定义共用接口，禁止为假设中的变体堆叠抽象层。资金舍入、优惠叠加、幂等或并发策略不明确时先向用户确认。
 
 ### 3. 按需查阅详细规约（Progressive Disclosure）
 

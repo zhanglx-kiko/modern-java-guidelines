@@ -1,7 +1,7 @@
 <component name="InspectionProjectProfileManager">
   <profile version="1.0">
     <option name="myName" value="Project Default" />
-    <!-- 现代 Java 开发手册（凌霄版）v2.3.3 · IntelliJ IDEA 检查方案 [JDK 21] -->
+    <!-- 现代 Java 开发手册（凌霄版）v2.3.4 · IntelliJ IDEA 检查方案 [JDK 21] -->
     <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
     <!-- IDEA 内置 Java 检查 -->
     <!-- [FMT-02] 删除未使用的导入。 -->
@@ -147,7 +147,7 @@
         <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
         <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
       </searchConfiguration>
-      <searchConfiguration name="[RES-04] 格式化机器可读文本时显式使用 Locale.ROOT" uuid="0f5d42a1-1017-4e7a-9b01-7e5c30010017" description="String.formatted() 使用默认区域设置。协议中的小数分隔符等字符可能随运行环境变化。" suppressId="LingxiaoRes04StringFormatted" problemDescriptor="[RES-04] 生成机器可读文本时使用 String.format(Locale.ROOT, ...)" text="$str$.formatted($args$)" recursive="false" caseInsensitive="false" type="JAVA" pattern_context="default" search_injected="false">
+      <searchConfiguration name="[RES-04] 格式化机器可读文本时显式指定协议区域" uuid="0f5d42a1-1017-4e7a-9b01-7e5c30010017" description="String.formatted() 使用默认区域设置。协议中的小数分隔符等字符可能随运行环境变化。" suppressId="LingxiaoRes04StringFormatted" problemDescriptor="[RES-04] 使用协议指定的区域。区域中立格式使用 String.format(Locale.ROOT, ...)" text="$str$.formatted($args$)" recursive="false" caseInsensitive="false" type="JAVA" pattern_context="default" search_injected="false">
         <constraint name="__context__" within="" contains="" />
         <constraint name="str" nameOfExprType="java\.lang\.String" within="" contains="" />
         <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />

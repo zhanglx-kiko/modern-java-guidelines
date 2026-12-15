@@ -39,11 +39,14 @@
 - **宿主 JDK（运行 Maven 与 `javac`）**：样板工程通过 `<release>21</release>` 锁定目标字节码为 Java 21，并启用了 NullAway `JSpecifyMode=true` 与 `-XDaddTypeAnnotationsToSymbol=true`。当使用 JDK 21 运行 Maven 时，须使用支持该 `javac` 参数的 **OpenJDK 21.0.8 或更新的 21 系列补丁**（如 **Eclipse Temurin 21.0.8+**；**Oracle JDK 21 不适用**，早于 `21.0.8` 的 21 补丁亦不支持）；也可使用 **JDK 22+（如 JDK 25 LTS）** 作为宿主 `JAVA_HOME`。若本机默认 `JAVA_HOME` 指向 JDK 8 或不兼容发行版，执行 Maven 前请先在当前终端切换 `JAVA_HOME`（PowerShell：`$env:JAVA_HOME = '你的Temurin21或JDK25路径'`；Bash：`export JAVA_HOME=/path/to/temurin-21`）
 - **Maven 3.9+**（已加入 `PATH`，`examples/` 使用系统 `mvn` 命令）
 - **Node.js 20+**（含 `npm`；线上 CI 使用 Node.js 22 与 Eclipse Temurin JDK 21）
-- **跨平台 PowerShell 7（`pwsh`）**（两个 `.ps1` 脚本均声明了 `#Requires -Version 7.0`，不可使用 Windows 旧版 `powershell.exe` 5.1 替代）
+- **跨平台 PowerShell 7（`pwsh`）**。仓库脚本声明 `#Requires -Version 7.0`，不可使用 `powershell.exe` 5.1 替代。
+- **本机 Docker（Linux 容器）**。仅真实 MySQL 检查需要，首次运行需能获取 `mysql:8.4.11` 镜像与测试依赖。请使用本地 Docker 上下文。脚本以随机口令、回环地址和临时数据目录运行独占实例。不要改为指向业务实例。
 
 ### 本地完整校验命令
 
-在仓库根目录依次执行以下命令：
+[Verify 的 JDK 矩阵](./.github/workflows/verify.yml)先用 Temurin 8、11、17、21、25 分别编译运行[对应的独立样板](./examples/jdk-baselines/)，全部通过后才执行 Maven 和文档检查。修改版本白名单时，同步复核相关样板，并按 [README 的运行说明](./README.md#4-验证-jdk-811172125-的语法与标准库用法)用对应的 JDK 验证。矩阵只覆盖代表性用法，Maven 工程仍固定使用 `--release 21`。
+
+运行以下命令前，切回上文要求的 Maven 宿主 JDK。在仓库根目录依次执行以下命令。
 
 ```bash
 # 1. 重新生成并同步 IDEA 与 Agent Skill 派生文件
@@ -52,6 +55,11 @@ pwsh -File ./scripts/build-skill-references.ps1
 
 # 2. 编译并执行示例工程单测、§7.3 集成测试及 Spotless / PMD / NullAway / ArchUnit 门禁（宿主 JAVA_HOME 为 OpenJDK 21.0.8+ 如 Temurin 21.0.8+，或 JDK 25）
 mvn -f examples/pom.xml -B verify
+
+# 对照 PMD 报告逐项验证教学反例，再用一次性 MySQL 实例验证 §7.3 及旧表升级
+pwsh -File ./scripts/verify-pmd-examples.ps1
+pwsh -File ./scripts/verify-mysql.ps1
+pwsh -File ./scripts/verify-sonar-profile.ps1
 
 # 3. 使用锁定的依赖构建在线文档站，并运行全仓一致性与站内搜索回归校验
 npm --prefix site ci
@@ -64,11 +72,17 @@ git status
 
 > **本地自检与线上 CI 的关系**：本地执行第 1 步会直接更新工作区内的派生文件，第 4 步通过 `git status` 确认将其一并提交（若本次 PR 未修改 `idea/` 目录，却因跨平台底层 zlib 压缩流差异使 `lingxiao-idea-settings.zip` 出现变更，执行 `git checkout -- idea/dist/lingxiao-idea-settings.zip` 还原即可）；线上 [Verify 工作流](./.github/workflows/verify.yml) 会在重跑同步脚本后校验派生目录零未提交差异，并通过 `verify-repo.mjs` 逐条目解压校验 `lingxiao-idea-settings.zip` 与 `idea/` 源文件字节完全一致。
 
+常规 `verify` 在 H2 上验证用券逻辑，PMD 和 Spotless 排除教学反例。`verify-pmd-examples.ps1` 重新生成含反例的报告，按类、方法和规则比对预期违规。改动检查范围时须复核正反例及清单。`verify-mysql.ps1` 用 `mysql-it` 配置运行同组用券测试和 `OrderCouponUpgradeIT`，核对 MySQL 排序规则、并发、回滚与历史回执。改动表结构时，同步核对新建表、旧表升级脚本与中英文升级说明。变更用例后按实际输出更新中英文 README 和 getting-started。
+
+`verify-sonar-profile.ps1` 在 CI 离线检查 JDK 21 方案的规则数、重复键和 `[AGT-09]` 阈值。修改方案或升级分析器时，在隔离的 SonarQube 项目导入、绑定并导出同名方案，用 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml` 核对仓库要求的规则、优先级与参数。对缺项逐条登记、补充检查。分别扫描正反例，核对后台任务、问题清单和门禁结果。
+
+[Verify](./.github/workflows/verify.yml) 在 PR 上只验证。推送 `main` 或在 `main` 手动运行 Verify 时，通过全部检查后才会调用[部署工作流](./.github/workflows/deploy-docs.yml)发布本次已验证的站点产物。
+
 `scripts/verify-repo.mjs --with-site` 会自动执行以下 6 项门禁断言：
 1. 全部受管文本文件符合 [`.editorconfig`](./.editorconfig)（UTF-8 无 BOM、非 `.bat`/`.cmd` 统一 `LF` 换行、文件末尾保留换行符）；
-2. 手册规则编号全局唯一且与英文规则速查索引 `site/en/rule-reference.md` 1:1 对齐，全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
+2. 手册规则编号全局唯一，英文速查的编号、锚点、等级和版本作用域与正文一致，JDK 11 过渡白名单列出 `List/Set/Map.copyOf`，§7.3 三份完整 Java 代码与实际源码一致。翻译语义仍需人工复核。全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
 3. `SKILL.md` Frontmatter 与 `agents/openai.yaml` 符合 Agent Skills 规范；
-4. 全仓 Markdown 相对路径、徽章与嵌套链接、精确 GitHub 标题锚点及本仓文件 URL 零断链；
+4. 所列 Markdown 入口的相对链接、徽章与嵌套链接、标题锚点和指向本仓 `main` 文件的链接可达，不探测外站在线状态；
 5. `lingxiao-idea-settings.zip` 内部条目顺序、正斜杠路径及解压后字节与 `idea/` 源文件完全一致；
 6. 在线文档站分章标题层级连续无跳级（`H1 -> H2 -> H3`）、编译产物 HTML 全站链接与锚点可达、且站内搜索对规则编号与中英文高频词精准命中。
 

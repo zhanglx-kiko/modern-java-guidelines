@@ -4,11 +4,11 @@ import { withBase } from 'vitepress';
 
 # Quick Start Guide (AI / IntelliJ IDEA / CI)
 
-This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.3.3)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
+This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.3.4)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
 
 ::: tip Language Coverage Note
 - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 124-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
-- **Configs & Chinese-Authored Text**: IDEA code styles, `.editorconfig`, `configs/**` (`lombok.config`, Spotless, PMD, Error Prone + NullAway, ArchUnit, SonarQube), and `examples/` execute directly in any Java repository, though inline file comments, XML `<description>` tags, Javadocs, custom SSR/ArchUnit/PMD messages, `现代 Java 开发手册（凌霄版）.md`, and the `skills/modern-java-guidelines` Agent Skill are written in Chinese. Every rule message is prefixed with an ASCII rule ID (`[COL-05]`, `[NUM-02]`, `[TXN-04]`) for direct lookup in the [Rule & Gate Reference](/en/rule-reference), and all operational config switches are documented in English below.
+- **Using the configurations**. Match your target JDK and plugin versions, supply the required dependencies and adjust package names and scan scopes before enabling gates. The examples target Java 21. Some comments and custom diagnostics are in Chinese. When a diagnostic includes a manual ID, look it up in the [Rule & Gate Reference](/en/rule-reference). Native tool messages may show only the tool’s rule name.
 :::
 
 ## 1. Connect AI Coding Tools
@@ -49,7 +49,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ### Import Settings ZIP
 
-1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.3)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
+1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.4)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
 2. Under **`Settings → Editor → Inspections`**, select the profile matching your module's target bytecode:
    - Choose `Lingxiao-JDK8`, `Lingxiao-JDK21`, or `Lingxiao-JDK25` for JDK 8, 21, or 25 modules.
    - **Transitional JDK 11 / 17 projects**: Select **`Lingxiao-JDK8`** as the base profile. Language-level syntax bounds are enforced by `javac --release`, so `Lingxiao-JDK8` does **not** flag allowed JDK 11 / 17 syntax while avoiding JDK 19+/21+ migration suggestions (`RES-04` and `TST-05` SSR checks below reside only in `Lingxiao-JDK21`/`JDK25`; see [JDK 11 / 17 Transitional Whitelist](#jdk-11-17-transitional-whitelist)).
@@ -59,7 +59,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
    - `COL-09`: Forbid `parallelStream()` in online Web/RPC request packages;
    - `SEC-04`: Require `SecureRandom` in OTP, token, or security-sensitive modules;
    - `AGT-08`: Flag `Thread.sleep` when awaiting async conditions;
-   - `RES-04` (`Lingxiao-JDK21` / `JDK25`): Flag locale-sensitive JDK 15+ `String.formatted(...)` calls in machine-readable protocol modules (replace with `String.format(Locale.ROOT, ...)`);
+   - `RES-04` (`Lingxiao-JDK21` / `JDK25`): Flag `String.formatted(...)` in protocol modules. Specify the protocol locale explicitly. Use `Locale.ROOT` for neutral formats and `Locale.ENGLISH` for English date names.
    - `TST-05` (`Lingxiao-JDK21` / `JDK25`): Replace `@MockBean` with `@MockitoBean` in Spring Boot 3.4+ / 4.x test modules.
 
 ::: info IDE Prerequisites & Profile Upgrades
@@ -71,7 +71,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 Transitional JDK 11 / 17 modules use `[JDK 8]` rules as their baseline and unlock only finalized platform primitives:
 
-- **Unlocked on `JDK 11+`**: `var` (when RHS type is explicit), `List.of` / `Set.of` / `Map.of`, `Optional.isEmpty()`, `Optional.orElseThrow()`, `String.isBlank()` / `strip()`, `Collection.toArray(IntFunction)`, and `java.net.http.HttpClient`.
+- **Unlocked on `JDK 11+`**: `var` (when RHS type is explicit), `List/Set/Map.of`, `List/Set/Map.copyOf`, `Optional.isEmpty()`, `Optional.orElseThrow()`, `String.isBlank()` / `strip()`, `Collection.toArray(IntFunction)`, and `java.net.http.HttpClient`.
 - **Unlocked on `JDK 17`**: Text blocks (`"""`), `record`, `sealed` classes/interfaces, `instanceof` type patterns, arrow `switch ->`, and `Stream.toList()`.
 - **Still off-limits on `JDK 17`**: `HashMap.newHashMap(n)` / `HashSet.newHashSet(n)` (19+), `Math.clamp` (21+), `SequencedCollection` (`getFirst`/`getLast`/`reversed`, 21+), `switch` type/record pattern matching or `case null` (21+), virtual threads (21+), and all `JDK 25` primitives (`_`, `ScopedValue`, `Gatherers`).
 
@@ -101,11 +101,37 @@ Live templates are included automatically when importing the Settings ZIP (for s
 
 Open [`examples/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples) in IntelliJ IDEA as a Maven project with JDK 21+. It preloads `Lingxiao Examples JDK21` with scoped context checks enabled. Browse [compliant](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/compliant), the [§7.3 4-layer Order-Coupon showcase](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/order), and intentional [violations](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/main/java/com/lingxiao/guidelines/violations) Java sources, and press `Alt+Enter` at `QUICK_FIX` markers.
 
-From the **repository root** with Maven 3.9+ and host `JAVA_HOME` pointing to an **OpenJDK 21.0.8+ release** that supports `-XDaddTypeAnnotationsToSymbol=true` (such as **Eclipse Temurin 21.0.8+**; **Oracle JDK 21 is not applicable**) or **JDK 22+ / JDK 25** (the sample locks `--release 21` for target bytecode), run `mvn -f examples/pom.xml -B "-Dtest=OrderCouponApplicationServiceIntegrationTest" test` to execute the [§7.3 persistent integration suite](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponApplicationServiceIntegrationTest.java) (`Tests run: 13`, verifying first redemption, DB-time expiry adjudication, pre-redemption over-discount rejection `A7107` and full-discount `0.00`, same-key replay and parameter mismatch, real two-transaction same-key contention returning identical `00000` receipts with a single persisted record, pre-existing `PROCESSING` record returning `A7106`, and full rollback on order version conflict followed by retry with the original key), or run `mvn -f examples/pom.xml -B verify` to execute all 33 tests and checks (PMD directly loads `configs/pmd/lingxiao-pmd.xml`, Spotless and Error Prone + NullAway use `examples/pom.xml` configurations, and ArchUnit runs the sample's architecture/scope test classes; `configs/lombok.config` is distributed in the repo while `examples/` does not run the Lombok annotation processor).
+From the **repository root** with Maven 3.9+ and host `JAVA_HOME` pointing to an **OpenJDK 21.0.8+ release** that supports `-XDaddTypeAnnotationsToSymbol=true` (such as **Eclipse Temurin 21.0.8+**; **Oracle JDK 21 is not applicable**) or **JDK 22+ / JDK 25** (the sample locks `--release 21` for target bytecode).
+
+Run these commands from the repository root. The last two require PowerShell 7. The MySQL check also needs local Docker with Linux containers.
+
+```bash
+mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
+mvn -f examples/pom.xml -B verify
+pwsh -File ./scripts/verify-pmd-examples.ps1
+pwsh -File ./scripts/verify-mysql.ps1
+```
+
+- The [order-coupon tests](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/order/application) run 22 cases on H2 by default. They cover database-time expiry, full and excessive discounts, existing discounts, corrupt amounts, exact identifiers, contention, rollback and replay with the original key.
+- `verify` runs 48 tests in total, including 8 ArchUnit checks, plus NullAway, Spotless and PMD. The PMD script checks 12 expected diagnostics and rejects any additional ones. The sample does not run Lombok annotation processing.
+- The MySQL script runs the same 22 cases and one [upgrade test](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java) in a disposable `mysql:8.4.11` container, for 23 tests. Connector/J is test-only. Read the [upgrade guide](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README_EN.md#3-upgrade-an-existing-order-coupon-sample) before applying the migration to a copy of an older schema.
 
 `[COL-05]` allows explicit integer-literal capacities (such as `new HashMap<>(16)`, no diagnostic), flags `new HashMap<>(orderNos.size())` for manual rewrite, and provides an `Alt+Enter` quick-fix on both target-typed diamond `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))` (non-`var`) and explicit-type `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` calls to `HashMap.newHashMap(orderNos.size())` (`HashMap.<K, V>newHashMap(orderNos.size())` when type arguments are explicit) on JDK 21+:
 
 ![Fixed literal capacity 16 passes cleanly while passing orderNos.size() directly is flagged](/images/idea-col05-capacity.png)
+
+### Check language and API examples on JDK 8, 11, 17, 21 and 25
+
+The [standalone examples](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/jdk-baselines) exercise selected language and standard library features on each JDK. The Maven order-coupon sample still targets `--release 21`.
+
+For JDK 17, check that `javac -version` and `java -version` both report 17. Create an empty `target/baselines` directory at the repository root and run the following commands from that root.
+
+```bash
+javac -encoding UTF-8 -d target/baselines examples/jdk-baselines/Jdk17.java
+java -cp target/baselines com.lingxiao.baseline.Jdk17
+```
+
+Both commands should exit with code 0. The program prints nothing on success. To check another version, switch both tools to that JDK and replace `17` in both commands with `8`, `11`, `21` or `25`.
 
 ---
 
@@ -116,10 +142,12 @@ Per `[BLD-01]`, run developer and CI build daemons on **JDK 21 or JDK 25** as th
 | Tool | Configuration & Scope |
 | --- | --- |
 | Lombok | [`lombok.config`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/lombok.config) flags `@SneakyThrows`, `@Data`, `@Cleanup`, `val`, and `@Synchronized` as compiler errors (`[DOP-10]`; place at root for greenfield repos or in migrated submodules). |
-| PMD 7.16+ | [PMD Ruleset](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/pmd/lingxiao-pmd.xml) (usable with Maven `maven-pmd-plugin` or Gradle `pmd` plugin) checks numeric precision, locale usage, resource lifecycle, exceptions, and complexity. Limits business methods and ordinary constructors to 5 parameters; single-constructor Spring components and `@Autowired` / `@Inject` constructors are exempt (custom composed Spring annotations are exempt on single-constructor classes when added to the `ClassDeclaration` annotation list in `ExcessiveParameterList`'s XPath; its violation message is prefixed with `[AGT-09]`). |
-| SonarQube | [JDK 21 Quality Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/sonar/lingxiao-sonar-profile-jdk21.xml) (import via `Quality Profiles → Restore`). For **JDK 25** modules, set `sonar.java.source=25`, enable `java:S7467` (`_`), `java:S7481` (`Gatherers`), and `java:S8432` (`ScopedValue`), and disable `java:S6906` (`synchronized` pinning resolved by JEP 491); for **JDK 8 / 11 / 17**, set `sonar.java.source` accordingly. If your SonarQube edition lacks taint analysis, remove the two `<rule>` blocks for `javasecurity:S5145` and `javasecurity:S2083` near the bottom of the XML before importing (note: `S107` sets `constructorMax=255` because constructor parameter caps are enforced by PMD). IDEA method and lambda length checks count **non-comment statements** (`80` per method, `5` per lambda), whereas Sonar enforces **effective lines of code** (`<= 80`, `<= 5`). `./mvnw verify` alone does not block merges via Sonar; run the Sonar scanner and check the Quality Gate (e.g., `-Dsonar.qualitygate.wait=true`). |
+| PMD 7.x (7.16 or later) | [PMD Ruleset](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/pmd/lingxiao-pmd.xml) (usable with Maven `maven-pmd-plugin` or Gradle `pmd` plugin) checks numeric precision, locale usage, resource lifecycle, exceptions, and complexity. Limits business methods and ordinary constructors to 5 parameters; single-constructor Spring components and `@Autowired` / `@Inject` constructors are exempt (custom composed Spring annotations are exempt on single-constructor classes when added to the `ClassDeclaration` annotation list in `ExcessiveParameterList`'s XPath; its violation message is prefixed with `[AGT-09]`). |
+| SonarQube | [JDK 21 Quality Profile](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/sonar/lingxiao-sonar-profile-jdk21.xml) (import via `Quality Profiles → Restore`). For **JDK 25** modules, set `sonar.java.source=25`, enable `java:S7467` (`_`), `java:S7481` (`Gatherers`), and `java:S8432` (`ScopedValue`), and disable `java:S6906` (`synchronized` pinning resolved by JEP 491); for **JDK 8 / 11 / 17**, set `sonar.java.source` accordingly. `S107` sets `constructorMax=255` because PMD checks ordinary constructor parameter counts. IDEA method and lambda length checks count **non-comment statements** (`80` per method, `5` per lambda), whereas Sonar enforces **effective lines of code** (`<= 80`, `<= 5`). `./mvnw verify` alone does not block merges via Sonar; run the Sonar scanner and check the Quality Gate (e.g., `-Dsonar.qualitygate.wait=true`). |
 | Spotless | [Maven Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/maven-spotless-snippet.xml) · [Gradle Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/gradle-spotless-snippet.kts). Pins `palantir-java-format` (`2.103.0`), forbids production wildcard imports, and allows only 3 test static wildcard imports: `org.junit.jupiter.api.Assertions.*`, `org.assertj.core.api.Assertions.*`, and `org.mockito.Mockito.*`. On **JDK 25** modules, also uncomment `<forbidModuleImports />` / `forbidModuleImports()` (`[FMT-02]`). |
 | Error Prone & NullAway | [Maven Snippet](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/errorprone-nullaway/maven-nullaway-snippet.xml) (for `[JDK 21+]` modules; Gradle projects can pass the same compiler flags). Checks `@NullMarked` packages at compile time using `org.jspecify:jspecify:1.0.0`. Keep `-XDcompilePolicy=simple` and `--should-stop=ifError=FLOW`, keep `-Xplugin:ErrorProne` plus all `-Xep*` flags inside a **single `<arg>` element**, configure both `--add-exports` and `--add-opens` `jdk.compiler` module-access flags via `.mvn/jvm.config` (in-process) or `-J` prefixes (forked / Toolchain `javac`), and when running `javac` on JDK 21, use **OpenJDK 21.0.8+** (such as **Eclipse Temurin 21.0.8+**; **Oracle JDK 21 is not applicable**) and uncomment `-XDaddTypeAnnotationsToSymbol=true` (JDK 22+/25 support JSpecify type annotations natively). [JSpecify Setup](https://jspecify.dev/docs/using/) · [Error Prone Maven Flags](https://errorprone.info/docs/installation#maven) |
 | ArchUnit | [Architecture Test Template](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/archunit/LingxiaoArchitectureTest.java) (`archunit-junit5`; Javadocs and `.because(...)` failure strings are in Chinese prefixed with rule IDs) enforces 4-layer unidirectional dependencies, no field injection, no `System.out`/`java.util.logging`, no no-arg `now()` or `ZoneId.systemDefault()`, no `parallelStream()` in online `..web..` / `..rpc..` packages (avoiding false positives on offline packages such as `adapter.batch`), and no public `ScopedValue` fields. Replace the root package name, scope business/online packages or classes as needed (time rules scan all production classes under the root package by default), and extend custom contract rules (such as raw enums in RPC DTOs) per project; review shared multi-entry code along actual call chains. |
+
+**Check the active SonarQube profile.** Bind the restored profile to the analysis project, export it with `Back up` as `backup.xml`, and run `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml` from the repository root. It flags missing rules and differences in priorities or explicit parameters. Community Build 26.12.0.136340 (SonarJava 9.0) activated 38 of 41 rules. It skipped `java:S2095`, `javasecurity:S5145` and `javasecurity:S2083`. Cover gaps with PMD `CloseResource`, tests for logging and file path boundaries, and review. Treat `S6212` as a suggestion and keep explicit types where `[VAR-01]` requires them, including numeric literals. Inspect the issue list even when the first scan passes the default new-code gate.
 
 Spotless defaults to `ratchetFrom` `origin/main`; ensure CI checkouts fetch `origin/main` and merge-base history (e.g., `fetch-depth: 0` in `actions/checkout` or `git fetch origin main`), or adjust `ratchetFrom` for other default branch names. Format with `./mvnw spotless:apply` / `./gradlew spotlessApply` and verify with `./mvnw verify` / `./gradlew check`. The IDEA `Lingxiao` code style aligns indentation, 120-column width, and braces during editing, while Spotless serves as the authoritative formatting gate.

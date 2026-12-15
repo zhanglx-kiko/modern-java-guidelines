@@ -1,6 +1,6 @@
 <profile version="1.0">
   <option name="myName" value="Lingxiao-JDK21" />
-  <!-- 现代 Java 开发手册（凌霄版）v2.3.4 · IntelliJ IDEA 检查方案 [JDK 21] -->
+  <!-- 现代 Java 开发手册（凌霄版）v2.4.0 · IntelliJ IDEA 检查方案 [JDK 21] -->
   <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
 
   <!-- IDEA 内置 Java 检查 -->
@@ -59,7 +59,8 @@
   <inspection_tool class="ParametersPerMethod" enabled="true" level="ERROR" enabled_by_default="true">
     <option name="m_limit" value="5" />
   </inspection_tool>
-  <!-- 以下两项检查统计非注释语句数。Sonar S138 和 S5612 分别按行数检查方法和 Lambda。 -->
+  <!-- 以下两项统计非注释语句数，不能代替有效行校验。Sonar S138 和 S5612 分别检查方法和 Lambda 行数。
+       [AGT-09] 仅方法和文件行数可逐项评审。IDEA 不判定例外，禁止放宽全局阈值。 -->
   <inspection_tool class="NonCommentSourceStatements" enabled="true" level="WARNING" enabled_by_default="true">
     <option name="m_limit" value="80" />
   </inspection_tool>

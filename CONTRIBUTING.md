@@ -72,7 +72,7 @@ git status
 
 > **本地自检与线上 CI 的关系**：本地执行第 1 步会直接更新工作区内的派生文件，第 4 步通过 `git status` 确认将其一并提交（若本次 PR 未修改 `idea/` 目录，却因跨平台底层 zlib 压缩流差异使 `lingxiao-idea-settings.zip` 出现变更，执行 `git checkout -- idea/dist/lingxiao-idea-settings.zip` 还原即可）；线上 [Verify 工作流](./.github/workflows/verify.yml) 会在重跑同步脚本后校验派生目录零未提交差异，并通过 `verify-repo.mjs` 逐条目解压校验 `lingxiao-idea-settings.zip` 与 `idea/` 源文件字节完全一致。
 
-常规 `verify` 在 H2 上验证用券逻辑，PMD 和 Spotless 排除教学反例。`verify-pmd-examples.ps1` 重新生成含反例的报告，按类、方法和规则比对预期违规。改动检查范围时须复核正反例及清单。`verify-mysql.ps1` 用 `mysql-it` 配置运行同组用券测试和 `OrderCouponUpgradeIT`，核对 MySQL 排序规则、并发、回滚与历史回执。改动表结构时，同步核对新建表、旧表升级脚本与中英文升级说明。变更用例后按实际输出更新中英文 README 和 getting-started。
+常规 `verify` 在 H2 上验证用券逻辑与[恢复协议](./examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java)，PMD 和 Spotless 排除教学反例。`verify-pmd-examples.ps1` 重新生成含反例的报告，按类、方法和规则比对预期违规。改动检查范围时须复核正反例及清单。`verify-mysql.ps1` 用 `mysql-it` 配置运行同组用券、恢复测试和 `OrderCouponUpgradeIT`，核对 MySQL 排序规则、并发、失权保护、外部写入中断、进度缺口、回滚与历史回执。改动表结构时，同步核对新建表、旧表升级脚本与中英文升级说明。变更用例后按实际输出更新中英文 README 和 getting-started。
 
 `verify-sonar-profile.ps1` 在 CI 离线检查 JDK 21 方案的规则数、重复键和 `[AGT-09]` 阈值。修改方案或升级分析器时，在隔离的 SonarQube 项目导入、绑定并导出同名方案，用 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml` 核对仓库要求的规则、优先级与参数。对缺项逐条登记、补充检查。分别扫描正反例，核对后台任务、问题清单和门禁结果。
 
@@ -80,7 +80,7 @@ git status
 
 `scripts/verify-repo.mjs --with-site` 会自动执行以下 6 项门禁断言：
 1. 全部受管文本文件符合 [`.editorconfig`](./.editorconfig)（UTF-8 无 BOM、非 `.bat`/`.cmd` 统一 `LF` 换行、文件末尾保留换行符）；
-2. 手册规则编号全局唯一，英文速查的编号、锚点、等级和版本作用域与正文一致，JDK 11 过渡白名单列出 `List/Set/Map.copyOf`，§7.3 三份完整 Java 代码与实际源码一致。翻译语义仍需人工复核。全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
+2. 手册规则编号全局唯一，英文速查的编号、锚点、等级和版本作用域与正文一致，JDK 11 过渡白名单列出 `List/Set/Map.copyOf`，§7.3 三份完整 Java 代码与实际源码一致。检查中英文入口的规则总数、恢复条款在 AI 指引与附录的引用。翻译语义仍需人工复核。全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
 3. `SKILL.md` Frontmatter 与 `agents/openai.yaml` 符合 Agent Skills 规范；
 4. 所列 Markdown 入口的相对链接、徽章与嵌套链接、标题锚点和指向本仓 `main` 文件的链接可达，不探测外站在线状态；
 5. `lingxiao-idea-settings.zip` 内部条目顺序、正斜杠路径及解压后字节与 `idea/` 源文件完全一致；

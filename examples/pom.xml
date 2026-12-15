@@ -6,7 +6,7 @@
 
   <groupId>com.lingxiao.guidelines</groupId>
   <artifactId>lingxiao-java-examples</artifactId>
-  <version>2.3.4</version>
+  <version>2.4.0</version>
   <name>Lingxiao Modern Java Examples &amp; IDEA Inspection Verification Suite</name>
   <description>用可运行的测试、§7.3 订单用券端到端样板和配对示例演示手册规则。在 IntelliJ IDEA 中打开 examples 目录，可查看预期错误、警告及适用的自动修复。</description>
 

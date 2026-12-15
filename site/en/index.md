@@ -3,14 +3,14 @@ layout: home
 
 hero:
   name: Modern Java Guidelines
-  text: Lingxiao Edition · v2.3.4
+  text: Lingxiao Edition · v2.4.0
   tagline: Executable engineering rules for JDK 8, 21, and 25 teams and AI coding agents. Import a single ZIP into IntelliJ IDEA for native inspections and Alt+Enter quick-fixes with zero third-party plugins.
   actions:
     - theme: brand
       text: Quick Start
       link: /en/getting-started
     - theme: alt
-      text: Rule Reference (124)
+      text: Rule Reference (128)
       link: /en/rule-reference
     - theme: alt
       text: Full Manual (ZH)

@@ -40,7 +40,7 @@ try {
         if ([DateTime]::UtcNow -ge $deadline) { throw 'MySQL did not become ready' }
         Start-Sleep -Seconds 1
     } while ($true)
-    mvn -f examples/pom.xml -B -Pmysql-it '-Dtest=OrderCoupon*IntegrationTest,OrderCouponUpgradeIT' test
+    mvn -f examples/pom.xml -B -Pmysql-it '-Dtest=OrderCoupon*IntegrationTest,OrderCouponUpgradeIT,RecoveryProtocolIntegrationTest' test
     if ($LASTEXITCODE -ne 0) { throw 'MySQL order coupon tests failed' }
 } finally {
     $env:MYSQL_ROOT_PASSWORD = $oldRoot

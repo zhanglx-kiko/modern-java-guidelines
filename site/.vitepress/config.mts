@@ -21,7 +21,7 @@ function gfmSlugify(str: string): string {
 export default defineConfig({
   title: '现代 Java 开发手册（凌霄版）',
   description:
-    '面向 JDK 8、21 与 25 的现代 Java 工程规约：零第三方插件 IDEA 检查方案、CI 静态门禁配置与 AI 编程助手护栏（v2.3.4）',
+    '面向 JDK 8、21 与 25 的现代 Java 工程规约：零第三方插件 IDEA 检查方案、CI 静态门禁配置与 AI 编程助手护栏（v2.4.0）',
   base,
   cleanUrls: true,
   lastUpdated: false,
@@ -30,7 +30,7 @@ export default defineConfig({
     ['link', { rel: 'icon', href: `${base}images/favicon.ico`, type: 'image/x-icon' }],
     ['meta', { name: 'theme-color', content: '#2563eb' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: '现代 Java 开发手册（凌霄版）v2.3.4' }],
+    ['meta', { property: 'og:title', content: '现代 Java 开发手册（凌霄版）v2.4.0' }],
     [
       'meta',
       {
@@ -62,7 +62,7 @@ export default defineConfig({
           { text: '门禁字典', link: '/guide/appendix-gates' },
           { text: '单页全文 / 导出 PDF', link: '/guide/full-manual' },
           {
-            text: 'v2.3.4',
+            text: 'v2.4.0',
             items: [
               {
                 text: '下载 IDEA 设置 ZIP（同源直连）',
@@ -71,7 +71,7 @@ export default defineConfig({
               },
               {
                 text: 'GitHub Releases（含书签版 PDF）',
-                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.4'
+                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.0'
               },
               {
                 text: '浏览 GitHub 仓库',
@@ -93,7 +93,7 @@ export default defineConfig({
             ]
           },
           {
-            text: '手册正文（v2.3.4）',
+            text: '手册正文（v2.4.0）',
             items: [
               { text: '第一章 编程规约', link: '/guide/ch01-programming' },
               { text: '第二章 异常、错误码、日志与资源安全', link: '/guide/ch02-exception-logging' },
@@ -124,7 +124,7 @@ export default defineConfig({
         langMenuLabel: '切换语言',
         footer: {
           message: '基于 Apache License 2.0 发布',
-          copyright: '现代 Java 开发手册（凌霄版）v2.3.4'
+          copyright: '现代 Java 开发手册（凌霄版）v2.4.0'
         }
       }
     },
@@ -134,9 +134,9 @@ export default defineConfig({
       link: '/en/',
       title: 'Modern Java Guidelines (Lingxiao Edition)',
       description:
-        'Executable modern Java coding guidelines for JDK 8, 21, and 25: zero-plugin IntelliJ IDEA inspections, CI static gates, and AI coding guardrails (v2.3.4)',
+        'Executable modern Java coding guidelines for JDK 8, 21, and 25: zero-plugin IntelliJ IDEA inspections, CI static gates, and AI coding guardrails (v2.4.0)',
       head: [
-        ['meta', { property: 'og:title', content: 'Modern Java Guidelines (Lingxiao Edition) v2.3.4' }],
+        ['meta', { property: 'og:title', content: 'Modern Java Guidelines (Lingxiao Edition) v2.4.0' }],
         [
           'meta',
           {
@@ -150,10 +150,10 @@ export default defineConfig({
         siteTitle: 'Modern Java Guidelines',
         nav: [
           { text: 'Quick Start', link: '/en/getting-started' },
-          { text: 'Rule Reference (124)', link: '/en/rule-reference' },
+          { text: 'Rule Reference (128)', link: '/en/rule-reference' },
           { text: 'Full Manual (ZH)', link: '/guide/overview' },
           {
-            text: 'v2.3.4',
+            text: 'v2.4.0',
             items: [
               {
                 text: 'Download IDEA Settings ZIP (Direct)',
@@ -162,7 +162,7 @@ export default defineConfig({
               },
               {
                 text: 'GitHub Releases (PDF & ZIP)',
-                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.3.4'
+                link: 'https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.0'
               },
               {
                 text: 'GitHub Repository',
@@ -182,7 +182,7 @@ export default defineConfig({
               items: [
                 { text: 'Overview', link: '/en/' },
                 { text: 'Quick Start (AI / IDEA / CI)', link: '/en/getting-started' },
-                { text: 'Rule Reference (All 124 Rules)', link: '/en/rule-reference' }
+                { text: 'Rule Reference (All 128 Rules)', link: '/en/rule-reference' }
               ]
             },
             {
@@ -207,7 +207,7 @@ export default defineConfig({
         },
         footer: {
           message: 'Released under the Apache License 2.0',
-          copyright: 'Modern Java Development Manual (Lingxiao Edition) v2.3.4'
+          copyright: 'Modern Java Development Manual (Lingxiao Edition) v2.4.0'
         }
       }
     }

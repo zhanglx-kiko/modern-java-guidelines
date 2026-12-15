@@ -4,7 +4,7 @@ import { withBase } from 'vitepress';
 
 # 快速接入指南（AI / IDEA / CI）
 
-本页汇总将《现代 Java 开发手册（凌霄版）》v2.3.4 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
+本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.0 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
 
 ## 1. 接入 AI 编程工具
 
@@ -92,14 +92,16 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ```bash
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
 mvn -f examples/pom.xml -B verify
 pwsh -File ./scripts/verify-pmd-examples.ps1
 pwsh -File ./scripts/verify-mysql.ps1
 ```
 
 - [订单用券集成测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/order/application) 默认使用 H2，共 22 项。覆盖数据库时间裁决、等额与超额、已有优惠、损坏金额、标识符精确匹配、同键争抢、事务回滚及原键重放。
-- `verify` 共运行 48 项测试（含 8 项 ArchUnit），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
-- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑上述 22 项并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 23 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
+- [恢复协议测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 6 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
+- `verify` 共运行 54 项测试（含 8 项 ArchUnit），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
+- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑上述 28 项并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 29 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
 
 `[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()` 会被标出（需手动改写）；在具备明确目标类型（非 `var` 推断）时使用钻石语法 `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))`，或使用显式键值类型 `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` 手算容量公式均会被标出，并支持 `Alt+Enter` 自动替换为 `HashMap.newHashMap(orderNos.size())`（显式类型保留为 `HashMap.<K, V>newHashMap(...)`）：
 
@@ -132,6 +134,8 @@ java -cp target/baselines com.lingxiao.baseline.Jdk17
 | Spotless | [Maven 配置](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入（JDK 25 模块请同时取消 `<forbidModuleImports />` / `forbidModuleImports()` 注释，`[FMT-02]`），测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
 | Error Prone 与 NullAway | [Maven 配置片段](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，保留 `-XDcompilePolicy=simple` 与 `--should-stop=ifError=FLOW`，将 `-Xplugin:ErrorProne` 及所有 `-Xep*` 选项放在**同一个 `<arg>` 元素**内（使用 JDK 21 运行 `javac` 时须选用支持该参数的 OpenJDK 21.0.8+ 发行版——如 Eclipse Temurin 21.0.8+，Oracle JDK 21 不适用——并取消 `-XDaddTypeAnnotationsToSymbol=true` 注释；JDK 22+/25 原生支持），再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
 | ArchUnit | [架构测试模板](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线 `..web..` / `..rpc..` 包 `parallelStream()`（避免误拦 `adapter.batch` 等离线包）及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充其他在线请求入口包或类，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
+
+**逐项评审行数例外。** 方法和文件仍按 80 与 500 有效行检查（`S138`、`S104`）。仅当职责单一、结构规律且拆分明显增加维护成本时，按 `[AGT-09]` 记录具体对象、实测行数、拆分代价、验证证据、批准人及复审条件。按审批范围处理具体命中并复跑门禁，其他限制不变。执行权、恢复和事务边界由专项测试与评审验证。
 
 **核对 SonarQube 实际生效的检查。** 在 `Quality Profiles → Restore` 导入后绑定到分析项目，再用 `Back up` 导出为 `backup.xml`。在仓库根目录运行 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml`。脚本会报告缺失的规则和不一致的优先级或显式参数。Community Build 26.12.0.136340（SonarJava 9.0）实测导入 38/41 项，未启用 `java:S2095`、`javasecurity:S5145` 和 `javasecurity:S2083`。缺项须另用 PMD `CloseResource`、日志和文件路径边界测试及评审补充。`S6212` 只提示候选位置，数字字面量等场景按 `[VAR-01]` 保留显式类型。首次扫描也要查问题清单，默认新代码门禁可能通过。
 

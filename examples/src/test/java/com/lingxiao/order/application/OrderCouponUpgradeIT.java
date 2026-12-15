@@ -22,8 +22,9 @@ class OrderCouponUpgradeIT extends OrderCouponIntegrationFixture {
         db.seedUnpaidOrder(1025L, BUYER_ID, "100.00");
         db.seedUsableCoupon(5025L, "Promo", 9025L, "25.00");
         ApplyCouponCmd original = new ApplyCouponCmd(1025L, "Promo", "Original");
-        CouponApplyResponse receipt = endpoint.applyCoupon(original);
-        assertThat(receipt.code()).isEqualTo("00000");
+        CouponApplyResponse receipt = new CouponApplyResponse("00000", "OK", 1025L, "25.00", "75.00");
+        assertThat(endpoint.applyCoupon(original)).isEqualTo(receipt);
+        assertOriginalReceipt();
         assertThat(db.countIdempotencyRecords("original")).isOne();
 
         OrderCouponDbSupport.executeSchemaScript(jdbcClient, "/upgrade-order-coupon-identifiers.sql");
@@ -45,5 +46,21 @@ class OrderCouponUpgradeIT extends OrderCouponIntegrationFixture {
         ApplyCouponCmd distinct = new ApplyCouponCmd(1026L, "promo", "original");
         assertThat(endpoint.applyCoupon(distinct).payableAmount()).isEqualTo("85.00");
         assertThat(endpoint.applyCoupon(original)).isEqualTo(receipt);
+        assertOriginalReceipt();
+        assertThat(db.loadCoupon(5025L).version()).isOne();
+        assertThat(db.loadOrder(1025L).version()).isOne();
+    }
+
+    private void assertOriginalReceipt() {
+        int matches = jdbcClient.sql("""
+                        SELECT COUNT(*) FROM t_idempotency_record
+                        WHERE tenant_id = 10 AND buyer_id = 2001
+                          AND biz_op COLLATE utf8mb4_0900_bin = 'ORDER_APPLY_COUPON'
+                          AND idempotency_key COLLATE utf8mb4_0900_bin = 'Original'
+                          AND order_id = 1025 AND coupon_code COLLATE utf8mb4_0900_bin = 'Promo'
+                          AND record_status = 'COMPLETED' AND outcome_type = 'APPLIED'
+                          AND discount_amount = 25.00 AND payable_amount = 75.00 AND error_code IS NULL
+                        """).query(Integer.class).single();
+        assertThat(matches).isOne();
     }
 }

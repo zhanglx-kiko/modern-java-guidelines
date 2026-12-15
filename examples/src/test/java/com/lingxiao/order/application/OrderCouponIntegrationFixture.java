@@ -79,7 +79,7 @@ abstract class OrderCouponIntegrationFixture {
         this.endpoint = new OrderCouponEndpoint(this.applicationService);
     }
 
-    private static DataSource createDataSource() {
+    static DataSource createDataSource() {
         String name = "order_coupon_" + UUID.randomUUID().toString().replace("-", "");
         if (Boolean.getBoolean("lingxiao.test.mysql")) {
             return createMySqlDatabase(name);

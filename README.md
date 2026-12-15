@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/version-v2.3.4-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![Version](https://img.shields.io/badge/version-v2.4.0-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
@@ -20,7 +20,7 @@
 
 手册参考了阿里巴巴和华为的 Java 编程规范、OpenJDK 的局部变量类型推断（Stuart Marks）与面向数据编程指南（Brian Goetz），以及 JSpecify 和 SonarSource 的规则；代码格式使用项目指定版本的 `palantir-java-format`。针对存量规约工具在现代 JDK 与 AI 协作场景下的断层，本仓库提供从文档条款到本地编辑器、CI 流水线和 AI 上下文的全链路配置：
 
-| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.3.4 |
+| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.4.0 |
 | --- | --- | --- |
 | **目标 JDK 代际** | 以 JDK 8 语法为主，缺少现代 LTS 原语边界 | 按 `[JDK 8]` / `[JDK 21]` / `[JDK 25]` 精确分级，覆盖 `record`、`sealed`、模式匹配、虚拟线程、`ScopedValue`、`Gatherers`，附 JDK 11 / 17 降级白名单 |
 | **IDEA 本地检查** | 传统 `p3c` 插件底层 AST 无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法 | 基于 IDEA 内置检查 + 结构化搜索替换（SSR）打包设置 ZIP，**无需安装第三方插件**，支持 `Alt+Enter` 自动修复与 `lx*` 代码模板 |
@@ -140,6 +140,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 ```bash
 # 仅运行 §7.3「订单用券」端到端持久化集成测试
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
 
 # 运行全部示例单测、§7.3 集成测试、ArchUnit 架构门禁及 Spotless / PMD / NullAway 检查
 mvn -f examples/pom.xml -B verify
@@ -154,10 +155,11 @@ pwsh -File ./scripts/verify-mysql.ps1
      - **同键同参重放、异参拦截、真实同键并发竞争与已存在处理中记录**：同键同参重放直接返回首次提交回执（`00000`）且不重查报价；同键异参返回 `IDEMPOTENCY_PARAMETER_MISMATCH`（`A7105`）；两个独立事务以同买家、同订单、同券、同幂等键并发进入 `tryClaimKey` 申领路径时，败方等胜方提交后回滚空事务并在事务外读取胜方已提交回执，**双方得到相同的 `00000` 成功回执，券与订单各更新一次，数据库仅存一份 `COMPLETED/APPLIED` 回执**；若库中已存在先前独立提交的 `PROCESSING` 记录，则回滚并返回 `IDEMPOTENCY_IN_PROGRESS`（`A7106`），完成后重放返回 `00000`；
      - **订单版本冲突回滚、原键重试与同券争抢**：券在事务内更新为 `USED` 且幂等槽写入 `PROCESSING` 后，若并发更新使订单乐观锁条件更新零行命中，抛出 `OrderVersionConflictException` 触发整笔事务回滚——数据库券状态恢复为 `UNUSED`、幂等占位记录一并撤销不留残锁，接口返回 `ORDER_VERSION_CONFLICT`（`A7104`）；调用方随后使用**原幂等键**重试即可在新版本待支付订单上成功核销（若重试前订单已变为 `PAID`，则提交 `ORDER_STATE_CONFLICT` / `A7103` 拒绝回执并支持同键重放）；不同幂等键并发争抢同一张券时至多一单核销成功。
      - **金额和标识符边界**。已有优惠返回可重放的 `A7103`，金额损坏时回滚且不占用幂等键。券码和幂等键区分大小写、重音与 Unicode 组合形式。
-  2. **全量 Maven 验证**输出 `Tests run: 48, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`。包含 [18 项正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/)、22 项 H2 集成测试与 [8 项 ArchUnit 架构和范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/)，并执行 NullAway、Spotless 与 PMD 检查。教学反例包 `violations/` 在 Spotless 和常规 PMD 门禁中排除。
+  2. [恢复协议测试](./examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 6 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
+  3. **全量 Maven 验证**输出 `Tests run: 54, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`。包含 [18 项正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/)、28 项 H2 集成测试与 [8 项 ArchUnit 架构和范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/)，并执行 NullAway、Spotless 与 PMD 检查。教学反例包 `violations/` 在 Spotless 和常规 PMD 门禁中排除。
   3. **门禁职责边界**：IDEA 检查方案提供实时 AST/SSR 诊断与 `Alt+Enter` 快修；Maven `verify` 执行编译期空安全、版式导入、PMD 复杂度/最佳实践、四层依赖方向与持久化集成测试；跨服务业务契约演进、真实下游超时及权限边界语义仍需结合人工评审与契约测试把关。
 
-- **额外 CI 检查**需要 PowerShell 7。[PMD 回归脚本](./scripts/verify-pmd-examples.ps1) 纳入反例包，按类、方法和规则逐项比对 12 条诊断，并要求包括[周期任务正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/PeriodicTask.java)在内的合规源码零告警。[MySQL 脚本](./scripts/verify-mysql.ps1) 需要可运行 Linux 容器的本机 Docker。脚本启动一次性 `mysql:8.4.11`，仅绑定本机回环随机端口，运行 22 项用券测试与 1 项旧表升级测试（`Tests run: 23`），结束后移除容器。仅 `mysql-it` 配置在测试期间引入 Oracle Connector/J 9.6.0。首次使用需能获取镜像和 Maven 依赖。
+- **额外 CI 检查**需要 PowerShell 7。[PMD 回归脚本](./scripts/verify-pmd-examples.ps1) 纳入反例包，按类、方法和规则逐项比对 12 条诊断，并要求包括[周期任务正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/PeriodicTask.java)在内的合规源码零告警。[MySQL 脚本](./scripts/verify-mysql.ps1) 需要可运行 Linux 容器的本机 Docker。脚本启动一次性 `mysql:8.4.11`，仅绑定本机回环随机端口，运行 22 项用券测试、6 项恢复测试与 1 项旧表升级测试（`Tests run: 29`），结束后移除容器。仅 `mysql-it` 配置在测试期间引入 Oracle Connector/J 9.6.0。首次使用需能获取镜像和 Maven 依赖。
 
 ### 3. 已复用旧版订单用券样板时如何升级
 
@@ -194,6 +196,8 @@ java -cp target/baselines com.lingxiao.baseline.Jdk17
 | Spotless | [Maven 配置](./configs/spotless/maven-spotless-snippet.xml) · [Gradle 配置](./configs/spotless/gradle-spotless-snippet.kts)。使用 `palantir-java-format`（`2.103.0`），禁止生产代码通配符导入（JDK 25 模块请同时取消 `<forbidModuleImports />` / `forbidModuleImports()` 注释，`[FMT-02]`），测试代码仅允许三条静态通配符导入：`org.junit.jupiter.api.Assertions.*`、`org.assertj.core.api.Assertions.*`、`org.mockito.Mockito.*`。 |
 | Error Prone 与 NullAway | [Maven 配置片段](./configs/errorprone-nullaway/maven-nullaway-snippet.xml)（面向 `[JDK 21+]` 模块，Gradle 项目可参考同组编译器参数自行接入）基于 JSpecify 检查标有 `@NullMarked` 的包。需先在依赖中声明 `org.jspecify:jspecify:1.0.0`，保留 `-XDcompilePolicy=simple` 与 `--should-stop=ifError=FLOW`，将 `-Xplugin:ErrorProne` 及所有 `-Xep*` 选项放在**同一个 `<arg>` 元素**内（使用 JDK 21 运行 `javac` 时须选用支持该参数的 OpenJDK 21.0.8+ 发行版——如 Eclipse Temurin 21.0.8+，Oracle JDK 21 不适用——并取消 `-XDaddTypeAnnotationsToSymbol=true` 注释；JDK 22+/25 原生支持），再按编译器启动方式（进程内 `.mvn/jvm.config` 或 `<fork>true</fork>` / Toolchain `-J` 前缀）配置 `jdk.compiler` 模块访问参数。[JSpecify 依赖配置](https://jspecify.dev/docs/using/) · [Error Prone 的 Maven 参数清单](https://errorprone.info/docs/installation#maven) |
 | ArchUnit | [架构测试模板](./configs/archunit/LingxiaoArchitectureTest.java)（引入 `archunit-junit5` 即可随 Maven / Gradle 单测执行）已内置四层单向依赖、禁字段注入、禁标准流/JUL 日志、禁无参 `now()` 与 `ZoneId.systemDefault()`、禁在线 `..web..` / `..rpc..` 包 `parallelStream()`（避免误拦 `adapter.batch` 等离线包）及禁公开 `ScopedValue` 字段检查。替换根包名后，时间规则默认扫描该根包下的生产类；按需限定业务包、补充其他在线请求入口包或类，并根据团队契约包自行扩展 RPC 出参枚举等定制规则；多入口共享代码须结合实际调用链审查。 |
+
+**逐项评审行数例外。** 方法和文件仍按 80 与 500 有效行检查（`S138`、`S104`）。仅当职责单一、结构规律且拆分明显增加维护成本时，按 `[AGT-09]` 记录具体对象、实测行数、拆分代价、验证证据、批准人及复审条件。按审批范围处理具体命中并复跑门禁，其他限制不变。执行权、恢复和事务边界由专项测试与评审验证。
 
 **核对 SonarQube 实际生效的检查。** 在 `Quality Profiles → Restore` 导入后绑定到分析项目，再用 `Back up` 导出为 `backup.xml`。在仓库根目录运行 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml`。脚本会报告缺失的规则和不一致的优先级或显式参数。Community Build 26.12.0.136340（SonarJava 9.0）实测导入 38/41 项，未启用 `java:S2095`、`javasecurity:S5145` 和 `javasecurity:S2083`。缺项须另用 PMD `CloseResource`、日志和文件路径边界测试及评审补充。`S6212` 只提示候选位置，数字字面量等场景按 `[VAR-01]` 保留显式类型。首次扫描也要查问题清单，默认新代码门禁可能通过。
 

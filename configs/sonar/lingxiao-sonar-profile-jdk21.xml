@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  现代 Java 开发手册（凌霄版）v2.3.4 · SonarQube Quality Profile [JDK 21]
+  现代 Java 开发手册（凌霄版）v2.4.0 · SonarQube Quality Profile [JDK 21]
   本方案选用手册附录中的 JDK 21 规则，并配置 [AGT-09] 的复杂度阈值。
   在 SonarQube 的 Quality Profiles 页面选择 Restore，导入本文件。
   说明：
@@ -162,7 +162,8 @@
       <parameters />
     </rule>
 
-    <!-- [AGT-09] 复杂度限制。方法行数 <= 80、形参 <= 5、禁嵌套三目、Lambda、布尔开关、单文件 <= 500 LOC -->
+    <!-- [AGT-09] 复杂度限制。方法行数 <= 80、形参 <= 5、禁嵌套三目、Lambda、布尔开关、单文件 <= 500 LOC。
+         S138 / S104 保留扫描结果，行数例外须按 [AGT-09] 和 [GATE-01] 逐项审批并复验，不适用于 Lambda。 -->
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S138</key>

@@ -84,7 +84,7 @@ const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)
 if (!verMatch) {
   fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
 }
-const expectedVer = verMatch ? verMatch[1] : '2.3.4';
+const expectedVer = verMatch ? verMatch[1] : '2.4.0';
 const escapedVer = expectedVer.replace(/\./g, '\\.');
 
 const levels = new Map([['强制', 'Mandatory'], ['推荐', 'Recommended'], ['参考', 'Reference']]);
@@ -137,8 +137,37 @@ for (const [rel, pattern] of versionChecks) {
 const enRuleRefPath = path.join(repoRoot, 'site/en/rule-reference.md');
 const enRuleRefText = fs.readFileSync(enRuleRefPath, 'utf8');
 const advertisedCount = Number(enRuleRefText.match(/^# .*\(All (\d+) Rules\)$/m)?.[1]);
-if (seenRules.size < 124 || advertisedCount !== seenRules.size) {
-  fail(`[Manual] Found ${seenRules.size} rules, EN heading says ${advertisedCount} (expected at least 124)`);
+if (seenRules.size < 128 || advertisedCount !== seenRules.size) {
+  fail(`[Manual] Found ${seenRules.size} rules, EN heading says ${advertisedCount} (expected at least 128)`);
+}
+// 核对导航、简介和英文 README 中公开的规则数。
+for (const rel of ['README_EN.md', 'site/.vitepress/config.mts', 'site/en/index.md',
+  'site/en/getting-started.md', 'site/en/rule-reference.md']) {
+  const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  const counts = [...text.matchAll(/(?:Rule Reference \((?:All )?|\ball |\*\*)(\d+)(?=\)| (?:engineering )?rules\b)|(\d+)-rule\b/gi)];
+  if (!counts.length || counts.some((match) => Number(match[1] ?? match[2]) !== seenRules.size)) {
+    fail(`[Manual] Expected ${seenRules.size} rules in ${rel}`);
+  }
+}
+const recoveryRules = ['CON-11', 'TXN-06', 'TXN-07', 'TST-07'];
+const appendix = manualText.split(/^## 附录/m)[1] ?? '';
+const delivery = manualText.split('**[AGT-06]')[1]?.split('**[AGT-07]')[0] ?? '';
+for (const id of recoveryRules) {
+  if (manualRules.get(id)?.level !== 'Mandatory' || manualRules.get(id)?.scope !== 'All' ||
+      !appendix.includes(`[${id}]`) || !delivery.includes(`[${id}]`)) {
+    fail(`[Manual] Expected mandatory all-version rule ${id} in the manual, AGT-06 and appendix`);
+  }
+}
+for (const [rel] of versionChecks) {
+  if (!rel.startsWith('ai/') && !rel.startsWith('skills/')) continue;
+  const text = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  for (const id of [...recoveryRules, 'ARC-01', 'AGT-09', 'GATE-01']) {
+    if (!text.includes(`[${id}]`)) fail(`[Agent] Missing ${id} in ${rel}`);
+  }
+  const checklist = text.split(/^#{1,6} /m).find((section) => /^[^\n]*\[AGT-06\]/.test(section));
+  if (!checklist?.includes('[TST-07]')) {
+    fail(`[Agent] Missing TST-07 in the delivery checklist of ${rel}`);
+  }
 }
 const seenEnRules = new Set();
 for (const [, id, tail] of enRuleRefText.matchAll(/^\|\s*\[\*\*\[([A-Z]+-\d+)\]\*\*\](.*)$/gm)) {
@@ -695,6 +724,10 @@ if (withSite) {
       }
 
       const requiredRootQueries = [
+        ['失权保护', (r) => r[0]?.id.includes('ch01-programming#19-')],
+        ['有界批处理', (r) => r[0]?.id.includes('ch05-mysql-transaction#52-')],
+        ['行数例外', (r) => r.some((x) => x.id.includes('ch07-ai-coding#75-'))],
+        ['故障注入', (r) => r.some((x) => x.id.includes('ch03-testing'))],
         ['COL-05', (r) => r[0]?.id.includes('ch01-programming#18-')],
         ['COL05', (r) => r[0]?.id.includes('ch01-programming#18-')],
         ['NUM-02', (r) => r[0]?.id.includes('ch01-programming#13-')],
@@ -750,6 +783,8 @@ if (withSite) {
       }
 
       const requiredEnQueries = [
+        ['stale workers', (r) => r[0]?.id.includes('/en/rule-reference#19-')],
+        ['durably handed-off', (r) => r.some((x) => x.id.includes('/en/rule-reference#52-'))],
         ['COL-05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
         ['COL05', (r) => r[0]?.id.includes('/en/rule-reference#18-')],
         ['NUM-02', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
@@ -802,7 +837,7 @@ if (withSite) {
         }
       }
 
-      // 全量穷举校验：手册全部 124 个规则编号（带连字符与不带连字符，共 496 次查询）在中英文双索引中 100% 首条精准命中正式条款
+      // 全量穷举校验：每个规则编号在两个索引中各查带连字符和不带连字符两种写法，首条应命中手册或英文速查页
       for (const ruleId of seenRules) {
         const compactId = ruleId.replace('-', '');
         const zhHit1 = msRoot.search(ruleId);

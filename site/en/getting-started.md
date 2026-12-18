@@ -4,7 +4,7 @@ import { withBase } from 'vitepress';
 
 # Quick Start Guide (AI / IntelliJ IDEA / CI)
 
-This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.4.0)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
+This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.4.1)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
 
 ::: tip Language Coverage Note
 - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 128-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
@@ -49,7 +49,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 ### Import Settings ZIP
 
-1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.0)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
+1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.1)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
 2. Under **`Settings → Editor → Inspections`**, select the profile matching your module's target bytecode:
    - Choose `Lingxiao-JDK8`, `Lingxiao-JDK21`, or `Lingxiao-JDK25` for JDK 8, 21, or 25 modules.
    - **Transitional JDK 11 / 17 projects**: Select **`Lingxiao-JDK8`** as the base profile. Language-level syntax bounds are enforced by `javac --release`, so `Lingxiao-JDK8` does **not** flag allowed JDK 11 / 17 syntax while avoiding JDK 19+/21+ migration suggestions (`RES-04` and `TST-05` SSR checks below reside only in `Lingxiao-JDK21`/`JDK25`; see [JDK 11 / 17 Transitional Whitelist](#jdk-11-17-transitional-whitelist)).

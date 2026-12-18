@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-v2.4.0-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.0)
+[![Version](https://img.shields.io/badge/version-v2.4.1-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.1)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#versioning-and-maintenance)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-Zero--Plugin%20Inspections-ea580c)](#configure-intellij-idea-for-projects)
@@ -20,7 +20,7 @@ Import a single settings archive into IntelliJ IDEA for real-time diagnostics an
 
 The manual synthesizes Java conventions from Alibaba and Huawei, OpenJDK guides on Local Variable Type Inference (Stuart Marks) and Data-Oriented Programming (Brian Goetz), JSpecify 1.0 nullness contracts, and SonarSource Java rules, paired with locked `palantir-java-format` formatting. It closes the gap between legacy JDK 8 style guides and modern LTS + AI-assisted workflows:
 
-| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.0) |
+| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.1) |
 | --- | --- | --- |
 | **Target JDK Generations** | Focused on JDK 8; lacks boundaries for modern LTS primitives | Scoped by `[JDK 8]`, `[JDK 21]`, and `[JDK 25]`, covering `record`, `sealed`, pattern matching, virtual threads, `ScopedValue`, and `Gatherers`, plus a JDK 11 / 17 transitional whitelist |
 | **Local IntelliJ Inspections** | Legacy `p3c` plugin AST parser fails on `record`, `sealed`, pattern matching, and JDK 25 syntax | Built on IntelliJ IDEA native inspections + Structural Search & Replace (SSR) in one settings ZIP (**no third-party plugins required**), with `Alt+Enter` quick-fixes and `lx*` live templates |

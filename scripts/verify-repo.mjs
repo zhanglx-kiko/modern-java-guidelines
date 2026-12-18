@@ -84,7 +84,7 @@ const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)
 if (!verMatch) {
   fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
 }
-const expectedVer = verMatch ? verMatch[1] : '2.4.0';
+const expectedVer = verMatch ? verMatch[1] : '2.4.1';
 const escapedVer = expectedVer.replace(/\./g, '\\.');
 
 const levels = new Map([['强制', 'Mandatory'], ['推荐', 'Recommended'], ['参考', 'Reference']]);

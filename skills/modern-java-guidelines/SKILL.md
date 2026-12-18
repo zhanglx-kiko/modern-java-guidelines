@@ -1,12 +1,12 @@
 ---
 name: modern-java-guidelines
-description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.4.0，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
+description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.4.1，覆盖 JDK 8、21、25 版本分级语法（含 JDK 11/17 过渡降级白名单）、JSpecify 空安全、面向数据编程（record/sealed）、虚拟线程与 ScopedValue、BigDecimal 金额精度、MySQL 事务与 Outbox 一致性、安全红线及 23 条 AI 反模式黑名单。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
 license: Apache-2.0
 ---
 
-# Modern Java Guidelines（凌霄版 v2.4.0）
+# Modern Java Guidelines（凌霄版 v2.4.1）
 
-在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.4.0。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
+在 Java 工程中编写、重构、迁移或审查代码时，按目标编译基线与分层边界执行《现代 Java 开发手册（凌霄版）》v2.4.1。按需加载 `references/` 下与当前任务相关的章节，避免一次性读取全部参考文件。
 
 ## 工作流程
 
@@ -47,7 +47,7 @@ license: Apache-2.0
 - **命名、排版、数值金额、`var`/`_`、OOP 与 DOP（`record`/`sealed`）、JSpecify 空安全、时间 `Clock`、集合流与虚拟线程并发与持久任务执行权**：阅读 [references/coding-and-dop.md](references/coding-and-dop.md)
 - **异常处理、A/B/C 三级错误码、资源生命周期、`Locale.ROOT`、SLF4J 日志与 JUnit Jupiter / AssertJ、时序及恢复测试**：阅读 [references/exceptions-logs-testing.md](references/exceptions-logs-testing.md)
 - **MySQL 建表索引、MyBatis SQL 防护、短事务编排、条件更新幂等、Outbox、外部写入恢复、有界批处理与安全编码（防 IDOR/SSRF/路径穿越）**：阅读 [references/mysql-tx-security.md](references/mysql-tx-security.md)
-- **AI 23 条高频反模式黑名单、端到端标杆样板代码、量化护栏、生成前架构分工表与 CI 门禁映射字典**：阅读 [references/ai-guardrails-and-gates.md](references/ai-guardrails-and-gates.md)
+- **项目支持范围与分阶段验收、AI 23 条高频反模式黑名单、端到端标杆样板代码、量化护栏、生成前架构分工表与 CI 门禁映射字典**：阅读 [references/ai-guardrails-and-gates.md](references/ai-guardrails-and-gates.md)
 
 ### 4. 交付前验证闭环（`[AGT-06]`）
 

@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/version-v2.4.0-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![Version](https://img.shields.io/badge/version-v2.4.1-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
@@ -20,7 +20,7 @@
 
 手册参考了阿里巴巴和华为的 Java 编程规范、OpenJDK 的局部变量类型推断（Stuart Marks）与面向数据编程指南（Brian Goetz），以及 JSpecify 和 SonarSource 的规则；代码格式使用项目指定版本的 `palantir-java-format`。针对存量规约工具在现代 JDK 与 AI 协作场景下的断层，本仓库提供从文档条款到本地编辑器、CI 流水线和 AI 上下文的全链路配置：
 
-| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.4.0 |
+| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.4.1 |
 | --- | --- | --- |
 | **目标 JDK 代际** | 以 JDK 8 语法为主，缺少现代 LTS 原语边界 | 按 `[JDK 8]` / `[JDK 21]` / `[JDK 25]` 精确分级，覆盖 `record`、`sealed`、模式匹配、虚拟线程、`ScopedValue`、`Gatherers`，附 JDK 11 / 17 降级白名单 |
 | **IDEA 本地检查** | 传统 `p3c` 插件底层 AST 无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法 | 基于 IDEA 内置检查 + 结构化搜索替换（SSR）打包设置 ZIP，**无需安装第三方插件**，支持 `Alt+Enter` 自动修复与 `lx*` 代码模板 |

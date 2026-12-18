@@ -1,5 +1,5 @@
 <!--
-  现代 Java 开发手册（凌霄版）v2.4.0 · Error Prone + NullAway (JSpecify 模式) Maven 配置片段
+  现代 Java 开发手册（凌霄版）v2.4.1 · Error Prone + NullAway (JSpecify 模式) Maven 配置片段
   适用规则为 [NUL-02]、[NUL-04] 和 [BLD-02]。
     * 使用 @NullMarked 的模块需在项目依赖中声明 org.jspecify:jspecify:1.0.0
     * 在标注 @NullMarked 的代码中执行空安全检查，发现可能的空指针错误时编译失败

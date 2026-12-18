@@ -20,7 +20,7 @@ import java.time.ZonedDateTime;
 import java.util.Collection;
 
 /**
- * 《现代 Java 开发手册（凌霄版）》v2.4.0 的 ArchUnit 测试，检查分层依赖、依赖注入、日志、时间及并行流使用。
+ * 《现代 Java 开发手册（凌霄版）》v2.4.1 的 ArchUnit 测试，检查分层依赖、依赖注入、日志、时间及并行流使用。
  *
  * <p>将本文件放入项目的 {@code src/test/java}，按包名调整路径，并将 {@code @AnalyzeClasses} 的
  * {@code packages} 改为待检查的根包。测试依赖为 {@code com.tngtech.archunit:archunit-junit5}。

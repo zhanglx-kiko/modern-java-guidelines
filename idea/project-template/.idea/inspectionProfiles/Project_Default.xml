@@ -1,7 +1,7 @@
 <component name="InspectionProjectProfileManager">
   <profile version="1.0">
     <option name="myName" value="Project Default" />
-    <!-- 现代 Java 开发手册（凌霄版）v2.4.0 · IntelliJ IDEA 检查方案 [JDK 21] -->
+    <!-- 现代 Java 开发手册（凌霄版）v2.4.1 · IntelliJ IDEA 检查方案 [JDK 21] -->
     <!-- 在 Settings → Editor → Inspections 的方案菜单中选择 Import Profile。 -->
     <!-- IDEA 内置 Java 检查 -->
     <!-- [FMT-02] 删除未使用的导入。 -->

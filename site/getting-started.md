@@ -4,7 +4,7 @@ import { withBase } from 'vitepress';
 
 # 快速接入指南（AI / IDEA / CI）
 
-本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.0 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
+本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.1 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
 
 ## 1. 接入 AI 编程工具
 

@@ -86,13 +86,14 @@ git status
 
 [Verify](./.github/workflows/verify.yml) 在 PR 上只验证。推送 `main` 或在 `main` 手动运行 Verify 时，通过全部检查后才会调用[部署工作流](./.github/workflows/deploy-docs.yml)发布本次已验证的站点产物。
 
-`scripts/verify-repo.mjs --with-site` 会自动执行以下 6 项门禁断言：
+`scripts/verify-repo.mjs --with-site` 会自动执行以下 7 项门禁断言：
 1. 全部受管文本文件符合 [`.editorconfig`](./.editorconfig)（UTF-8 无 BOM、非 `.bat`/`.cmd` 统一 `LF` 换行、文件末尾保留换行符）；
 2. 手册规则编号全局唯一，英文速查的编号、锚点、等级和版本作用域与正文一致，JDK 11 过渡白名单列出 `List/Set/Map.copyOf`，§7.3 三份完整 Java 代码与实际源码一致。检查中英文入口的规则总数、恢复条款在 AI 指引与附录的引用。翻译语义仍需人工复核。全仓 19 处核心版本标识（含手册、中英文 `README`、`examples/pom.xml`、`site/*`、`SKILL.md` 与 `ai/*`）严格一致；
 3. `SKILL.md` Frontmatter 与 `agents/openai.yaml` 符合 Agent Skills 规范；
-4. 所列 Markdown 入口的相对链接、徽章与嵌套链接、标题锚点和指向本仓 `main` 文件的链接可达，不探测外站在线状态；
-5. `lingxiao-idea-settings.zip` 内部条目顺序、正斜杠路径及解压后字节与 `idea/` 源文件完全一致；
-6. 在线文档站分章标题层级连续无跳级（`H1 -> H2 -> H3`）、编译产物 HTML 全站链接与锚点可达、且站内搜索对规则编号与中英文高频词精准命中。
+4. Skill 目录解压后大小不超过 OpenAI Skills 官方规定的 25 MB 上限；
+5. 所列 Markdown 入口的相对链接、徽章与嵌套链接、标题锚点和指向本仓 `main` 文件的链接可达，不探测外站在线状态；
+6. `lingxiao-idea-settings.zip` 内部条目顺序、正斜杠路径及解压后字节与 `idea/` 源文件完全一致；
+7. 在线文档站分章标题层级连续无跳级（`H1 -> H2 -> H3`）、编译产物 HTML 全站链接与锚点可达、且站内搜索对规则编号与中英文高频词精准命中。
 
 ---
 

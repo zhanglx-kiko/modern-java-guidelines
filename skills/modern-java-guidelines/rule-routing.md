@@ -1,6 +1,6 @@
 # 规则路由索引（v2.4.1）
 
-本索引只负责选择读取入口。规则正文仍以同版本手册和 `references/` 切片为准。先判断项目画像和任务信号，再读取表中“必读”落点。条件展开只在表中条件命中时加载，负向路由用于防止把高风险结构套到简单任务。
+本索引只负责选择读取入口。规则正文仍以同版本手册和 `references/` 切片为准。先判断项目画像和任务信号，再读取表中“必读”落点。条件展开只在表中条件命中时加载，并按下方“条件展开落点”定位到切片和小节。负向路由用于防止把高风险结构套到简单任务。
 
 ## 项目画像
 
@@ -34,6 +34,21 @@
 | 单元、集成、契约、并发测试 | `[TST-01]` `[TST-02]` `[TST-03]` `[TST-04]` `[TST-05]` `[TST-06]` `[TST-07]`，`references/exceptions-logs-testing.md` §3；`[AGT-06]`，`references/ai-guardrails-and-gates.md` §7.4；`[AGT-08]`，同文件 §7.5 | 事务、接管、恢复和外部效果再读 `[AGT-06]` | 只改单测不展开生产架构或无关全量验收 |
 | 构建、门禁、格式化、无 Wrapper | `[BLD-01]` `[BLD-02]` `[BLD-03]`，`references/version-and-architecture.md` §4.2；`[FMT-01]`，`references/coding-and-dop.md` §1.2；`[GATE-01]`，`references/ai-guardrails-and-gates.md` §工程接入执行标准 | 先查项目已有入口，再选择最小有效验证 | 不自行安装 Wrapper 或虚构构建命令 |
 | 纯 Java、CLI、批处理、非 Spring | `[ARC-01]`，`references/version-and-architecture.md` §4.1；`[AGT-03]`，`references/ai-guardrails-and-gates.md` §7.1；`[TST-01]`，`references/exceptions-logs-testing.md` §3；`[RES-01]`，同文件 §2.3 | 批处理接管、游标或有界并发再读 `[TXN-07]` `[CON-11]` | 不套 Spring、MyBatis、Web 事务到纯 Java 工程 |
+
+## 条件展开落点
+
+条件列中的规则 ID 统一按此表定位。未列出的条件规则不得自行扩展到整章；需要新增条件规则时，同时补充本表和 `verify-repo.mjs` 的一致性校验。
+
+| 规则 ID | 切片与小节 |
+| --- | --- |
+| `[AGT-03]` | `references/ai-guardrails-and-gates.md` §7.1 |
+| `[AGT-06]` | `references/ai-guardrails-and-gates.md` §7.4 |
+| `[CON-10]` `[CON-11]` | `references/coding-and-dop.md` §1.9 |
+| `[DOP-09]` | `references/coding-and-dop.md` §1.5 |
+| `[NUM-02]` | `references/coding-and-dop.md` §1.3 |
+| `[RES-04]` | `references/exceptions-logs-testing.md` §2.3 |
+| `[TST-03]` | `references/exceptions-logs-testing.md` §3 |
+| `[TXN-06]` `[TXN-07]` | `references/mysql-tx-security.md` §5.2 |
 
 ## 取用顺序
 

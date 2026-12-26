@@ -293,7 +293,59 @@ for (const line of routeTargetLines) {
   }
 }
 if (!routeTargetRuleIds.size) fail(`[Routing] No rule-to-section targets found in ${routingRel}`);
-console.log(`✓ Checked rule routing index (${routingBytes} bytes, ${routeRuleIds.size} rule IDs, ${new Set(routeReferences).size} slices)`);
+const conditionalRuleIds = new Set();
+const conditionIndex = new Map();
+let inConditionIndex = false;
+for (const line of routingText.split(/\r?\n/)) {
+  if (line.trim() === '## 条件展开落点') {
+    inConditionIndex = true;
+    continue;
+  }
+  if (inConditionIndex && /^##\s+/.test(line)) inConditionIndex = false;
+  if (!inConditionIndex) continue;
+  const row = line.match(/^\|\s*(.*?)\s*\|\s*`?(references\/[A-Za-z0-9_.-]+\.md)`?\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)\s*\|/);
+  if (!row) continue;
+  for (const match of row[1].matchAll(/\[([A-Z]+-\d+)\]/g)) {
+    conditionIndex.set(match[1], { slice: row[2], section: row[3] });
+  }
+}
+for (const line of routeTargetLines) {
+  const cells = line.split('|');
+  const conditionCell = cells[3] ?? '';
+  for (const match of conditionCell.matchAll(/\[([A-Z]+-\d+)\]/g)) conditionalRuleIds.add(match[1]);
+}
+for (const id of conditionalRuleIds) {
+  const target = conditionIndex.get(id);
+  if (!target) {
+    fail(`[Routing] Conditional rule ${id} has no entry in the condition landing index`);
+    continue;
+  }
+  const definition = ruleDefinitions.get(id);
+  if (!definition) {
+    fail(`[Routing] Conditional rule ${id} has no parsed definition`);
+    continue;
+  }
+  if (definition.rel !== target.slice ||
+      !(definition.section === target.section ||
+        (target.section.includes('.') && definition.section?.startsWith(`${target.section}.`)))) {
+    fail(`[Routing] Conditional rule ${id} points to the wrong slice or section in the condition landing index`);
+  }
+}
+console.log(`✓ Checked rule routing index (${routingBytes} bytes, ${routeRuleIds.size} rule IDs, ${new Set(routeReferences).size} slices, ${conditionalRuleIds.size} conditional rules)`);
+
+// The official Skills upload limit is 25 MB uncompressed. Apply it to the
+// shipped skill directory as a repository-level guardrail instead of inventing
+// a smaller file-level limit.
+const skillRootRel = 'skills/modern-java-guidelines';
+const skillBundleBytes = rawPaths
+  .filter((rel) => rel === skillRootRel || rel.startsWith(`${skillRootRel}/`))
+  .filter((rel) => fs.existsSync(path.join(repoRoot, rel)) && fs.statSync(path.join(repoRoot, rel)).isFile())
+  .reduce((sum, rel) => sum + fs.statSync(path.join(repoRoot, rel)).size, 0);
+const officialSkillMaxBytes = 25 * 1000 * 1000;
+if (skillBundleBytes > officialSkillMaxBytes) {
+  fail(`[Skill] ${skillRootRel} exceeds the official 25 MB uncompressed limit (${skillBundleBytes} bytes)`);
+}
+console.log(`✓ Checked Skill bundle size (${skillBundleBytes} bytes / ${officialSkillMaxBytes} bytes maximum)`);
 
 // 评测题面与夹具必须一一对应，夹具清单中的文件不得漂移或缺失。
 const evalRoot = path.join(repoRoot, 'evals/ai-usage');

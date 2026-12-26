@@ -1,6 +1,6 @@
-# Rule & Gate Reference (All 128 Rules)
+# Rule & Gate Reference (All 129 Rules)
 
-Complete English index of all **128 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.4.2)**. Clicking any `[RULE-ID]` opens the corresponding full clause and any associated examples in the Chinese reference manual (`/guide/...`).
+Complete English index of all **129 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.4.3)**. Clicking any `[RULE-ID]` opens the corresponding full clause and any associated examples in the Chinese reference manual (`/guide/...`).
 
 - **Constraint Levels**: **Mandatory** (hard requirement; CI or code-review blocker) · **Recommended** (default engineering choice unless justified).
 - **Target JDK Sets**: `All` (`[全版本]`) covers `{8, 21, 25}` plus transitional JDK 11 / 17 modules · `JDK 8`, `JDK 21+` (`{21, 25}`), and `JDK 25` apply to their target `--release` bytecode · `Versioned` selects mutually exclusive primitives per target JDK (transitional JDK 11 / 17 projects use `[JDK 8]` as the baseline plus the [JDK 11 / 17 Transitional Whitelist](/en/getting-started#jdk-11-17-transitional-whitelist), including `List/Set/Map.copyOf` on `JDK 11+`).
@@ -222,6 +222,7 @@ Complete English index of all **128 engineering rules** in the **Modern Java Dev
 | [**[SQL-03]**](/guide/ch05-mysql-transaction#sql-03) | Mandatory | `All` | Forbid `SELECT *`, joins across `> 3` tables, mismatched join column types/collations, `IN (...)` lists exceeding `500` items, functions/arithmetic/leading wildcards (`LIKE '%x'`)/implicit type conversions on indexed columns, and raw deep `LIMIT offset, size` pagination (use seek pagination or covering-index deferred joins). Also budget all bind parameters per statement under `[TXN-07]`. | SQL Review |
 | [**[SQL-04]**](/guide/ch05-mysql-transaction#sql-04) | Recommended | `JDK 21+` | Project read-only pagination and reporting queries directly into immutable `record` DTOs in MyBatis 3.5+ or Spring Data JPA 3/4. | Review |
 | [**[SQL-05]**](/guide/ch05-mysql-transaction#sql-05) | Mandatory | `All` | Never wrap core `UPDATE`/`DELETE` `WHERE` predicates (`id`, order key, `tenant_id`) inside dynamic `<if>` tags, validate non-empty lists before `IN <foreach>`, and register `BlockAttackInnerInterceptor` in MyBatis-Plus. | Interceptor / Mapper Test |
+| [**[SQL-06]**](/guide/ch05-mysql-transaction#sql-06) | Mandatory | `Versioned` | Keep database-agnostic invariants separate from dialect semantics. Multi-database projects must isolate MySQL/PostgreSQL differences behind a Dialect/Repository boundary, maintain a capability matrix and versioned migrations, and run real database integration tests. | Integration / Review |
 
 ### 5.2 Transactions, Caching, Atomic Updates & Outbox
 

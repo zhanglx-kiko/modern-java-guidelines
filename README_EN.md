@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-v2.4.2-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.2)
+[![Version](https://img.shields.io/badge/version-v2.4.3-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.3)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#versioning-and-maintenance)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-Zero--Plugin%20Inspections-ea580c)](#configure-intellij-idea-for-projects)
@@ -12,7 +12,7 @@
 **Executable modern Java engineering rules for JDK 8, 21, and 25 teams and AI coding assistants.**
 Import a single settings archive into IntelliJ IDEA for real-time diagnostics and `Alt+Enter` quick-fixes with zero third-party plugins, backed by Maven / Gradle CI gates and drop-in guardrails for Claude Code, Codex, Cursor, Antigravity, JetBrains Junie, and GitHub Copilot.
 
-[**Online Docs (EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/) · [**Rule Reference (128 Rules, EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) · [**Full Manual (ZH)**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**Download IDEA Settings ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**Releases (PDF & ZIP)**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**Run Reference Sample**](#explore-examples-and-run-the-order-coupon-sample) · [**AI Integration**](#connect-ai-coding-tools) · [**CI Gates**](#connect-build-and-ci-quality-gates)
+[**Online Docs (EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/) · [**Rule Reference (129 Rules, EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) · [**Full Manual (ZH)**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**Download IDEA Settings ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**Releases (PDF & ZIP)**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**Run Reference Sample**](#explore-examples-and-run-the-order-coupon-sample) · [**AI Integration**](#connect-ai-coding-tools) · [**CI Gates**](#connect-build-and-ci-quality-gates)
 
 ---
 
@@ -20,7 +20,7 @@ Import a single settings archive into IntelliJ IDEA for real-time diagnostics an
 
 The manual synthesizes Java conventions from Alibaba and Huawei, OpenJDK guides on Local Variable Type Inference (Stuart Marks) and Data-Oriented Programming (Brian Goetz), JSpecify 1.0 nullness contracts, and SonarSource Java rules, paired with locked `palantir-java-format` formatting. It closes the gap between legacy JDK 8 style guides and modern LTS + AI-assisted workflows:
 
-| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.2) |
+| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.3) |
 | --- | --- | --- |
 | **Target JDK Generations** | Focused on JDK 8; lacks boundaries for modern LTS primitives | Scoped by `[JDK 8]`, `[JDK 21]`, and `[JDK 25]`, covering `record`, `sealed`, pattern matching, virtual threads, `ScopedValue`, and `Gatherers`, plus a JDK 11 / 17 transitional whitelist |
 | **Local IntelliJ Inspections** | Legacy `p3c` plugin AST parser fails on `record`, `sealed`, pattern matching, and JDK 25 syntax | Built on IntelliJ IDEA native inspections + Structural Search & Replace (SSR) in one settings ZIP (**no third-party plugins required**), with `Alt+Enter` quick-fixes and `lx*` live templates |
@@ -28,7 +28,7 @@ The manual synthesizes Java conventions from Alibaba and Huawei, OpenJDK guides 
 | **Null Safety & CI Gates** | Relies on runtime null checks or unaligned formatters | Rule IDs map directly to `lombok.config`, Spotless (`palantir-java-format`), PMD 7.x (7.16 or later), JSpecify + Error Prone / NullAway, ArchUnit, and SonarQube |
 
 > **Language Coverage Note**:
-> - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](./ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](./ai/.github/copilot-instructions.md)) and the online 128-rule [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) are written in English.
+> - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](./ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](./ai/.github/copilot-instructions.md)) and the online 129-rule [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) are written in English.
 > - **Using the configurations**. Match your target JDK and plugin versions, supply the required dependencies and adjust package names and scan scopes before enabling gates. The examples target Java 21. Some comments and custom diagnostics are in Chinese. When a diagnostic includes a manual ID, look it up in the [English Rule Reference](./site/en/rule-reference.md). Native tool messages may show only the tool’s rule name.
 
 ### Real-Time Editor Diagnostics & `Alt+Enter` Quick-Fixes
@@ -59,6 +59,8 @@ Once imported, IntelliJ IDEA flags violations as you type and previews modern Ja
 Choose one file per tool and language from the table. If the destination already exists, merge the relevant rules and keep the repository’s own constraints. For Cursor, retain the file patterns in the rule header.
 
 Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
+
+For existing downstream projects, use the [v2.4.2 upgrade checklist](./docs/upgrade-v2.4.2.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence. High-risk deliveries should record the files actually read, rule IDs, build basis, scan scope, and unverified items.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |
@@ -223,7 +225,7 @@ Spotless uses `origin/main` as its default incremental baseline (`ratchetFrom`).
 
 ## Manual Chapter Overview
 
-For concise English summaries of all 128 rules, see the online [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference). The full Chinese chapters below include extended rationales and positive/negative Java code samples:
+For concise English summaries of all 129 rules, see the online [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference). The full Chinese chapters below include extended rationales and positive/negative Java code samples:
 
 | Section (Chinese Manual) | Core Topics Covered |
 | --- | --- |

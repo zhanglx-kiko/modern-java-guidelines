@@ -4,10 +4,10 @@ import { withBase } from 'vitepress';
 
 # Quick Start Guide (AI / IntelliJ IDEA / CI)
 
-This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.4.2)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
+This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.4.3)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
 
 ::: tip Language Coverage Note
-- **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 128-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
+- **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 129-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
 - **Using the configurations**. Match your target JDK and plugin versions, supply the required dependencies and adjust package names and scan scopes before enabling gates. The examples target Java 21. Some comments and custom diagnostics are in Chinese. When a diagnostic includes a manual ID, look it up in the [Rule & Gate Reference](/en/rule-reference). Native tool messages may show only the tool’s rule name.
 :::
 
@@ -18,6 +18,8 @@ This guide covers integrating the **Modern Java Development Manual (Lingxiao Edi
 Choose one file per tool and language from the table. If the destination already exists, merge the relevant rules and keep the repository’s own constraints. For Cursor, retain the file patterns in the rule header.
 
 Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
+
+For existing downstream projects, follow the [v2.4.2 upgrade checklist](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.2.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |
@@ -57,7 +59,7 @@ Check the response against the module’s `pom.xml` or `build.gradle(.kts)` and 
 
 ### Import Settings ZIP
 
-1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.2)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
+1. Download the <a :href="withBase('/downloads/lingxiao-idea-settings.zip')" download>IDEA Settings ZIP (Direct)</a> (or via [GitHub Raw](https://github.com/zhanglx-kiko/modern-java-guidelines/raw/main/idea/dist/lingxiao-idea-settings.zip) / [GitHub Releases](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.3)). In IntelliJ IDEA, choose **`File → Manage IDE Settings → Import Settings`**, select the unextracted `.zip` file, and restart when prompted.
 2. Under **`Settings → Editor → Inspections`**, select the profile matching your module's target bytecode:
    - Choose `Lingxiao-JDK8`, `Lingxiao-JDK21`, or `Lingxiao-JDK25` for JDK 8, 21, or 25 modules.
    - **Transitional JDK 11 / 17 projects**: Select **`Lingxiao-JDK8`** as the base profile. Language-level syntax bounds are enforced by `javac --release`, so `Lingxiao-JDK8` does **not** flag allowed JDK 11 / 17 syntax while avoiding JDK 19+/21+ migration suggestions (`RES-04` and `TST-05` SSR checks below reside only in `Lingxiao-JDK21`/`JDK25`; see [JDK 11 / 17 Transitional Whitelist](#jdk-11-17-transitional-whitelist)).

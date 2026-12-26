@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const withSite = process.argv.includes('--with-site');
+const qualityScopeOnly = process.argv.includes('--quality-scan-scope');
 
 const errors = [];
 function fail(msg) {
@@ -40,6 +41,51 @@ const rawPaths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', 
   .split('\0')
   .filter((f) => f.length > 0);
 const visibleGitPaths = new Set(rawPaths.map((p) => p.replace(/\\/g, '/')));
+
+// Quality scanners use an explicit source allowlist. Generated output, candidate
+// copies and `.codex` material remain outside this scope. Secret and license
+// scanners must keep their own broader coverage and are not narrowed here.
+const qualityRoots = (process.env.QUALITY_SCAN_ROOTS || 'src,examples/src')
+  .split(',').map((value) => value.trim().replace(/\\/g, '/')).filter(Boolean);
+const qualityExclusions = [
+  '.codex/', 'target/', 'build/', 'out/', 'site/.vitepress/dist/', 'site/node_modules/',
+  'evals/ai-usage/runs/artifacts/', 'evals/ai-usage/runs/candidate-', 'evals/ai-usage/runs/full-baseline/'
+];
+const qualityExtensions = new Set(['.java', '.kt', '.groovy', '.scala', '.xml', '.properties', '.yaml', '.yml', '.json', '.sql']);
+const qualityInRoot = (rel) => qualityRoots.some((root) => rel === root || rel.startsWith(`${root}/`));
+const qualityExcluded = (rel) => qualityExclusions.some((prefix) => rel.startsWith(prefix));
+const qualityScanFiles = rawPaths.map((rel) => rel.replace(/\\/g, '/'))
+  .filter(qualityInRoot)
+  .filter((rel) => !qualityExcluded(rel))
+  .filter((rel) => qualityExtensions.has(path.extname(rel).toLowerCase()))
+  .filter((rel) => fs.existsSync(path.join(repoRoot, rel)) && fs.statSync(path.join(repoRoot, rel)).isFile());
+if (qualityRoots.some((root) => path.isAbsolute(root) || root === '..' || root.startsWith('../'))) {
+  fail('[QualityScan] QUALITY_SCAN_ROOTS contains an unsafe absolute or parent path');
+}
+if (process.env.QUALITY_SCAN_ROOTS) {
+  const missingQualityRoots = qualityRoots.filter((root) => !fs.existsSync(path.join(repoRoot, root)));
+  if (missingQualityRoots.length > 0) {
+    fail(`[QualityScan] Configured QUALITY_SCAN_ROOTS do not exist: ${missingQualityRoots.join(', ')}`);
+  }
+}
+if (qualityScanFiles.some(qualityExcluded)) {
+  fail('[QualityScan] Excluded generated or candidate paths entered the quality scan scope');
+}
+console.log(`✓ Quality scan scope: ${qualityScanFiles.length} files under ${qualityRoots.join(', ')}`);
+if (qualityScopeOnly) {
+  console.log(JSON.stringify({
+    schemaVersion: 1,
+    roots: qualityRoots,
+    excludedPrefixes: qualityExclusions,
+    files: qualityScanFiles,
+    secretAndLicenseScans: 'separate coverage required'
+  }, null, 2));
+  if (errors.length > 0) {
+    console.error(errors.join('\n'));
+    process.exit(1);
+  }
+  process.exit(0);
+}
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 let checkedTextFiles = 0;
@@ -84,7 +130,7 @@ const verMatch = manualText.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)
 if (!verMatch) {
   fail('[Version] Failed to extract authoritative version from 现代 Java 开发手册（凌霄版）.md');
 }
-const expectedVer = verMatch ? verMatch[1] : '2.4.2';
+const expectedVer = verMatch ? verMatch[1] : '2.4.3';
 const escapedVer = expectedVer.replace(/\./g, '\\.');
 
 const levels = new Map([['强制', 'Mandatory'], ['推荐', 'Recommended'], ['参考', 'Reference']]);

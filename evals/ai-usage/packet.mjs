@@ -9,10 +9,63 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 const ref = 'fe0910fdf717399a345476f469146e82bfb551f2';
+const PACKET_PROTOCOL_VERSION = '2.0';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const [action, group, ...args] = process.argv.slice(2);
 const read = file => fs.readFileSync(file, 'utf8');
 const save = (file, obj) => fs.writeFileSync(file, JSON.stringify(obj, null, 2) + '\n', {flag:'wx'});
+const packetScriptPath = fileURLToPath(import.meta.url);
+const packetScriptSha256 = sha(fs.readFileSync(packetScriptPath));
+
+function git(...gitArgs) {
+  return execFileSync('git', gitArgs, {cwd: root}).toString('utf8').trim();
+}
+
+function manualBinding(source, commit) {
+  const rel = '现代 Java 开发手册（凌霄版）.md';
+  const data = source === 'original'
+    ? execFileSync('git', ['show', `${commit}:${rel}`], {cwd: root})
+    : fs.readFileSync(path.join(root, rel));
+  const text = data.toString('utf8');
+  const version = text.match(/^\*\s+\*\*文档版本\*\*：v(\d+\.\d+\.\d+)/m)?.[1] ?? null;
+  return {path: rel, version, commit, sha256: sha(data)};
+}
+
+function runBinding() {
+  let buildBasis = null;
+  if (process.env.EVAL_BUILD_BASIS) {
+    try { buildBasis = JSON.parse(process.env.EVAL_BUILD_BASIS); }
+    catch { throw Error('EVAL_BUILD_BASIS must be valid JSON'); }
+  }
+  return {
+    model: process.env.EVAL_MODEL || null,
+    tool: process.env.EVAL_TOOL || null,
+    permissions: process.env.EVAL_PERMISSIONS || null,
+    buildBasis,
+    node: process.version,
+    platform: `${process.platform}/${process.arch}`,
+    packetScriptSha256
+  };
+}
+
+function readHistory(dir) {
+  const log = path.join(dir, 'reads.jsonl');
+  if (!fs.existsSync(log)) return [];
+  return fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean).flatMap(line => {
+    try { return JSON.parse(line).events || []; } catch { return []; }
+  });
+}
+
+function assertRouteFirst(dir, manifest) {
+  if (!manifest.routeRequired) return;
+  const events = readHistory(dir);
+  const routeIndex = events.findIndex(event => event.file === 'rule-routing.md');
+  const referenceIndex = events.findIndex(event => event.file?.startsWith('references/'));
+  if (routeIndex < 0) throw Error('Candidate packet must read rule-routing.md before submission');
+  if (referenceIndex >= 0 && routeIndex > referenceIndex) {
+    throw Error('rule-routing.md must be read before the first reference slice');
+  }
+}
 
 if (action === 'prepare') {
   if (!['original', 'candidate'].includes(group) || !['1', '9'].includes(args[0])) {
@@ -28,7 +81,31 @@ if (action === 'prepare') {
     delete sources['rule-routing.md'];
     delete sources['governance.md'];
   }
-  const manifest = {source: group === 'original' ? ref : 'working-tree', materials: {}, tasks: {}};
+  const source = group === 'original' ? 'original' : 'working-tree';
+  const sourceCommit = group === 'original' ? ref : git('rev-parse', 'HEAD');
+  const manifest = {
+    protocolVersion: PACKET_PROTOCOL_VERSION,
+    source,
+    sourceCommit,
+    routeRequired: group === 'candidate',
+    manual: manualBinding(source, sourceCommit),
+    run: runBinding(),
+    bindingRequirements: [
+      'manual.path/version/commit/sha256',
+      'materials.SKILL.md',
+      'materials.rule-routing.md when routeRequired=true',
+      'tasks.*.hashes.prompt.md',
+      'tasks.*.hashes.fixture-manifest.json and fixture files',
+      'rubrics.*.sha256 and rubricProtocol.sha256',
+      'run.model',
+      'run.tool',
+      'run.permissions',
+      'run.buildBasis',
+      'independentScoring.raterId/independent/rubricSha256'
+    ],
+    materials: {},
+    tasks: {}
+  };
   for (const [name, rel] of Object.entries(sources)) {
     const data = group === 'original' ? execFileSync('git', ['show', ref + ':' + rel], {cwd:root}) :
       fs.readFileSync(path.join(root, rel));
@@ -53,8 +130,15 @@ if (action === 'prepare') {
     }
     manifest.tasks[task] = {id, hashes};
   }
+  manifest.rubrics = Object.fromEntries(Object.values(manifest.tasks).map(({id}) => {
+    const rel = `rubrics/${id}.md`;
+    const data = fs.readFileSync(path.join(here, rel));
+    return [id, {path: rel, sha256: sha(data)}];
+  }));
+  const rubricProtocol = fs.readFileSync(path.join(here, 'rubrics/protocol.md'));
+  manifest.rubricProtocol = {path: 'rubrics/protocol.md', sha256: sha(rubricProtocol)};
   save(path.join(dir, 'manifest.json'), manifest);
-  fs.copyFileSync(fileURLToPath(import.meta.url), path.join(dir, 'packet.mjs'));
+  fs.copyFileSync(packetScriptPath, path.join(dir, 'packet.mjs'));
   console.log(dir);
 } else {
   const manifest = JSON.parse(read(path.join(here, 'manifest.json')));
@@ -85,6 +169,12 @@ if (action === 'prepare') {
       if (task !== '*' && !ids.includes(task)) throw Error(task);
       for (const part of selectors.join(':').split(',')) {
         const [name, section] = part.split('#');
+        const routeWasRead = events.some(event => event.file === 'rule-routing.md') ||
+          readHistory(here).some(event => event.file === 'rule-routing.md');
+        if (manifest.routeRequired && (name.startsWith('references/') || name.match(/^[A-Z]+-\d+$/)) &&
+            !routeWasRead) {
+          throw Error('Read rule-routing.md before reading a reference slice');
+        }
         if (name in manifest.materials && !section) {
           emit(task, name, material(name));
           continue;
@@ -120,6 +210,7 @@ if (action === 'prepare') {
   } else if (action === 'submit') {
     const answers = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
     if (Object.keys(answers).sort().join() !== ids.join() || !ids.every(k => typeof answers[k] === 'string' && answers[k].trim())) throw Error('Supply one answer per task');
+    assertRouteFirst(here, manifest);
     save(path.join(here,'answers.json'),answers);
   } else throw Error('Use start, read or submit');
   fs.appendFileSync(path.join(here,'reads.jsonl'), JSON.stringify({time:new Date().toISOString(),action,events}) + '\n');

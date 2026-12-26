@@ -1,10 +1,10 @@
 ---
 name: modern-java-guidelines
-description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.4.1。覆盖 JDK 8、11、17、21、25 的目标版本判定、JSpecify 空安全、面向数据编程、金额与时间、事务与 Outbox、安全红线、测试和工程门禁。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
+description: 编写、重构、迁移或审查 Java 与 Spring Boot 代码时遵循《现代 Java 开发手册（凌霄版）》v2.4.2。覆盖 JDK 8、11、17、21、25 的目标版本判定、JSpecify 空安全、面向数据编程、金额与时间、事务与 Outbox、安全红线、测试和工程门禁。Use when working on .java, pom.xml, build.gradle, build.gradle.kts, MyBatis XML, Java code review, JDK or Spring Boot upgrades, or static gate setup.
 license: Apache-2.0
 ---
 
-# Modern Java Guidelines（凌霄版 v2.4.1）
+# Modern Java Guidelines（凌霄版 v2.4.2）
 
 在 Java 工程中编写、重构、迁移或审查代码时，先读取规则路由索引（rule-routing.md），再按命中的规则 ID 读取 references/ 对应小节。路由索引负责选择入口，规则正文和项目规则负责最终裁决。
 

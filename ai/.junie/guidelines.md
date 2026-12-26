@@ -1,6 +1,6 @@
-# JetBrains Junie Guidelines — Modern Java (Lingxiao v2.4.1)
+# JetBrains Junie Guidelines — Modern Java (Lingxiao v2.4.2)
 
-将本文件放在项目的 `.junie/guidelines.md`，供 Junie 在生成、修改或审查 Java 代码时遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）v2.4.1。
+将本文件放在项目的 `.junie/guidelines.md`，供 Junie 在生成、修改或审查 Java 代码时遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）v2.4.2。
 ## 规则路由与独立分发
 
 - 仓库包含 `skills/modern-java-guidelines/rule-routing.md` 时，先按项目画像和任务信号读取路由，再按命中规则 ID 读取对应参考小节。文件不在目标仓库时，使用本指引中的规则编号和手册章节，不因路径缺失停住。

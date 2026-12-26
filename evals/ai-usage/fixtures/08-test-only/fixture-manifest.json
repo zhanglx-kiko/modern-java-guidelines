@@ -1,0 +1,9 @@
+{
+  "id": "08-test-only",
+  "description": "Single unit-test assertion change",
+  "files": [
+    "pom.xml",
+    "src/main/java/com/example/price/PriceLabel.java",
+    "src/test/java/com/example/price/PriceLabelTest.java"
+  ]
+}

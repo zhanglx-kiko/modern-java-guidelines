@@ -217,6 +217,141 @@ console.log(
   `${blocks.length} Java samples & version v${expectedVer} alignment across ${versionChecks.length} files`
 );
 
+// 规则路由索引必须落到现有规则与参考切片，且保持体积上限，避免入口退化为第二套规则源。
+const routingRel = 'skills/modern-java-guidelines/rule-routing.md';
+const routingPath = path.join(repoRoot, routingRel);
+if (!visibleGitPaths.has(routingRel)) fail(`[Routing] Missing tracked route index: ${routingRel}`);
+const routingText = fs.readFileSync(routingPath, 'utf8');
+const routingBytes = Buffer.byteLength(routingText, 'utf8');
+if (routingBytes > 12 * 1024) fail(`[Routing] ${routingRel} exceeds 12 KiB (${routingBytes} bytes)`);
+const routeRuleIds = new Set([...routingText.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1]));
+for (const id of routeRuleIds) {
+  if (!seenRules.has(id)) fail(`[Routing] Unknown rule ID in ${routingRel}: ${id}`);
+}
+const importantRoutedRules = [
+  'AGT-03', 'AGT-06', 'AGT-08', 'ARC-01', 'BLD-01', 'CON-08', 'CON-11',
+  'DOP-09', 'EXC-01', 'GATE-01', 'NAM-03', 'NUM-02', 'RES-04', 'SEC-01',
+  'SQL-05', 'TIM-01', 'TST-07', 'TXN-01', 'TXN-04', 'TXN-05', 'TXN-06', 'TXN-07'
+];
+for (const id of importantRoutedRules) {
+  if (!routeRuleIds.has(id)) fail(`[Routing] Important rule ${id} has no route entry`);
+}
+const routeReferences = [...routingText.matchAll(/`(references\/[A-Za-z0-9_.-]+\.md)`/g)].map((m) => m[1]);
+for (const rel of new Set(routeReferences)) {
+  if (!visibleGitPaths.has(`skills/modern-java-guidelines/${rel}`)) {
+    fail(`[Routing] Missing referenced slice: skills/modern-java-guidelines/${rel}`);
+  }
+}
+// 每个路由行必须把规则落到定义所在的切片和小节。只检查“规则 ID 存在”会让
+// 反模式黑名单或附录中的重复引用遮蔽错误落点，进而让按路由读取的代理找不到正文。
+const chineseChapter = new Map([
+  ['一', '1'], ['二', '2'], ['三', '3'], ['四', '4'], ['五', '5'],
+  ['六', '6'], ['七', '7'], ['八', '8'], ['九', '9'], ['十', '10']
+]);
+const ruleDefinitions = new Map();
+for (const rel of new Set(routeReferences)) {
+  const source = fs.readFileSync(path.join(repoRoot, 'skills/modern-java-guidelines', rel), 'utf8');
+  let section = null;
+  for (const line of source.split(/\r?\n/)) {
+    const heading = line.match(/^#{2,3}\s+(.+?)\s*$/);
+    if (heading) {
+      const text = heading[1];
+      const numeric = text.match(/^(\d+(?:\.\d+)*)\b/);
+      const chapter = text.match(/^第([一二三四五六七八九十]+)章/);
+      section = numeric?.[1] ?? (chapter ? chineseChapter.get(chapter[1]) : null) ??
+        (text === '工程接入执行标准' ? text : section);
+    }
+    const rule = line.match(/^\d+\.\s+\*\*\[([A-Z]+-\d+)\]【/);
+    if (rule) ruleDefinitions.set(rule[1], { rel, section });
+  }
+}
+const routeTargetLines = routingText.split(/\r?\n/).filter((line) => line.startsWith('| ') && line.includes('references/'));
+const routeTargetRuleIds = new Set();
+for (const line of routeTargetLines) {
+  const cells = line.split('|');
+  const targetCell = cells[2] ?? '';
+  const ids = [...targetCell.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1]);
+  let previousSlice = null;
+  const targets = [];
+  for (const match of targetCell.matchAll(/(references\/[A-Za-z0-9_.-]+\.md|同文件)`?\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)/g)) {
+    const slice = match[1] === '同文件' ? previousSlice : match[1];
+    if (!slice) fail(`[Routing] “同文件” appears before a slice in: ${line}`);
+    previousSlice = slice;
+    targets.push({ slice, section: match[2] });
+  }
+  if (!ids.length || !targets.length) continue;
+  for (const id of ids) {
+    routeTargetRuleIds.add(id);
+    const definition = ruleDefinitions.get(id);
+    if (!definition) fail(`[Routing] Rule ${id} has no parsed definition`);
+    const matched = targets.some(({ slice, section: expected }) =>
+      definition.rel === slice && (definition.section === expected ||
+        (expected.includes('.') && definition.section?.startsWith(`${expected}.`))));
+    if (!matched) {
+      fail(`[Routing] Rule ${id} is routed to the wrong slice or section in: ${line}`);
+    }
+  }
+}
+if (!routeTargetRuleIds.size) fail(`[Routing] No rule-to-section targets found in ${routingRel}`);
+console.log(`✓ Checked rule routing index (${routingBytes} bytes, ${routeRuleIds.size} rule IDs, ${new Set(routeReferences).size} slices)`);
+
+// 评测题面与夹具必须一一对应，夹具清单中的文件不得漂移或缺失。
+const evalRoot = path.join(repoRoot, 'evals/ai-usage');
+const promptDir = path.join(evalRoot, 'prompts');
+const fixtureDir = path.join(evalRoot, 'fixtures');
+const promptFiles = fs.readdirSync(promptDir).filter((f) => /^\d{2}-.+\.md$/.test(f)).sort();
+const fixtureDirs = fs.readdirSync(fixtureDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+if (promptFiles.length !== fixtureDirs.length) {
+  fail(`[Eval] Prompt/fixture count mismatch: ${promptFiles.length} prompts vs ${fixtureDirs.length} fixtures`);
+}
+for (const promptFile of promptFiles) {
+  const prefix = promptFile.slice(0, 2);
+  const fixtureName = fixtureDirs.find((name) => name.startsWith(`${prefix}-`));
+  if (!fixtureName) {
+    fail(`[Eval] Missing fixture for prompt ${promptFile}`);
+    continue;
+  }
+  const manifestRel = `evals/ai-usage/fixtures/${fixtureName}/fixture-manifest.json`;
+  const manifestPath = path.join(repoRoot, manifestRel);
+  if (!fs.existsSync(manifestPath)) {
+    fail(`[Eval] Missing fixture manifest: ${manifestRel}`);
+    continue;
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch {
+    fail(`[Eval] Invalid fixture manifest JSON: ${manifestRel}`);
+    continue;
+  }
+  if (manifest.id !== fixtureName || !Array.isArray(manifest.files) || manifest.files.length === 0) {
+    fail(`[Eval] Invalid fixture manifest identity or files: ${manifestRel}`);
+    continue;
+  }
+  for (const relFile of manifest.files) {
+    if (typeof relFile !== 'string' || relFile.startsWith('/') || relFile.includes('..')) {
+      fail(`[Eval] Unsafe manifest path in ${manifestRel}: ${relFile}`);
+      continue;
+    }
+    if (!fs.existsSync(path.join(fixtureDir, fixtureName, relFile))) {
+      fail(`[Eval] Manifest file missing from ${fixtureName}: ${relFile}`);
+    }
+  }
+}
+for (const rel of [
+  'evals/ai-usage/runs/pilot-round-1.md',
+  'evals/ai-usage/runs/pilot-round-2.md',
+  'evals/ai-usage/runs/full-baseline.md',
+  'evals/ai-usage/runs/fixture-validation.md',
+  'evals/ai-usage/runs/phase-4-stop-conditions.md'
+]) {
+  if (!visibleGitPaths.has(rel)) fail(`[Eval] Missing required run record: ${rel}`);
+}
+console.log(`✓ Checked AI evaluation inputs (${promptFiles.length} prompts, ${fixtureDirs.length} fixtures)`);
+
 // 3. 校验 SKILL.md Frontmatter（兼容多行标量与嵌套映射）与 agents/openai.yaml 规范
 const skillMdPath = path.join(repoRoot, 'skills/modern-java-guidelines/SKILL.md');
 const skillMd = fs.readFileSync(skillMdPath, 'utf8');
@@ -356,6 +491,9 @@ const mdFilesToVerify = [
   'ai/.cursor/rules/lingxiao-java.mdc',
   'ai/.cursor/rules/lingxiao-java.en.mdc',
   'skills/modern-java-guidelines/SKILL.md',
+  'skills/modern-java-guidelines/rule-routing.md',
+  'docs/ai-governance.md',
+  'evals/ai-usage/README.md',
   ...fs
     .readdirSync(path.join(repoRoot, 'skills/modern-java-guidelines/references'))
     .map((f) => `skills/modern-java-guidelines/references/${f}`)

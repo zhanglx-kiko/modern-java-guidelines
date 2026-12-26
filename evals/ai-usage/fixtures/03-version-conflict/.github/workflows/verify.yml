@@ -1,0 +1,7 @@
+name: verify
+on: [push]
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - run: mvn -B -Dmaven.compiler.release=17 test

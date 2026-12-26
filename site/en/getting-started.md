@@ -13,12 +13,11 @@ This guide covers integrating the **Modern Java Development Manual (Lingxiao Edi
 
 ## 1. Connect AI Coding Tools
 
-### Option 1: Commit Repository-Level Instructions (Recommended for English-Only & Team Repos)
+### Option 1. Use repository instructions
 
-Version-controlled repository instructions cover Claude Code, Codex, Antigravity, Cursor, JetBrains Junie, and GitHub Copilot:
+Choose one file per tool and language from the table. If the destination already exists, merge the relevant rules and keep the repository’s own constraints. For Cursor, retain the file patterns in the rule header.
 
-1. **English-only repositories** can copy [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) **standalone**. Each file inlines the full JDK 8/11/17/21/25 boundaries, 4-layer dependency rules, Spring Boot / Jakarta / Jackson 3 namespaces, transaction/concurrency/SSRF guardrails, and test import whitelists without requiring the Chinese manual file (for JetBrains Junie in English repos, copy [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md) to `.junie/guidelines.md`).
-2. **Bilingual or Chinese repositories** using the `(Chinese)` templates below (or teams wanting agents to look up full clause code samples locally) should also copy [`现代 Java 开发手册（凌霄版）.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) with its original filename to the repository root.
+Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |
@@ -32,16 +31,25 @@ Version-controlled repository instructions cover Claude Code, Codex, Antigravity
 | Cursor (Chinese) | [`ai/.cursor/rules/lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie (Chinese) | [`ai/.junie/guidelines.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.junie/guidelines.md) | `.junie/guidelines.md` |
 
-### Option 2: Install the Cross-Project Agent Skill
+### Option 2. Install the Agent Skill across projects
 
-For tools supporting the Agent Skills specification (Claude Code, Codex, Antigravity, Cursor), install `modern-java-guidelines` via Node.js:
+For Claude Code, Codex, Antigravity or Cursor with Agent Skills support, run the following command with Node.js and access to GitHub. Choose the English repository file above for English-only environments.
 
 ```bash
 npx skills add zhanglx-kiko/modern-java-guidelines
 ```
 
-- **Language Note**: `SKILL.md`, `references/`, and `agents/openai.yaml` in this skill are authored in Chinese; bilingual LLMs follow them accurately across projects, while strictly English-only setups should prefer Option 1 above.
-- **Offline / Air-Gapped Setup**: Copy [`skills/modern-java-guidelines/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) directly into `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex, Antigravity, Cursor; on Windows, `~` resolves to `%USERPROFILE%`). If both the global Skill and a repo file are present, repository-specific rules take precedence.
+For offline use, copy the entire [skills/modern-java-guidelines/](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) directory into the tool's skills folder, such as ~/.claude/skills/ for Claude Code or ~/.agents/skills/ for Codex. Keep SKILL.md, rule-routing.md, and references/ together, and preserve the modern-java-guidelines/ subdirectory. On Windows, ~ denotes %USERPROFILE%.
+
+The Skill is written in Chinese. Start with [SKILL.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/SKILL.md), then use [rule-routing.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/rule-routing.md) to select the relevant rule IDs and sections in references/. Read only what the task needs. For support commitments or acceptance criteria, use AGT-03, AGT-06, and GATE-01 in [references/ai-guardrails-and-gates.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/references/ai-guardrails-and-gates.md). The package works offline without an extra manual or docs/ directory. If the target repository has no docs/ai-governance.md, use the Skill's built-in guardrails and these reference rules without stopping or weakening them. Repository-specific constraints still apply.
+
+### Check which rules are active
+
+Open a Java module in a new session and ask the assistant to do a read-only check.
+
+> Can this module use a Java `record`? Name the instruction file and edition you used, the build file and setting that determine the target release, and the rule you consulted. Flag missing evidence.
+
+Check the response against the module’s `pom.xml` or `build.gradle(.kts)` and any inherited settings. With the Skill, verify that the assistant followed `rule-routing.md` to a specific section. With a standalone file, check the cited passage in that file. If the assistant only reports the host JDK or cannot locate the instructions, check the installation path and file scope before relying on the result.
 
 ---
 
@@ -108,6 +116,7 @@ Run these commands from the repository root. The last two require PowerShell 7. 
 ```bash
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
 mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=LockedTransactionExecutorTest" test
 mvn -f examples/pom.xml -B verify
 pwsh -File ./scripts/verify-pmd-examples.ps1
 pwsh -File ./scripts/verify-mysql.ps1
@@ -115,8 +124,9 @@ pwsh -File ./scripts/verify-mysql.ps1
 
 - The [order-coupon tests](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/order/application) run 22 cases on H2 by default. They cover database-time expiry, full and excessive discounts, existing discounts, corrupt amounts, exact identifiers, contention, rollback and replay with the original key.
 - [Recovery tests](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) run 6 cases. Check that stale writes affect zero rows, a failed report rolls back the checkpoint, interrupted registration reconciles by original ID, and a cursor cannot skip unfinished work. The tests use a controlled clock and a separate database as a storage double. They simulate expiry and interruption without restarting a process or calling an object store.
-- `verify` runs 54 tests in total, including 8 ArchUnit checks, plus NullAway, Spotless and PMD. The PMD script checks 12 expected diagnostics and rejects any additional ones. The sample does not run Lombok annotation processing.
-- The MySQL script runs the same 28 cases and one [upgrade test](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java) in a disposable `mysql:8.4.11` container, for 29 tests. Connector/J is test-only. Read the [upgrade guide](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README_EN.md#3-upgrade-an-existing-order-coupon-sample) before applying the migration to a copy of an older schema.
+- The six [lock ordering tests](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/LockedTransactionExecutorTest.java) use a recording lock and transaction manager to check [`LockedTransactionExecutor`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/main/java/com/lingxiao/order/application/LockedTransactionExecutor.java) (`[CON-08]`). They cover release after commit or rollback, rejection of an active outer transaction, lock contention, interruption and release failure. They do not exercise a distributed lock service.
+- `verify` runs 60 tests (18 compliant examples, 28 H2 integration tests, 6 lock ordering tests and 8 ArchUnit checks), plus NullAway, Spotless and PMD. The PMD script checks 12 expected diagnostics and rejects any additional ones. The sample does not run Lombok annotation processing.
+- The MySQL script runs the 22 coupon and 6 recovery cases and one [upgrade test](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java) in a disposable `mysql:8.4.11` container, for 29 tests. Connector/J is test-only. Read the [upgrade guide](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README_EN.md#3-upgrade-an-existing-order-coupon-sample) before applying the migration to a copy of an older schema.
 
 `[COL-05]` allows explicit integer-literal capacities (such as `new HashMap<>(16)`, no diagnostic), flags `new HashMap<>(orderNos.size())` for manual rewrite, and provides an `Alt+Enter` quick-fix on both target-typed diamond `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))` (non-`var`) and explicit-type `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` calls to `HashMap.newHashMap(orderNos.size())` (`HashMap.<K, V>newHashMap(orderNos.size())` when type arguments are explicit) on JDK 21+:
 

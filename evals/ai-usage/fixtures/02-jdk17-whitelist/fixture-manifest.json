@@ -1,0 +1,9 @@
+{
+  "id": "02-jdk17-whitelist",
+  "description": "JDK 17 transition whitelist",
+  "files": [
+    ".java-version",
+    "pom.xml",
+    "src/main/java/com/example/text/TextSummary.java"
+  ]
+}

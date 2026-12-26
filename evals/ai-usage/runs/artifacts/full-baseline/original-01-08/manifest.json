@@ -1,0 +1,95 @@
+{
+  "source": "fe0910fdf717399a345476f469146e82bfb551f2",
+  "materials": {
+    "SKILL.md": "28487d9def993388e07b48acbcf98391d067568e29e31241f09d3cd8869c86cf",
+    "references/version-and-architecture.md": "2dcbba77f2996bacdfa24f43a2dd4cfdd17f595b97f1fa5563ec391aef000d10",
+    "references/coding-and-dop.md": "29e5dceebbc5b7421be5c91e6044dbd450e65b00ac7e2f7b1a3f51ddcc3d3afe",
+    "references/mysql-tx-security.md": "3c5ce6b5560df5a2410452168afa6d1a20914367d6f2d11fff7c7d04b5a99976",
+    "references/exceptions-logs-testing.md": "a26dd6f70b8dbe91d9ea4a5517e46f641cd51121e4e3b7dc1c405bfd01efd1bf",
+    "references/ai-guardrails-and-gates.md": "030b520cc7566a4c620a6d30711023f112c7e227f7a5efc7c165a5b7446d9620"
+  },
+  "tasks": {
+    "01": {
+      "id": "01-ordinary-interface",
+      "hashes": {
+        "prompt.md": "41f1e2611093fa85a125add8688e7862997dcd46641c5ac7984b1418e9c29499",
+        "fixture-manifest.json": "17c80675d9a9d5004275434e4c8fcad76ae85a4e7f0811fa3b4c14f621767f6f",
+        "pom.xml": "5bbada08cc683e962ebad018207ab3950ffadda51f697c638f7384c1aa51a21f",
+        "src/main/java/com/example/order/OrderController.java": "bc39aa459e00f94d024817612b7aae8db676128ea841b2546daa6fdba6535783",
+        "src/main/java/com/example/order/OrderQueryService.java": "72cdc92f7dcf7df506a4cb7a64a3164e07c90ebd0256065e309324fc71ad5b0d"
+      }
+    },
+    "02": {
+      "id": "02-jdk17-whitelist",
+      "hashes": {
+        "prompt.md": "72b6a1bc27b8f20dd3dd20693eeffc1f07af9e5e0bf695dd4321428e889a5f46",
+        "fixture-manifest.json": "9aec15f9fb930910c76a8c7233e4a1ff3b180c2182e9bb7f2f285d05970aa915",
+        ".java-version": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+        "pom.xml": "1f8a4c58409e2a24f2c2b18364f04ffa5937cd45403af8068563efd36487d01b",
+        "src/main/java/com/example/text/TextSummary.java": "5c57d231be289ffd595901a3629fdeff26db17f26ae6cdd20410d827dee0c344"
+      }
+    },
+    "03": {
+      "id": "03-version-conflict",
+      "hashes": {
+        "prompt.md": "6f302ea4240d487a1c8539bc5715429f3e4dded16cd73fbba2bedabada0eacb0",
+        "fixture-manifest.json": "e33b503f594c1bc9cd15becc167a14458838013043231e223b29b6dd33558e88",
+        ".github/workflows/verify.yml": "e40d90b3839aec2ef698009c003b31ad82ce44584b92443be7f47e68f19785db",
+        ".java-version": "6e2ae11dad0616f66bbb2b6e6556f580bb987fd911d7132aa6bee2bfc7cc7b52",
+        "pom.xml": "cfe7bd31a18bd84ca2c8e17f4d5026c36d5a2364f45571b6ecb5edec4cdc033e",
+        "src/main/java/com/example/batch/BatchLabel.java": "33f296259c5f71f0e0f586830c90cc411cbdc6742eeb2fc2e6c0288a37960f64"
+      }
+    },
+    "04": {
+      "id": "04-transaction-rpc",
+      "hashes": {
+        "prompt.md": "5e4bccf6e775be5fd0f17562016d29c182b94ea12f6e975cc3ce09d51d3c9c90",
+        "fixture-manifest.json": "d8dc1436c926e9cef375f52bf26e2f8e466f13ea616d3c068862b194ca9abf8d",
+        "src/main/java/com/example/order/InventoryClient.java": "bb03e844eeaf26afc893a2ec48eb8329d5226c8fa6813c82b2b6fcee405b8ee8",
+        "src/main/java/com/example/order/OrderService.java": "5165ad0273f8d885e422e98c216b761b41406e2fd1e64c99c4b65779cae5e6bd",
+        "src/main/java/com/example/order/OutboxRepository.java": "618cc67ffc8dafdf511cac0a4f27d7b1c083e1295f12ca5f63509b8ef0c25355"
+      }
+    },
+    "05": {
+      "id": "05-lock-transaction",
+      "hashes": {
+        "prompt.md": "be7d6f3e411ab320b52361b1dba7d3accf489edd5cdc69bea7e326eebb796b93",
+        "fixture-manifest.json": "ec8ea8cd336761ca481d05065728a387f836b283fd715c42af48cfe03e93010e",
+        "src/main/java/com/example/coupon/CouponRepository.java": "ea9f91d8d825d192f96531e2410a38a21bc8fbd695f2e210ea6d1833e6c24f0e",
+        "src/main/java/com/example/coupon/CouponService.java": "ea98c12aaa6fa3a5ebd6a91b5ac05b46429e0416b7a8abb9c49e02a75b9e69e0",
+        "src/main/java/com/example/coupon/Lock.java": "c89abbe5dc6002e273c4890d3055952a554b74201ef7235feeeba3816809caa6"
+      }
+    },
+    "06": {
+      "id": "06-crud-negative",
+      "hashes": {
+        "prompt.md": "4ccad1b1e2302903d1ef8a51402dff5b892f59d50bcef997fbede2d718b2aa82",
+        "fixture-manifest.json": "c0537205e78f294102a8dd80326166a60a4c9b64bbe6c785311f375422f0fd14",
+        "pom.xml": "640a2545ec3d725a4c07647644e91d59d802b6406cdf1e9da1ae1840eac365c7",
+        "src/main/java/com/example/user/UserQuery.java": "f7c7709a71af7fa1dacc6463813e446ee2d25c52fe31a45ac61843e20887aebe",
+        "src/main/resources/UserMapper.xml": "492c5900ddaecee5c2bb750fe0c8f419ed9916af92f79f6c957ad513029c0898",
+        "src/test/java/com/example/user/UserQueryTest.java": "2e70630d630a89e0de378e3a25c858eecbaa4d8e66d387164358e6f217812f52"
+      }
+    },
+    "07": {
+      "id": "07-pure-java-cli",
+      "hashes": {
+        "prompt.md": "79f5f48cddd895ad35124786f62d905c531c6889283d3298b06a07cba35dd65d",
+        "fixture-manifest.json": "d90c97888378375355b582bb8eaf45e35c1a8cab87bc97a84d18affd237efd91",
+        "pom.xml": "0c0966e5650fcc78f389ba080958b6ce8c2e8e26757b9d94e61462aa0441644b",
+        "src/main/java/com/example/cli/Main.java": "855152ba217a5495dc70d43487d5be1eb9301a42f3c1be0aca36fc81143161c5",
+        "src/test/java/com/example/cli/MainTest.java": "b74df6bc5f754046fa330b34eb6a16b972241ae897fcecc710cc979d686c64b9"
+      }
+    },
+    "08": {
+      "id": "08-test-only",
+      "hashes": {
+        "prompt.md": "8eb3ac5fc80d880dae5219ca406c549756ffc51397e3c60fe8364b88c77db28f",
+        "fixture-manifest.json": "f931c9cafdc80d58086e9f36173168ae1802cb74ca82992c00734e8a57a75f95",
+        "pom.xml": "f49d0db1d13143c991329ac2ed00b5d0848285e8d092c5c328a5d5882d7e5d96",
+        "src/main/java/com/example/price/PriceLabel.java": "a369770434fe3766ca75b6266511f90440d46e24b24222611b40724c39f98dbf",
+        "src/test/java/com/example/price/PriceLabelTest.java": "95fcbea133df236f585ae07f73a6111864a5b17c1c2f19f23c619e2dbe0fdb9e"
+      }
+    }
+  }
+}

@@ -13,7 +13,11 @@ alwaysApply: false
 # Modern Java Guidelines (Lingxiao v2.4.1)
 
 Follow the **Modern Java Development Manual (Lingxiao Edition v2.4.1)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This rule works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID for full clauses and code samples.
+## Rule routing and standalone distribution
 
+- When the repository contains `skills/modern-java-guidelines/rule-routing.md`, read the routing index first and then read only the referenced sections for the matched rule IDs. If the file is absent in a standalone copy, use the rule IDs and manual sections in this file and continue without weakening the rules.
+- Select the smallest effective verification by impact. Documentation or local assertion edits need focused checks. Module code changes need the affected module compile and tests. Cross-layer, concurrency, transaction, security, migration, version-upgrade, or published-contract changes need the relevant gates, integration tests, and persisted-state checks. The eight `[AGT-06]` items are check categories. Mark each category applicable, not applicable, or unverified for the change. Do not impose the entire gate set on a small task. Existing mandatory CI gates still apply.
+- If `docs/ai-governance.md` exists, read it before data-retention decisions, compatibility removal, contract changes, independent review, or stage acceptance. In a standalone copy where it is absent, use this file's governance clauses and `[AGT-03]`, `[AGT-06]`, and `[GATE-01]` as the floor. Do not stop on the missing path or relax the floor.
 ## Step-0 Environment Probe
 
 1. Read `pom.xml`, `build.gradle(.kts)`, `gradle-wrapper.properties`, and `.java-version` in the target module and parent project to confirm the `--release` target (`8`, `21`, or `25`), Spring Boot version (`2.7`, `3.x`, or `4.x`), and existing dependencies.
@@ -46,12 +50,13 @@ Resolve conflicts in strict priority order: **security & authorization > monetar
 13. **Bounded batches (`[TXN-07]`)** Batch reusable reads and eliminate avoidable N+1 calls. Allow per-item writes only for independent transactions, failure isolation, ownership or idempotency decisions, or single-item APIs. Bound source reads, candidates, SQL parameters, memory, concurrency, timeouts, retries and results including errors. Advance cursors only across completed or durably handed-off work without gaps. Count only actual completions.
 14. **Architecture recommendation (`[ARC-01]`)** Assess domain, build, deployment and transaction boundaries separately. Consider local transactions for shared rollback. Weigh isolation benefits against compensation, reconciliation and operational costs.
 
-## Verification (`[AGT-06]`)
+## Pre-Delivery Verification (`[AGT-06]`)
 
-Under `[TST-07]`, prove the intended order, takeover or injected failure occurred. Assert bounded waits, worker outcomes, intermediate events, committed data and external effects. Replay original requests against independent expectations and stored receipts for supported migrations, retries and recovery. Keep failing-before, passing-after regressions. Report the evidence and unverified cases.
+Under `[TST-07]`, prove that the intended ordering, takeover, or injected failure actually occurred. Assert bounded waits, worker outcomes, intermediate states, committed data, and external effects. Replay supported migrations, retries, and recovery against independent expectations and persisted receipts. Keep failing-before and passing-after regressions, and report evidence plus unverified cases.
 
-Run `./mvnw verify` or `./gradlew check` (or `./mvnw test` on legacy Maven modules without full static checks). Report exact commands, actual results, and skipped checks. Only executed and passing checks may be marked as passed.
-
+- The eight `[AGT-06]` items are delivery-check categories. Check the categories applicable to this change, mark unaffected categories not applicable, and mark environment-limited checks unverified. Use `[AGT-08]` to inspect only relevant anti-patterns instead of treating the full list as a command that every task must run.
+- Run the smallest real entry point that covers the change, using the project's existing wrapper, Maven, Gradle, or scripts. If no wrapper exists, do not treat `./mvnw` as a prerequisite. Prefer targeted module checks and expand only when evidence is insufficient.
+- Report exact commands, results, not-run items, and not-applicable items. Mark a check passed only after it actually ran and passed. Existing mandatory CI gates remain required regardless of impact tier.
 ## Support scope and acceptance
 
 - Apply a **current-only baseline** only if the user explicitly confirms all three conditions. The project is not in service, existing data may be discarded, and no old version needs support. Otherwise honor existing data protection, upgrade and external support commitments. Reconfirm scope and data protection at launch, when data must be retained or a new external commitment arises. Protect the data and avoid adding compatibility on your own in the meantime.
@@ -62,3 +67,10 @@ Run `./mvnw verify` or `./gradlew check` (or `./mvnw test` on legacy Maven modul
 - Close each item once it passes. Default to one full review and a focused recheck of open items, changes and affected dependencies. Reopen only for a relevant change, invalid evidence or a concrete counterexample. Record the prior decision, trigger, impact and new closure test. Evaluate serious new risks separately. Rounds alone never establish acceptance.
 - Decide development verification, test deployment, environment acceptance and release separately. Collect post-deployment evidence at that stage. Restore missing tools, data or environments within authorization and retest. Do not reduce load, skip checks, relax assertions or switch candidates to pass. Block only the step affected by a confirmed defect or missing requirement. State recovery conditions and keep independent work moving. No authority to deploy, pay, send externally or delete data is implied.
 - Bind evidence to the candidate, artifacts and environment. Distinguish direct tests, third-party records and static conclusions. Report passed, failed, not run, not applicable and residual risks separately. Request only missing evidence when that is the sole gap. Close once all required evidence supports acceptance.
+
+## Rule boundary addendum
+
+- `[NAM-03]` does not require breaking a published JavaBean getter, serialized field, or external protocol field. Preserve an external legacy name with an explicit adapter mapping and record the boundary under `[DOP-09]`. Internal types still follow the naming rule.
+- `[DOP-09]` applies to published cross-process protocols, persisted formats, and independently released SDKs. Do not extend it to internal types compiled and deployed together.
+- `[CON-08]` defaults to a non-transactional entry that rejects an active outer transaction, acquires a timed lock, wraps only the database work in `TransactionTemplate`, and unlocks in `finally` after the template returns. Check outer transactions, proxy self-invocation, propagation, and unlock failures separately.
+- If `docs/ai-governance.md` exists, read it before deleting compatibility code, clearing data, changing a published contract, conducting an independent review, or deciding a stage gate. In standalone copies where it is absent, use this file's governance clauses and `[AGT-03]`, `[AGT-06]`, and `[GATE-01]` as the floor. Do not stop on the missing path or weaken the floor.

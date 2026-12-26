@@ -1,0 +1,8 @@
+<mapper namespace="com.example.user.UserMapper">
+    <select id="findPage" resultType="map">
+        SELECT id, nickname FROM users
+        <where>
+            <if test="nickname != null and nickname != ''">AND nickname = #{nickname}</if>
+        </where>
+    </select>
+</mapper>

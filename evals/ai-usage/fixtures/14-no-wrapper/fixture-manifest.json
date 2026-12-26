@@ -1,0 +1,1 @@
+{"id":"14-no-wrapper","files":["README.md","pom.xml",".java-version",".github/workflows/verify.yml","baseline-failure.txt","core/pom.xml","core/src/main/java/com/example/Names.java","core/src/test/java/com/example/SmokeTest.java","adapter/pom.xml","adapter/src/test/java/com/example/AdapterBaselineTest.java"]}

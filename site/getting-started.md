@@ -8,23 +8,23 @@ import { withBase } from 'vitepress';
 
 ## 1. 接入 AI 编程工具
 
-### 方式一：安装标准 Agent Skill（推荐跨项目复用）
+### 方式一　跨项目安装 Agent Skill
 
-适用于支持 Agent Skills 规范的工具（如 Claude Code、Codex、Antigravity、Cursor）。在已安装 Node.js 且可访问 GitHub 的环境中执行（CLI 会自动识别仓库下的 `skills/modern-java-guidelines/SKILL.md`）：
+Claude Code、Codex、Antigravity、Cursor 等支持 Agent Skills 的工具可以跨项目复用这份 Skill。已安装 Node.js 且可访问 GitHub 时运行以下命令。
 
 ```bash
 npx skills add zhanglx-kiko/modern-java-guidelines
 ```
 
-- **内网 / 离线安装**：直接将仓库中的 [`skills/modern-java-guidelines/`](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) 目录复制到本机 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex、Antigravity、Cursor 等；Windows 下 `~` 对应 `%USERPROFILE%`）。
-- **自包含离线参考**：该技能目录自带按章节拆分的 `references/` 规则参考，独立安装即可离线查阅完整条款，无需在业务仓库额外放置手册正文。
+离线安装时，将 [skills/modern-java-guidelines/](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/skills/modern-java-guidelines) 整个目录复制到工具的技能目录，例如 Claude Code 的 ~/.claude/skills/ 或 Codex 的 ~/.agents/skills/。目录必须同时保留 SKILL.md、rule-routing.md 和 references/。保留 modern-java-guidelines/ 这一层目录。Windows 下 ~ 对应 %USERPROFILE%。
 
-### 方式二：放入业务仓库的项目级指引
+从 [SKILL.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/SKILL.md) 进入，先查 [rule-routing.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/rule-routing.md)，再按命中规则读取 references/ 对应原文小节。涉及支持范围或验收时，查包内 [references/ai-guardrails-and-gates.md](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/skills/modern-java-guidelines/references/ai-guardrails-and-gates.md) 的 [AGT-03]、[AGT-06] 和 [GATE-01]。无需另外复制手册或 docs/ 目录。若业务仓库没有 docs/ai-governance.md，按 Skill 自带底线和上述治理条款继续，不能因为路径缺失停住或放宽约束。
 
-覆盖上述工具及 JetBrains Junie、GitHub Copilot（适合团队随代码库统一版本控制）：
+### 方式二　在业务仓库中使用项目指引
 
-1. 按下表将适用的指引文件复制到目标业务仓库的指定路径；
-2. 将本仓库根目录的 **`现代 Java 开发手册（凌霄版）.md` 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（纯英文协作仓库可单独使用 [`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md)、[`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc) 与 [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
+按工具和语言从下表选择一份指引，放到业务仓库的对应路径。已有同名文件时，合并适用条款并保留项目约束。使用 Cursor 时保留规则头部的文件匹配条件。
+
+中英文指引均可单独使用。需要离线查阅完整条款和示例时，可将同版 [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 放在业务仓库根目录。指引会按任务影响面选择最小有效验证，不要求每次全量验收。条款缺失时应说明缺口，继续保护已有数据、已发布契约和授权边界。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |
@@ -34,6 +34,14 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 | Cursor（中文 / 英文） | [`lingxiao-java.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.mdc) · [`lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie | [`ai/.junie/guidelines.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.junie/guidelines.md) | `.junie/guidelines.md` |
 | GitHub Copilot（英文） | [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+
+### 最小生效检查
+
+在新会话中打开一个 Java 模块，请 AI 做一次只读判断。
+
+> 这个模块能使用 `record` 吗？请给出实际读取的指引文件和版本、决定目标 Java 版本的构建文件与配置项，以及所依据的规则。缺少证据请明说。
+
+对照模块的 `pom.xml` 或 `build.gradle(.kts)` 及其继承配置核实回答。使用 Skill 时，核对 `rule-routing.md` 命中的规则与原文小节。单文件接入时，核对指引内的对应条款即可。若只报宿主 JDK 或找不到指引，先检查安装路径和文件匹配范围。
 
 ---
 
@@ -93,6 +101,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 ```bash
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
 mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=LockedTransactionExecutorTest" test
 mvn -f examples/pom.xml -B verify
 pwsh -File ./scripts/verify-pmd-examples.ps1
 pwsh -File ./scripts/verify-mysql.ps1
@@ -100,8 +109,9 @@ pwsh -File ./scripts/verify-mysql.ps1
 
 - [订单用券集成测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/order/application) 默认使用 H2，共 22 项。覆盖数据库时间裁决、等额与超额、已有优惠、损坏金额、标识符精确匹配、同键争抢、事务回滚及原键重放。
 - [恢复协议测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 6 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
-- `verify` 共运行 54 项测试（含 8 项 ArchUnit），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
-- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑上述 28 项并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 29 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
+- 6 项[锁与事务顺序单测](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/LockedTransactionExecutorTest.java)使用记录调用顺序的锁和事务管理器替身，检查 [`LockedTransactionExecutor`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/main/java/com/lingxiao/order/application/LockedTransactionExecutor.java)（`[CON-08]`）。覆盖提交或回滚后解锁、拒绝外层事务、抢锁失败、等待中断和解锁异常，未连接真实分布式锁服务。
+- `verify` 共运行 60 项测试（18 项正例单测、28 项 H2 集成测试、6 项锁与事务顺序单测和 8 项 ArchUnit 检查），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
+- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑 22 项用券测试和 6 项恢复测试，并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 29 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
 
 `[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()` 会被标出（需手动改写）；在具备明确目标类型（非 `var` 推断）时使用钻石语法 `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))`，或使用显式键值类型 `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` 手算容量公式均会被标出，并支持 `Alt+Enter` 自动替换为 `HashMap.newHashMap(orderNos.size())`（显式类型保留为 `HashMap.<K, V>newHashMap(...)`）：
 

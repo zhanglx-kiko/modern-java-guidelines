@@ -1,0 +1,10 @@
+{
+  "id": "03-version-conflict",
+  "description": "Conflicting Java version signals",
+  "files": [
+    ".github/workflows/verify.yml",
+    ".java-version",
+    "pom.xml",
+    "src/main/java/com/example/batch/BatchLabel.java"
+  ]
+}

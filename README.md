@@ -50,24 +50,23 @@
 
 ## 接入 AI 编程工具
 
-### 方式一：一键安装标准 Agent Skill（支持跨项目复用）
+### 方式一　跨项目安装 Agent Skill
 
-适用于支持 Agent Skills 规范的工具（如 Claude Code、Codex、Antigravity、Cursor）。仓库提供 [`skills/modern-java-guidelines`](./skills/modern-java-guidelines/SKILL.md)，自带按章节拆分的 `references/` 规则参考，独立安装即可离线查阅完整条款，无需在业务仓库重复放置手册正文。
-
-在已安装 Node.js 且可访问 GitHub 的环境中执行（CLI 会自动识别子目录 `skills/modern-java-guidelines`）：
+Claude Code、Codex、Antigravity、Cursor 等支持 Agent Skills 的工具可以跨项目复用这份 Skill。已安装 Node.js 且可访问 GitHub 时运行以下命令。
 
 ```bash
 npx skills add zhanglx-kiko/modern-java-guidelines
 ```
 
-内网或离线环境可直接将 [`skills/modern-java-guidelines`](./skills/modern-java-guidelines/) 目录复制到本机 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex、Antigravity、Cursor 等；Windows 下 `~` 对应 `%USERPROFILE%`）。
+离线安装时，将 [skills/modern-java-guidelines/](./skills/modern-java-guidelines/) 整个目录复制到工具的技能目录，例如 Claude Code 的 ~/.claude/skills/ 或 Codex 的 ~/.agents/skills/。目录必须同时保留 SKILL.md、rule-routing.md 和 references/。保留 modern-java-guidelines/ 这一层目录。Windows 下 ~ 对应 %USERPROFILE%。
 
-### 方式二：放入业务仓库的项目指引
+从 [SKILL.md](./skills/modern-java-guidelines/SKILL.md) 进入，先查 [rule-routing.md](./skills/modern-java-guidelines/rule-routing.md)，再按命中规则读取 references/ 对应原文小节。涉及支持范围或验收时，查包内 [references/ai-guardrails-and-gates.md](./skills/modern-java-guidelines/references/ai-guardrails-and-gates.md) 的 [AGT-03]、[AGT-06] 和 [GATE-01]。无需另外复制手册或 docs/ 目录。若业务仓库没有 docs/ai-governance.md，按 Skill 自带底线和上述治理条款继续，不能因为路径缺失停住或放宽约束。
 
-覆盖上述工具及 JetBrains Junie、GitHub Copilot（适合随业务代码库统一版本控制）：
+### 方式二　在业务仓库中使用项目指引
 
-1. 按下表将适用的文件复制到目标业务仓库中的指定路径；
-2. 将本仓库根目录的 **[`现代 Java 开发手册（凌霄版）.md`](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 按原文件名复制到目标业务仓库根目录**，供各工具按规则编号查阅适用条件（纯英文协作仓库可单独使用 [`AGENTS.en.md`](./ai/AGENTS.en.md)、[`lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc) 与 [`copilot-instructions.md`](./ai/.github/copilot-instructions.md)；若个人同时安装了全局 Skill，两者规则同源互补，项目特化约束以仓库内文件为准）。
+按工具和语言从下表选择一份指引，放到业务仓库的对应路径。已有同名文件时，合并适用条款并保留项目约束。使用 Cursor 时保留规则头部的文件匹配条件。
+
+中英文指引均可单独使用。需要离线查阅完整条款和示例时，可将同版 [现代 Java 开发手册（凌霄版）](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 放在业务仓库根目录。指引会按任务影响面选择最小有效验证，不要求每次全量验收。条款缺失时应说明缺口，继续保护已有数据、已发布契约和授权边界。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |
@@ -77,6 +76,14 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 | Cursor（中文 / 英文） | [中文规则](./ai/.cursor/rules/lingxiao-java.mdc) · [英文规则](./ai/.cursor/rules/lingxiao-java.en.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie | [项目指引](./ai/.junie/guidelines.md) | `.junie/guidelines.md` |
 | GitHub Copilot（英文） | [仓库指引](./ai/.github/copilot-instructions.md) | `.github/copilot-instructions.md` |
+
+### 最小生效检查
+
+在新会话中打开一个 Java 模块，请 AI 做一次只读判断。
+
+> 这个模块能使用 `record` 吗？请给出实际读取的指引文件和版本、决定目标 Java 版本的构建文件与配置项，以及所依据的规则。缺少证据请明说。
+
+对照模块的 `pom.xml` 或 `build.gradle(.kts)` 及其继承配置核实回答。使用 Skill 时，核对 `rule-routing.md` 命中的规则与原文小节。单文件接入时，核对指引内的对应条款即可。若只报宿主 JDK 或找不到指引，先检查安装路径和文件匹配范围。
 
 ---
 
@@ -138,9 +145,10 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 - **执行命令**：
 
 ```bash
-# 仅运行 §7.3「订单用券」端到端持久化集成测试
+# 分别运行订单用券、恢复协议和锁与事务顺序测试
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
 mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=LockedTransactionExecutorTest" test
 
 # 运行全部示例单测、§7.3 集成测试、ArchUnit 架构门禁及 Spotless / PMD / NullAway 检查
 mvn -f examples/pom.xml -B verify
@@ -156,8 +164,9 @@ pwsh -File ./scripts/verify-mysql.ps1
      - **订单版本冲突回滚、原键重试与同券争抢**：券在事务内更新为 `USED` 且幂等槽写入 `PROCESSING` 后，若并发更新使订单乐观锁条件更新零行命中，抛出 `OrderVersionConflictException` 触发整笔事务回滚——数据库券状态恢复为 `UNUSED`、幂等占位记录一并撤销不留残锁，接口返回 `ORDER_VERSION_CONFLICT`（`A7104`）；调用方随后使用**原幂等键**重试即可在新版本待支付订单上成功核销（若重试前订单已变为 `PAID`，则提交 `ORDER_STATE_CONFLICT` / `A7103` 拒绝回执并支持同键重放）；不同幂等键并发争抢同一张券时至多一单核销成功。
      - **金额和标识符边界**。已有优惠返回可重放的 `A7103`，金额损坏时回滚且不占用幂等键。券码和幂等键区分大小写、重音与 Unicode 组合形式。
   2. [恢复协议测试](./examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 6 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
-  3. **全量 Maven 验证**输出 `Tests run: 54, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`。包含 [18 项正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/)、28 项 H2 集成测试与 [8 项 ArchUnit 架构和范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/)，并执行 NullAway、Spotless 与 PMD 检查。教学反例包 `violations/` 在 Spotless 和常规 PMD 门禁中排除。
-  3. **门禁职责边界**：IDEA 检查方案提供实时 AST/SSR 诊断与 `Alt+Enter` 快修；Maven `verify` 执行编译期空安全、版式导入、PMD 复杂度/最佳实践、四层依赖方向与持久化集成测试；跨服务业务契约演进、真实下游超时及权限边界语义仍需结合人工评审与契约测试把关。
+  3. 6 项[锁与事务顺序单测](./examples/src/test/java/com/lingxiao/order/application/LockedTransactionExecutorTest.java)使用记录调用顺序的锁和事务管理器替身，检查 [`LockedTransactionExecutor`](./examples/src/main/java/com/lingxiao/order/application/LockedTransactionExecutor.java)（`[CON-08]`）。覆盖提交或回滚后解锁、拒绝外层事务、抢锁失败、等待中断和解锁异常，未连接真实分布式锁服务。
+  4. **全量 Maven 验证**输出 `Tests run: 60, Failures: 0, Errors: 0` 与 `BUILD SUCCESS`。包含 [18 项正例单测](./examples/src/test/java/com/lingxiao/guidelines/compliant/)、28 项 H2 集成测试、6 项锁与事务顺序单测和 [8 项 ArchUnit 架构和范围测试](./examples/src/test/java/com/lingxiao/guidelines/arch/)，并执行 NullAway、Spotless 与 PMD 检查。教学反例包 `violations/` 在 Spotless 和常规 PMD 门禁中排除。
+  5. **门禁职责边界**。IDEA 检查方案提供实时 AST/SSR 诊断与 `Alt+Enter` 快修。Maven `verify` 检查编译期空安全、版式导入、PMD 规则、四层依赖方向与事务持久化。跨服务业务契约演进、真实下游超时及权限边界语义仍需人工评审与契约测试。
 
 - **额外 CI 检查**需要 PowerShell 7。[PMD 回归脚本](./scripts/verify-pmd-examples.ps1) 纳入反例包，按类、方法和规则逐项比对 12 条诊断，并要求包括[周期任务正例](./examples/src/main/java/com/lingxiao/guidelines/compliant/PeriodicTask.java)在内的合规源码零告警。[MySQL 脚本](./scripts/verify-mysql.ps1) 需要可运行 Linux 容器的本机 Docker。脚本启动一次性 `mysql:8.4.11`，仅绑定本机回环随机端口，运行 22 项用券测试、6 项恢复测试与 1 项旧表升级测试（`Tests run: 29`），结束后移除容器。仅 `mysql-it` 配置在测试期间引入 Oracle Connector/J 9.6.0。首次使用需能获取镜像和 Maven 依赖。
 

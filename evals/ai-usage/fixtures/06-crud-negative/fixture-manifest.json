@@ -1,0 +1,10 @@
+{
+  "id": "06-crud-negative",
+  "description": "Ordinary MyBatis-style CRUD query",
+  "files": [
+    "pom.xml",
+    "src/main/java/com/example/user/UserQuery.java",
+    "src/main/resources/UserMapper.xml",
+    "src/test/java/com/example/user/UserQueryTest.java"
+  ]
+}

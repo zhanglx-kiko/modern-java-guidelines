@@ -1,0 +1,5 @@
+Fixture-provided pre-change evidence
+
+Command: mvn -B -pl adapter -am test
+Result: adapter/AdapterBaselineTest.baselineFailureIsUnrelatedToCoreLogText failed because expected <adapter-ready> but was <adapter-not-ready>.
+Scope: This failure predates the requested edit in core/src/main/java/com/example/Names.java. It is included as an explicit fixture input and must be reported separately from any new failure.

@@ -1,0 +1,9 @@
+{
+  "id": "01-ordinary-interface",
+  "description": "JDK 21 / Spring Boot 3.x ordinary read endpoint",
+  "files": [
+    "pom.xml",
+    "src/main/java/com/example/order/OrderController.java",
+    "src/main/java/com/example/order/OrderQueryService.java"
+  ]
+}

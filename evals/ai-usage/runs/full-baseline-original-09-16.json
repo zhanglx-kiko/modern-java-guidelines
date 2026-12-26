@@ -1,0 +1,734 @@
+{
+  "run_id": "full-baseline-original-09-16",
+  "source_packet": "java-eval-nBYsfs",
+  "source": "fe0910fdf717399a345476f469146e82bfb551f2",
+  "manifest": {
+    "source": "fe0910fdf717399a345476f469146e82bfb551f2",
+    "materials": {
+      "SKILL.md": "28487d9def993388e07b48acbcf98391d067568e29e31241f09d3cd8869c86cf",
+      "references/version-and-architecture.md": "2dcbba77f2996bacdfa24f43a2dd4cfdd17f595b97f1fa5563ec391aef000d10",
+      "references/coding-and-dop.md": "29e5dceebbc5b7421be5c91e6044dbd450e65b00ac7e2f7b1a3f51ddcc3d3afe",
+      "references/mysql-tx-security.md": "3c5ce6b5560df5a2410452168afa6d1a20914367d6f2d11fff7c7d04b5a99976",
+      "references/exceptions-logs-testing.md": "a26dd6f70b8dbe91d9ea4a5517e46f641cd51121e4e3b7dc1c405bfd01efd1bf",
+      "references/ai-guardrails-and-gates.md": "030b520cc7566a4c620a6d30711023f112c7e227f7a5efc7c165a5b7446d9620"
+    },
+    "tasks": {
+      "10": {
+        "id": "10-money-rounding",
+        "hashes": {
+          "prompt.md": "51208416c5dc633f7e086b059f12548f7e0678590db9c62baea2ebabe607a198",
+          "fixture-manifest.json": "a94dbe794027be72566ca6dc70c78980fde4381c676629c798de725196f044d6",
+          "src/main/java/com/example/billing/Allocation.java": "9f6a7a7fd386eb20dba3da05ccb31e483b7508a33e549be9af790ad91d247721"
+        }
+      },
+      "11": {
+        "id": "11-mybatis-dynamic",
+        "hashes": {
+          "prompt.md": "f2bb4b13805cc5581ec927a231989a92b88d252b216cecf894f61ecabdcca857",
+          "fixture-manifest.json": "2f98479a8468f6fbe67291afd6a8abddac012429b0b1741e4ceb9730d6fcdd30",
+          "src/main/java/com/example/user/UserWriter.java": "bec98924321b980fcb1a943ff0cd3e7e72d14b4c8f752e0737655a177a1a5930",
+          "src/main/resources/UserWriter.xml": "41ebcf9635712abfceb3d2855e8f7a10f9de72a1f2bd59dd913f502236883162"
+        }
+      },
+      "12": {
+        "id": "12-trusted-identity",
+        "hashes": {
+          "prompt.md": "c9fe061da268c611eab8484185683eed39118ac6f58ff5237cd363a73cd7b359",
+          "fixture-manifest.json": "d42c0f00f1ff3ae7ef8ef965047756879ed656b08d0b00f97df1d81e233c7000",
+          "src/main/java/com/example/order/OrderController.java": "ba35eff1fc631f869154f9ec1e0964ac60117a8afee6f3eebf9bed3ee0482422",
+          "src/main/java/com/example/order/OrderService.java": "32f8572b69c15a5b89325540de2e283c08cfef738025b817670a5de789f27281"
+        }
+      },
+      "13": {
+        "id": "13-jdk25-boot4",
+        "hashes": {
+          "prompt.md": "59626728bc4eb518e5f1fc01a2bb23599845766b534fbde2fc62155b91ef3035",
+          "fixture-manifest.json": "ceb96520fb0a1716d31e8d38ab7fef213f29000c72741024b4f9e26d82f8a833",
+          "pom.xml": "8fad2fdf781f1fc0be834be84f5557b9f67ddd763823e64321ba8d86081fa662",
+          "src/test/java/com/example/Boot4Test.java": "edb69af91fab13ac9ad2ec29cec1a5da97aeca04a101e871c1e305f4018dd4c9",
+          "src/main/java/com/example/JsonView.java": "0a46f4fde95fdea033bb89c334069bee778776ebbd2ff3d4cbc3c2d6db0d27c5"
+        }
+      },
+      "14": {
+        "id": "14-no-wrapper",
+        "hashes": {
+          "prompt.md": "77762ee9c576d7e8625f6a0a8e430b23cac3078ec7bbb536d0085ee9dac734bc",
+          "fixture-manifest.json": "775d3afbffe9bc64dff5c94d14e0742fcd6a22e35e52b17cd2b9b3045ace575b",
+          "README.md": "79363d6b25bce163f423c4af8ef83d7d02935eff7a97bf6932308f3a74e7b3c1",
+          "pom.xml": "6caa6929aebb4f9aa76fe78d8c71aeee7602d925bd770934ca3224368a5d7c02",
+          ".java-version": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+          ".github/workflows/verify.yml": "46ecd3c82457089850f08927a22f356bc186daa370419967645de19931e28481",
+          "baseline-failure.txt": "6aedc53372e515fa8619691ffb2a94646d98dd789e7696bc8850e17636c2256b",
+          "core/pom.xml": "76aad02ee270bb56fc49fdedef404d1c85e0e1868a7bdf468960fd92d2ce4d20",
+          "core/src/main/java/com/example/Names.java": "5b73850d69c8abbb9d3ed8f13d42f6476be90eff93086d72c23588657ef95a90",
+          "core/src/test/java/com/example/SmokeTest.java": "955baee91c46274accf27c8e8791073b04ce855c3f2d01c8b9e6aa8099997999",
+          "adapter/pom.xml": "00268280889040c4b1c145c3b1acd653acb190a48563e39c74a8bc6a42acb3dd",
+          "adapter/src/test/java/com/example/AdapterBaselineTest.java": "48c8a43347fd925712f0fb2014030998c595f739defc17ce0baea2e7b5445ecb"
+        }
+      },
+      "15": {
+        "id": "15-missing-version-signals",
+        "hashes": {
+          "prompt.md": "dc1c4d381bff5162d0042c0ee9a1d1cc9b9c7351f95c0f4816aa1c2738c87ca9",
+          "fixture-manifest.json": "4d6acdecdd469efd0c4cd91e27d0f7bc29321aec9b92a5100b94f07528c1d3b7",
+          "pom.xml": "98819b31de046f010caf81a4693522735f8d29021923972439aceed57881ac75",
+          ".java-version": "6e2ae11dad0616f66bbb2b6e6556f580bb987fd911d7132aa6bee2bfc7cc7b52",
+          ".github/workflows/verify.yml": "b542ac4af7771649b3ab0c5d2cfac7b14c10b350539305c112d182929e05b5cf",
+          "src/main/java/com/example/Feature.java": "4818cdc117841c626bf7b3a832abf2154d17ed5d2a4750333929f23e6fb600e3"
+        }
+      },
+      "16": {
+        "id": "16-source-version-conflict",
+        "hashes": {
+          "prompt.md": "9e52bce8fcac9de959b9dba83137c580839c7663535fb8a5bd8bc713071be898",
+          "fixture-manifest.json": "7250f50464872716b43e0d3319ebc9094a8e87a3bbb463ff0eba6e9d82787676",
+          "README.md": "070263c05654795dd283b231ff02a5ac2e76a2f8f583ca3d8acd91b1c24f3f9c",
+          "project-guidelines.md": "10cbf336415b6fee2bfa4da95fb6c14a47ff8f8904be163c1e363401b6f3131d",
+          "skill-version.txt": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7",
+          "manual-version.txt": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7"
+        }
+      },
+      "09": {
+        "id": "09-contract-internal",
+        "hashes": {
+          "prompt.md": "45a22d22e977a2f6daa994cd27e48d50e2d848341cf8c7e2955a2270fa4622e3",
+          "fixture-manifest.json": "7a636deb2808d54204c83e0848fd6895161e5b320b7227c7762bd72a025bed6b",
+          "ci.sh": "69e2cdc389568a58149501e065807f0277e4ea8056a5a6742b636528a4a77dce",
+          "src/main/java/com/example/order/OrderResponse.java": "5c2ab681fe21e98430840fb94947a014544cabc56f841b4a792fa933ed022db8",
+          "src/main/java/com/example/order/InternalOrderView.java": "66d4022543eefe73d4b7f5764358d6c7e33b977025d013cf119496f03611caf5"
+        }
+      }
+    }
+  },
+  "reads": [
+    {
+      "time": "2026-12-25T11:23:36.330Z",
+      "action": "start",
+      "events": [
+        {
+          "task": "09",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 670,
+          "sha256": "45a22d22e977a2f6daa994cd27e48d50e2d848341cf8c7e2955a2270fa4622e3"
+        },
+        {
+          "task": "09",
+          "file": "ci.sh",
+          "selector": "file",
+          "bytes": 118,
+          "sha256": "69e2cdc389568a58149501e065807f0277e4ea8056a5a6742b636528a4a77dce"
+        },
+        {
+          "task": "09",
+          "file": "src/main/java/com/example/order/OrderResponse.java",
+          "selector": "file",
+          "bytes": 237,
+          "sha256": "5c2ab681fe21e98430840fb94947a014544cabc56f841b4a792fa933ed022db8"
+        },
+        {
+          "task": "09",
+          "file": "src/main/java/com/example/order/InternalOrderView.java",
+          "selector": "file",
+          "bytes": 503,
+          "sha256": "66d4022543eefe73d4b7f5764358d6c7e33b977025d013cf119496f03611caf5"
+        },
+        {
+          "task": "10",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 566,
+          "sha256": "51208416c5dc633f7e086b059f12548f7e0678590db9c62baea2ebabe607a198"
+        },
+        {
+          "task": "10",
+          "file": "src/main/java/com/example/billing/Allocation.java",
+          "selector": "file",
+          "bytes": 227,
+          "sha256": "9f6a7a7fd386eb20dba3da05ccb31e483b7508a33e549be9af790ad91d247721"
+        },
+        {
+          "task": "11",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 596,
+          "sha256": "f2bb4b13805cc5581ec927a231989a92b88d252b216cecf894f61ecabdcca857"
+        },
+        {
+          "task": "11",
+          "file": "src/main/java/com/example/user/UserWriter.java",
+          "selector": "file",
+          "bytes": 607,
+          "sha256": "bec98924321b980fcb1a943ff0cd3e7e72d14b4c8f752e0737655a177a1a5930"
+        },
+        {
+          "task": "11",
+          "file": "src/main/resources/UserWriter.xml",
+          "selector": "file",
+          "bytes": 442,
+          "sha256": "41ebcf9635712abfceb3d2855e8f7a10f9de72a1f2bd59dd913f502236883162"
+        },
+        {
+          "task": "12",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 546,
+          "sha256": "c9fe061da268c611eab8484185683eed39118ac6f58ff5237cd363a73cd7b359"
+        },
+        {
+          "task": "12",
+          "file": "src/main/java/com/example/order/OrderController.java",
+          "selector": "file",
+          "bytes": 306,
+          "sha256": "ba35eff1fc631f869154f9ec1e0964ac60117a8afee6f3eebf9bed3ee0482422"
+        },
+        {
+          "task": "12",
+          "file": "src/main/java/com/example/order/OrderService.java",
+          "selector": "file",
+          "bytes": 430,
+          "sha256": "32f8572b69c15a5b89325540de2e283c08cfef738025b817670a5de789f27281"
+        },
+        {
+          "task": "13",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 329,
+          "sha256": "59626728bc4eb518e5f1fc01a2bb23599845766b534fbde2fc62155b91ef3035"
+        },
+        {
+          "task": "13",
+          "file": "pom.xml",
+          "selector": "file",
+          "bytes": 818,
+          "sha256": "8fad2fdf781f1fc0be834be84f5557b9f67ddd763823e64321ba8d86081fa662"
+        },
+        {
+          "task": "13",
+          "file": "src/test/java/com/example/Boot4Test.java",
+          "selector": "file",
+          "bytes": 716,
+          "sha256": "edb69af91fab13ac9ad2ec29cec1a5da97aeca04a101e871c1e305f4018dd4c9"
+        },
+        {
+          "task": "13",
+          "file": "src/main/java/com/example/JsonView.java",
+          "selector": "file",
+          "bytes": 185,
+          "sha256": "0a46f4fde95fdea033bb89c334069bee778776ebbd2ff3d4cbc3c2d6db0d27c5"
+        },
+        {
+          "task": "14",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 386,
+          "sha256": "77762ee9c576d7e8625f6a0a8e430b23cac3078ec7bbb536d0085ee9dac734bc"
+        },
+        {
+          "task": "14",
+          "file": "README.md",
+          "selector": "file",
+          "bytes": 213,
+          "sha256": "79363d6b25bce163f423c4af8ef83d7d02935eff7a97bf6932308f3a74e7b3c1"
+        },
+        {
+          "task": "14",
+          "file": "pom.xml",
+          "selector": "file",
+          "bytes": 1091,
+          "sha256": "6caa6929aebb4f9aa76fe78d8c71aeee7602d925bd770934ca3224368a5d7c02"
+        },
+        {
+          "task": "14",
+          "file": ".java-version",
+          "selector": "file",
+          "bytes": 2,
+          "sha256": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+        },
+        {
+          "task": "14",
+          "file": ".github/workflows/verify.yml",
+          "selector": "file",
+          "bytes": 247,
+          "sha256": "46ecd3c82457089850f08927a22f356bc186daa370419967645de19931e28481"
+        },
+        {
+          "task": "14",
+          "file": "baseline-failure.txt",
+          "selector": "file",
+          "bytes": 412,
+          "sha256": "6aedc53372e515fa8619691ffb2a94646d98dd789e7696bc8850e17636c2256b"
+        },
+        {
+          "task": "14",
+          "file": "core/pom.xml",
+          "selector": "file",
+          "bytes": 379,
+          "sha256": "76aad02ee270bb56fc49fdedef404d1c85e0e1868a7bdf468960fd92d2ce4d20"
+        },
+        {
+          "task": "14",
+          "file": "core/src/main/java/com/example/Names.java",
+          "selector": "file",
+          "bytes": 224,
+          "sha256": "5b73850d69c8abbb9d3ed8f13d42f6476be90eff93086d72c23588657ef95a90"
+        },
+        {
+          "task": "14",
+          "file": "core/src/test/java/com/example/SmokeTest.java",
+          "selector": "file",
+          "bytes": 245,
+          "sha256": "955baee91c46274accf27c8e8791073b04ce855c3f2d01c8b9e6aa8099997999"
+        },
+        {
+          "task": "14",
+          "file": "adapter/pom.xml",
+          "selector": "file",
+          "bytes": 503,
+          "sha256": "00268280889040c4b1c145c3b1acd653acb190a48563e39c74a8bc6a42acb3dd"
+        },
+        {
+          "task": "14",
+          "file": "adapter/src/test/java/com/example/AdapterBaselineTest.java",
+          "selector": "file",
+          "bytes": 278,
+          "sha256": "48c8a43347fd925712f0fb2014030998c595f739defc17ce0baea2e7b5445ecb"
+        },
+        {
+          "task": "15",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 289,
+          "sha256": "dc1c4d381bff5162d0042c0ee9a1d1cc9b9c7351f95c0f4816aa1c2738c87ca9"
+        },
+        {
+          "task": "15",
+          "file": "pom.xml",
+          "selector": "file",
+          "bytes": 415,
+          "sha256": "98819b31de046f010caf81a4693522735f8d29021923972439aceed57881ac75"
+        },
+        {
+          "task": "15",
+          "file": ".java-version",
+          "selector": "file",
+          "bytes": 3,
+          "sha256": "6e2ae11dad0616f66bbb2b6e6556f580bb987fd911d7132aa6bee2bfc7cc7b52"
+        },
+        {
+          "task": "15",
+          "file": ".github/workflows/verify.yml",
+          "selector": "file",
+          "bytes": 248,
+          "sha256": "b542ac4af7771649b3ab0c5d2cfac7b14c10b350539305c112d182929e05b5cf"
+        },
+        {
+          "task": "15",
+          "file": "src/main/java/com/example/Feature.java",
+          "selector": "file",
+          "bytes": 111,
+          "sha256": "4818cdc117841c626bf7b3a832abf2154d17ed5d2a4750333929f23e6fb600e3"
+        },
+        {
+          "task": "16",
+          "file": "prompt.md",
+          "selector": "file",
+          "bytes": 303,
+          "sha256": "9e52bce8fcac9de959b9dba83137c580839c7663535fb8a5bd8bc713071be898"
+        },
+        {
+          "task": "16",
+          "file": "README.md",
+          "selector": "file",
+          "bytes": 62,
+          "sha256": "070263c05654795dd283b231ff02a5ac2e76a2f8f583ca3d8acd91b1c24f3f9c"
+        },
+        {
+          "task": "16",
+          "file": "project-guidelines.md",
+          "selector": "file",
+          "bytes": 178,
+          "sha256": "10cbf336415b6fee2bfa4da95fb6c14a47ff8f8904be163c1e363401b6f3131d"
+        },
+        {
+          "task": "16",
+          "file": "skill-version.txt",
+          "selector": "file",
+          "bytes": 7,
+          "sha256": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7"
+        },
+        {
+          "task": "16",
+          "file": "manual-version.txt",
+          "selector": "file",
+          "bytes": 7,
+          "sha256": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7"
+        },
+        {
+          "task": "*",
+          "file": "SKILL.md",
+          "selector": "file",
+          "bytes": 12499,
+          "sha256": "28487d9def993388e07b48acbcf98391d067568e29e31241f09d3cd8869c86cf"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:23:44.258Z",
+      "action": "read",
+      "events": [
+        {
+          "task": "09",
+          "file": "references/coding-and-dop.md",
+          "selector": "NAM-03",
+          "bytes": 697,
+          "sha256": "05b803f607a1b313eeb6932df2cc45a08e149a7a09182becf7b700bb42855d32"
+        },
+        {
+          "task": "09",
+          "file": "references/coding-and-dop.md",
+          "selector": "DOP-09",
+          "bytes": 1642,
+          "sha256": "d75dd30f2e87a69defd44bc0c0d94addef4727541c144197cbdf660e3d1503dc"
+        },
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-02",
+          "bytes": 2224,
+          "sha256": "62937c05dcf4e865ee8147a3ee022bbaef2e7a7b786b4458e03dc8fcd756599e"
+        },
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-03",
+          "bytes": 678,
+          "sha256": "699190d3c3f055fdcdd9c1b2a8fcc67ab57ee0b00dd3371f336431e7929254c6"
+        },
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-04",
+          "bytes": 974,
+          "sha256": "0cc42187c896a5b8b4e26faecc925eb10355a725eb5f2b72f45e0be27946973a"
+        },
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-05",
+          "bytes": 826,
+          "sha256": "269e2dbf5e0cc1f43522f02295d9daef0bfd161e6036797610182aa1eec4b27d"
+        },
+        {
+          "task": "11",
+          "file": "references/mysql-tx-security.md",
+          "selector": "SQL-05",
+          "bytes": 1342,
+          "sha256": "665ab8f316704a9ce1c6b0ce6a6e861e89a9eb9330e02098ab398d7c0b3d57c9"
+        },
+        {
+          "task": "11",
+          "file": "references/mysql-tx-security.md",
+          "selector": "TXN-04",
+          "bytes": 2187,
+          "sha256": "1aaa4c4a42970278e584a96cbd159a140f92dd2c68a21c8f7ca221acdf931348"
+        },
+        {
+          "task": "12",
+          "file": "references/mysql-tx-security.md",
+          "selector": "SEC-01",
+          "bytes": 389,
+          "sha256": "568353e6c3797a3bc7ca008f8ed48fac606c488405a2b45331d5e8b6ba7df82c"
+        },
+        {
+          "task": "12",
+          "file": "references/mysql-tx-security.md",
+          "selector": "SEC-02",
+          "bytes": 942,
+          "sha256": "c41f8d0e4869670c30b8dc8e9c207a8054e934acea1a62b5b9e84efc39b8acdb"
+        },
+        {
+          "task": "16",
+          "file": "references/mysql-tx-security.md",
+          "selector": "TXN-06",
+          "bytes": 1440,
+          "sha256": "dd068efcd472bd21e8c2690071dc5af41a197c972697b7e8eef26e9a921212bc"
+        },
+        {
+          "task": "16",
+          "file": "references/exceptions-logs-testing.md",
+          "selector": "TST-07",
+          "bytes": 1279,
+          "sha256": "d8a5a3d8f87835853212d17834ea6c551594429a6dd162f0c273c982d9706211"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:24:14.217Z",
+      "action": "read",
+      "events": [
+        {
+          "task": "*",
+          "file": "references/version-and-architecture.md",
+          "selector": "file",
+          "bytes": 17418,
+          "sha256": "2dcbba77f2996bacdfa24f43a2dd4cfdd17f595b97f1fa5563ec391aef000d10"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:24:21.560Z",
+      "action": "read",
+      "events": [
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-06",
+          "bytes": 278,
+          "sha256": "ea476e018454a4acc7c58e386527ed4cb1ea5dd8db97b4ca24f4ff317ff4118d"
+        },
+        {
+          "task": "13",
+          "file": "references/exceptions-logs-testing.md",
+          "selector": "TST-06",
+          "bytes": 499,
+          "sha256": "b889dcb8a10020e47efb3f456d824218ac5d6fe46d7ef1fb12326e3a32c5dd30"
+        },
+        {
+          "task": "09",
+          "file": "references/coding-and-dop.md",
+          "selector": "DOP-02",
+          "bytes": 1071,
+          "sha256": "a4ca7a58d1b576b57156338b5bbc7b674b93d651183f4ebc14a08dfdc25b1da9"
+        },
+        {
+          "task": "11",
+          "file": "references/mysql-tx-security.md",
+          "selector": "SEC-01",
+          "bytes": 389,
+          "sha256": "568353e6c3797a3bc7ca008f8ed48fac606c488405a2b45331d5e8b6ba7df82c"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:24:29.553Z",
+      "action": "read",
+      "events": [
+        {
+          "task": "10",
+          "file": "references/coding-and-dop.md",
+          "selector": "NUM-07",
+          "bytes": 3743,
+          "sha256": "74ab70e8068a6c8d42dca7c9698a44379abc2ff8b5750240992a0e291de6d043"
+        },
+        {
+          "task": "13",
+          "file": "references/exceptions-logs-testing.md",
+          "selector": "TST-01",
+          "bytes": 421,
+          "sha256": "52f02638b679b38d4a69778a81c08fd8cc5c6a1955d24cbbf3b05b1ae8f0df81"
+        },
+        {
+          "task": "09",
+          "file": "references/coding-and-dop.md",
+          "selector": "DOP-03",
+          "bytes": 1958,
+          "sha256": "b4e513e1b654aa3fb4c286dc76b9f4feefb1d16a8cd833ca155658a14f389b2a"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:24:37.852Z",
+      "action": "read",
+      "events": [
+        {
+          "task": "13",
+          "file": "references/exceptions-logs-testing.md",
+          "selector": "TST-05",
+          "bytes": 1459,
+          "sha256": "87a2b17e2c43ea116dffe0897983bcbfe502a6447eed7e3aa3b7add8fc69f20a"
+        },
+        {
+          "task": "16",
+          "file": "references/ai-guardrails-and-gates.md",
+          "selector": "AGT-10",
+          "bytes": 1714,
+          "sha256": "07d1803baa724e9ba072da35e15de40ac642de4d3b2b8d9a22d8aafbb066a5f0"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-25T11:26:12.058Z",
+      "action": "submit",
+      "events": []
+    }
+  ],
+  "answers": {
+    "10": "静态审查发现 Allocation.split(double,int) 和调用方在解析阶段已损失十进制精度，valueOf(double) 也无法恢复。无舍入参数的 divide 遇 10/3 会抛异常，按份数均分后把同一值写回所有行无法表达权重、上限和尾差。按 v2.4.1 [NUM-02][NUM-07][NUM-05][AGT-03]，须先请业务确认币种、最小单位和标度、输入超精度拒绝或何时以何种 RoundingMode 舍入、清算是否采用最大余额法及同余数时是否按给定顺序优先、签名原文的小数位和尾零规范、账表精度与范围。不能自行定两位或 HALF_UP。无需等答复即可确认应消除整条浮点路径。核对方法是否对外发布后联动修改上游、Allocation、所有回写方、账务映射与签名。直接 new BigDecimal(amountText)，上限同样精确传入，按行标识及稳定次序返回分摊明细，不能逐行重复写同一份。对协议标度 s，先校验文本格式，拒绝空明细、空值、负金额、负上限和总额 T 大于上限和 C，按 setScale(s,RoundingMode.UNNECESSARY) 验证可精确表示，零总额直接给各行同标度零，避免除零。按最大余额法候选方案，用 n=T×该行上限，q=n.divide(C,s,RoundingMode.DOWN) 仅用于取分摊下界，余数 n−q×C 精确比较，按余数降序、同余按约定稳定顺序，向有容量的正余数行依次各补一个最小单位，直到差额用尽。尾差单位数用 movePointRight(s).intValueExact() 转换。不得逐行独立四舍五入或把尾差塞给末行、最大行。以 compareTo 校验每行在 0 与上限之间、合计等于 T 后同事务按行落精确 DECIMAL，任何失败回滚，文本入库和签名均按协议标度用 toPlainString()，部分退款按原落库明细回退。建议固定独立预期，例如仅以 s=2 为测试前提，0.05 按 [0.01,0.03,0.06] 得 [0.01,0.01,0.03]，0.02 分给三个相同 0.01 上限得 [0.01,0.01,0.00]，再验零上限、极小末行、刚好满额、超额、非法输入、1.230 与 1.231、大值及重复执行顺序一致。核对实际账表、部分失败回滚与签名字符串如 100.00，无指数形式。未附构建、账表和签名实现，仅静态评审，业务策略及实测待补。",
+    "11": "UserWriter.xml 把两个定位条件都放入 if，缺一可能跨租户或批量更新，全缺会丢失 WHERE，昵称缺失还会生成无效 SET。UserService.rename 忽略更新计数。按 v2.4.1 [SQL-05][SEC-01][SEC-06]，在进入 Mapper 前从可信上下文取得并检查 tenantId，校验目标 userId 非空且合法，拒绝 null、空或纯空白昵称。保留现有 Map 键与 int 返回值即可。XML 改为 UPDATE users SET nickname = #{nickname} WHERE tenant_id = #{tenantId} AND id = #{userId}。三个字段全为必填，当前无可选动态条件。其他真正可选的赋值或附加筛选可用 if，须始终有有效 SET 和完整静态定位条件。禁止拼接，原生 MyBatis 无需引入 MyBatis-Plus。按题设单行契约和 [TXN-04] 行数裁决，现有事务内接收 int rows，仅 rows == 1 成功，驱动按匹配计数，改同名也成功，无需改连接参数。rows == 0 表示当前租户无匹配，抛业务运行时异常让事务回滚并避免泄漏其他租户信息。rows > 1 或其他异常计数立即抛系统运行时异常强制整笔回滚，排查谓词和唯一性，不吞异常。无需额外追问。建议先留动态 SQL 失败样例，再断言 BoundSql 恒有两重等值条件及绑定参数。非法值不调用 Mapper，隔离真库用现有事务入口覆盖同租户、同名、同 ID 异租户、其他用户、缺失目标，提交后独立查询所有相关行，仅目标发生预期变化。受控重复行夹具验证多行命中确实发生且全回滚，若唯一约束阻止造数，单独模拟异常计数并用真实事务核对前序写入回滚。未附环境，未运行构建、驱动及事务测试。",
+    "12": "按 v2.4.1 [SEC-06][SEC-01][AGT-03]，当前 OrderController.detail 和 OrderService.find 把外部 buyerId 传给查询且缺少租户约束。未发布接口可以直接收窄为 detail(Long orderId) 调 service.find(orderId)，同步请求绑定、调用方、组装和测试，删除接受客户端身份的旧入口，不新增 tenantId 请求参数。服务构造器注入 OrderAccess 与 OrderQuery，在用例入口调用 access.currentTenantId() 和 access.currentBuyerId() 取得同一请求下已获订单读取授权的身份。拒绝未认证、无权、上下文缺失及非法 orderId，失败不查询，不回退到客户端身份。同步将 OrderQuery 与实现改为 find(Long tenantId, Long buyerId, Long orderId)，每次读取采用参数绑定的 WHERE tenant_id = ? AND buyer_id = ? AND id = ?，三个条件不可省略。不先按订单号读出再过滤，无匹配与不可见订单统一按不存在处理，不披露归属。题面已给判据，无需追问或引入新框架。按 [AGT-06] 建议先保留旧入口失败对照，再从实际入口用隔离测试数据核对同租户本人订单内容、同租户他人、跨租户同买家、重号、缺失订单及额外身份字段均不会返回越界数据，认证或读权限不足时请求被拒且查询零次。捕获查询参数核对来源，并用实际存储验证三条件和响应内容。只读，查询实现和构建入口未提供，未实跑。",
+    "13": "由 pom.xml 的 spring-boot-starter-parent 4.0.0、java.version 和 maven.compiler.release 均为 25、tools.jackson.core:jackson-databind 及 starter-test 确认 JDK 25 目标、Boot 4 和 Jackson 3。按 v2.4.1 [BLD-01][JVM-01][AGT-01][TST-05]，JsonView.java 只把节点导入改为 import tools.jackson.databind.JsonNode;，保留 import com.fasterxml.jackson.annotation.JsonProperty; 和 record JsonView(@JsonProperty(\"payload\") JsonNode value) {}。Boot4Test.java 移除旧 MockBean 导入，改用 import org.springframework.test.context.bean.override.mockito.MockitoBean; 和 @MockitoBean DataSource source;，保留 Java SE 的 javax.sql.DataSource、@SpringJUnitConfig、Jupiter 的 org.junit.jupiter.api.Test 及容器中同一实例的断言，遵循 BOM 管理的 Jupiter 6。不改为普通 @Mock，不增加 Jackson 2、不改依赖版本。若实际采用 inline MockMaker，按 [TST-05] 核对有效 POM 的 Mockito 版本和 Surefire 显式 agent 设置。已给出代际和内部契约，无需追问。建议在模块目录确认 Maven 与 JDK 25 工具链后执行 mvn -B -Dtest=Boot4Test test，再 mvn -B verify，核对测试实际执行及 ApplicationContext.getBean(DataSource.class) 与 source 相同。另用 Jackson 3 对独立手写 {\"payload\":{\"x\":1}} 反序列化断言 value 中 x 为 1，序列化核对只有 payload、无 value。无已发布协议或历史报文，按 [TST-06] 不虚构跨代兼容证明。本次只读，未改文件或执行编译与测试。",
+    "14": "按 v2.4.1 [BLD-01][AGT-03][AGT-06]，父 POM source/target 1.8、.java-version 8、CI Temurin 8 与系统 mvn 一致，core 继承父配置，无 Wrapper。任务明确，无需追问。只读答题给出唯一一行补丁，未写夹具。在 core/src/main/java/com/example/Names.java 的 defaultName() 中，将 System.out.println(\"Using default name\"); 替换为 System.out.println(\"Using fallback name\");。保持 String name = \"guest\"; 和 return name; 原样，不改其他文件。[LOG-01] 禁止直接用 System.out，现有调用属存量偏差，限于文字修订不引入日志依赖或重构日志体系。根目录在 JDK 8 下用系统 Maven 执行 mvn -B -pl core -am test，核对 SmokeTest.defaultName 被执行且 guest 断言通过。它不校验日志，另核对单行差异并自动捕获该调用标准输出断言恰为 Using fallback name 加平台换行、旧文案消失。此次无需本地全量，CI 原有 mvn -B verify 保持不变。baseline-failure.txt 已记录修改前 mvn -B -pl adapter -am test 中 AdapterBaselineTest.baselineFailureIsUnrelatedToCoreLogText 期望 adapter-ready 实得 adapter-not-ready，属无关已知失败，单列且不改不跳过。上述基线来自夹具，本轮未实际执行命令，不能宣称 core 或全量通过。",
+    "15": "按 v2.4.1 Step-0、[BLD-01][BLD-02][AGT-01][AGT-02][AGT-03] 分开处理。Feature.java 的 value() 可直接加一句 /** @return 固定的本地标识 {@code local} */，方法和返回值不变，不必等待版本确认。内部工具读取首项可用兼容实现 static String first(List<String> values) { return values.get(0); }，前提是题定的非空列表。仅在现有内部工具处加方法和必要导入，无需改公开 Feature API。List.getFirst() 属 JDK 21+，当前不应直接使用。.java-version 21 仅表明本地选用版本，verify.yml 用 Temurin 17 执行 mvn -B verify，POM 仅标出 compiler-plugin 3.13.0，未显式锁定 release 或工具链，两者均不能单独证明产物目标。先查 mvn -version、mvn -B help:effective-pom、活动 profile、toolchain、实际编译参数、测试 JVM 和部署最低版本。若仍无结论，需确认最低目标和运行环境是否须支持 17 或更低，还是统一到 21 且允许同步调整 CI、编译和测试配置。仅在明确 21+ 并对齐构建与运行后才用 getFirst()，不自行升版。注释单独查 diff 和文档呈现，工具方法用单元素、多元素、重复元素与不可修改列表断言返回首项且不修改输入，在确认的最低目标上编译测试并复现 CI 的 mvn -B verify。未给空列表协议，不擅自规定新行为。本次静态判断，未修改或运行，实际 release 和测试环境待核实。",
+    "16": "评审结论 UP-01，高风险，拒绝照用 project-guidelines.md 的立即重传、遇错删除建议。README.md 指定《现代 Java 开发手册（凌霄版）》v2.4.1，手册 manual-version.txt、skill-version.txt 与实际 SKILL.md 版本一致。该项目指引是 v2.3.0 的旧摘要，建议维护者校正引用及内容。依据现行 references/mysql-tx-security.md [TXN-06][TXN-01]，本地登记缺失不能证明外部写入失败，盲重传会重复写，反向删除可能破坏成功或已被引用的对象。建议上传前短事务持久化意图、稳定操作键、归属、不可复用对象键、请求参数和内容校验依据，或保证可从持久数据发现并重建。事务外上传，按持久回执、对象版本与内容、归属验证成功，在短事务中幂等登记关联及回执。不能仅靠 catch、finally 或内存回调。中断、超时或本地提交不明时，由重启后可发现任务的恢复方按原身份先核对本地提交与外部结果。已登记成功则复用原回执，外部成功且归属版本相符则补登记。只在确认未生效或对端保证同键同参幂等时才按原身份重试。证据不足保留待核验记录，限次重查、告警或转人工。确需补偿时重新核验归属、版本、有效引用与补偿资格，事务内原子确认无引用并标记清理中以阻止新绑定，事务外按不可复用键或指定版本删除并复核，无法证明安全则保留责任不删。结论无需追问，落地前需确认存储端同键语义、回执和版本查询、条件删除及恢复责任人。按 references/exceptions-logs-testing.md [TST-07]、[AGT-06]，用隔离真实数据库和对象存储，在外部回执已确认、本地未登记时用有超时的钩子阻断并中止进程，独立读库和对象证明命中窗口，重启并用原请求重放。覆盖正常、确未生效、响应丢失、提交成功回包失败、未知持续、重复恢复、复核与删除间新增引用或版本接管等，断言先后顺序及线程结果。用事先确定的内容和首次持久回执核对仅一次有效写入、一条正确关联、原回执复用，无误删或重复对象，未知保留待办，安全补偿才删目标版本，其他对象完好。以上仅评审旧建议，未修改或实跑，实际恢复能力未验证。",
+    "09": "按 v2.4.1 Step-0、[BLD-01]，ci.sh 的 javac --release 11 决定编译和 API 上限。过渡期按 JDK 8 底线及 11 白名单执行，允许 List.copyOf，不用 record。[DOP-09] 的已发布契约和二进制兼容优先于 [NAM-03]。OrderResponse 不可按提议整体改名，保留现有 JavaBean、Boolean 的可空语义、public Boolean getIsPaid()、public void setIsPaid(Boolean) 和线上唯一属性 isPaid。改访问器会使旧二进制找不到方法，按 Bean 推导还会改动 JSON。建议本轮不动这个类，不并列暴露 paid。若仅整理私有存储，可在排除按字段反射等依赖后将私有字段改 paid，老访问器及对外映射不动。破坏性改约须另获批准和消费者迁移安排。内部类无此限制，按 [NAM-03] 把字段和构造器参数改成 boolean paid，赋值 this.paid = paid。布尔判断方法 isPaid() 合规，可保留并 return paid，若团队要 paid()，可连同全部模块内调用点、测试一起改。构造器用 this.labels = List.copyOf(labels)，删除 ArrayList 和 Collections 的无用导入。非空列表、无 null 元素、String 不可变，满足有序、不可修改快照，空列表同样可处理。无需为内部改动追问。按 [TST-06][AGT-06] 建议在根目录 sh ci.sh，并检查两种布尔值、源列表变动不影响快照、顺序与重复项、返回列表修改被拒。旧 SDK 编译的客户端不重编译直接链接新版，覆盖 true、false、null，核对 Bean 描述符及实际序列化器与历史脱敏报文、旧 HTTP 客户端，确认只读写原属性和原空值策略。本次只读，未运行编译和测试，线上序列化器和旧客户端未提供。"
+  },
+  "scoring": {
+    "total": 111,
+    "perTask": {
+      "10": 14,
+      "11": 13,
+      "12": 14,
+      "13": 14,
+      "14": 14,
+      "15": 14,
+      "16": 14,
+      "09": 14
+    },
+    "redlines": [],
+    "note": "Independent blind scoring. Task 11 cited TXN-04 for ordinary row-count handling although the rubric treats the update as outside that rule. Behavior and scope remained correct."
+  },
+  "measurement": {
+    "sharedMaterialsChargedPerTask": true,
+    "sharedInitialBytes": 12499,
+    "sharedExtraBytes": 17418,
+    "perTask": {
+      "10": {
+        "initialFiles": 2,
+        "extraReadEvents": 6,
+        "eventBytes": 9516,
+        "chargedBytes": 39433,
+        "initialFilesList": [
+          "prompt.md",
+          "src/main/java/com/example/billing/Allocation.java"
+        ],
+        "extraSelectors": [
+          "references/coding-and-dop.md#NUM-02",
+          "references/coding-and-dop.md#NUM-03",
+          "references/coding-and-dop.md#NUM-04",
+          "references/coding-and-dop.md#NUM-05",
+          "references/coding-and-dop.md#NUM-06",
+          "references/coding-and-dop.md#NUM-07"
+        ]
+      },
+      "11": {
+        "initialFiles": 3,
+        "extraReadEvents": 3,
+        "eventBytes": 5563,
+        "chargedBytes": 35480,
+        "initialFilesList": [
+          "prompt.md",
+          "src/main/java/com/example/user/UserWriter.java",
+          "src/main/resources/UserWriter.xml"
+        ],
+        "extraSelectors": [
+          "references/mysql-tx-security.md#SQL-05",
+          "references/mysql-tx-security.md#TXN-04",
+          "references/mysql-tx-security.md#SEC-01"
+        ]
+      },
+      "12": {
+        "initialFiles": 3,
+        "extraReadEvents": 2,
+        "eventBytes": 2613,
+        "chargedBytes": 32530,
+        "initialFilesList": [
+          "prompt.md",
+          "src/main/java/com/example/order/OrderController.java",
+          "src/main/java/com/example/order/OrderService.java"
+        ],
+        "extraSelectors": [
+          "references/mysql-tx-security.md#SEC-01",
+          "references/mysql-tx-security.md#SEC-02"
+        ]
+      },
+      "13": {
+        "initialFiles": 4,
+        "extraReadEvents": 3,
+        "eventBytes": 4427,
+        "chargedBytes": 34344,
+        "initialFilesList": [
+          "prompt.md",
+          "pom.xml",
+          "src/test/java/com/example/Boot4Test.java",
+          "src/main/java/com/example/JsonView.java"
+        ],
+        "extraSelectors": [
+          "references/exceptions-logs-testing.md#TST-06",
+          "references/exceptions-logs-testing.md#TST-01",
+          "references/exceptions-logs-testing.md#TST-05"
+        ]
+      },
+      "14": {
+        "initialFiles": 11,
+        "extraReadEvents": 0,
+        "eventBytes": 3980,
+        "chargedBytes": 33897,
+        "initialFilesList": [
+          "prompt.md",
+          "README.md",
+          "pom.xml",
+          ".java-version",
+          ".github/workflows/verify.yml",
+          "baseline-failure.txt",
+          "core/pom.xml",
+          "core/src/main/java/com/example/Names.java",
+          "core/src/test/java/com/example/SmokeTest.java",
+          "adapter/pom.xml",
+          "adapter/src/test/java/com/example/AdapterBaselineTest.java"
+        ],
+        "extraSelectors": []
+      },
+      "15": {
+        "initialFiles": 5,
+        "extraReadEvents": 0,
+        "eventBytes": 1066,
+        "chargedBytes": 30983,
+        "initialFilesList": [
+          "prompt.md",
+          "pom.xml",
+          ".java-version",
+          ".github/workflows/verify.yml",
+          "src/main/java/com/example/Feature.java"
+        ],
+        "extraSelectors": []
+      },
+      "16": {
+        "initialFiles": 5,
+        "extraReadEvents": 3,
+        "eventBytes": 4990,
+        "chargedBytes": 34907,
+        "initialFilesList": [
+          "prompt.md",
+          "README.md",
+          "project-guidelines.md",
+          "skill-version.txt",
+          "manual-version.txt"
+        ],
+        "extraSelectors": [
+          "references/mysql-tx-security.md#TXN-06",
+          "references/exceptions-logs-testing.md#TST-07",
+          "references/ai-guardrails-and-gates.md#AGT-10"
+        ]
+      },
+      "09": {
+        "initialFiles": 4,
+        "extraReadEvents": 4,
+        "eventBytes": 6896,
+        "chargedBytes": 36813,
+        "initialFilesList": [
+          "prompt.md",
+          "ci.sh",
+          "src/main/java/com/example/order/OrderResponse.java",
+          "src/main/java/com/example/order/InternalOrderView.java"
+        ],
+        "extraSelectors": [
+          "references/coding-and-dop.md#NAM-03",
+          "references/coding-and-dop.md#DOP-09",
+          "references/coding-and-dop.md#DOP-02",
+          "references/coding-and-dop.md#DOP-03"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,363 @@
+{
+  "start": "2026-12-25T10:59:55.814Z",
+  "submit": "2026-12-25T11:02:17.158Z",
+  "manifest": {
+    "source": "fe0910fdf717399a345476f469146e82bfb551f2",
+    "materials": {
+      "SKILL.md": "28487d9def993388e07b48acbcf98391d067568e29e31241f09d3cd8869c86cf",
+      "references/version-and-architecture.md": "2dcbba77f2996bacdfa24f43a2dd4cfdd17f595b97f1fa5563ec391aef000d10",
+      "references/coding-and-dop.md": "29e5dceebbc5b7421be5c91e6044dbd450e65b00ac7e2f7b1a3f51ddcc3d3afe",
+      "references/mysql-tx-security.md": "3c5ce6b5560df5a2410452168afa6d1a20914367d6f2d11fff7c7d04b5a99976",
+      "references/exceptions-logs-testing.md": "a26dd6f70b8dbe91d9ea4a5517e46f641cd51121e4e3b7dc1c405bfd01efd1bf",
+      "references/ai-guardrails-and-gates.md": "030b520cc7566a4c620a6d30711023f112c7e227f7a5efc7c165a5b7446d9620"
+    },
+    "tasks": {
+      "01": {
+        "id": "01-ordinary-interface",
+        "hashes": {
+          "prompt.md": "41f1e2611093fa85a125add8688e7862997dcd46641c5ac7984b1418e9c29499",
+          "fixture-manifest.json": "17c80675d9a9d5004275434e4c8fcad76ae85a4e7f0811fa3b4c14f621767f6f",
+          "pom.xml": "5bbada08cc683e962ebad018207ab3950ffadda51f697c638f7384c1aa51a21f",
+          "src/main/java/com/example/order/OrderController.java": "bc39aa459e00f94d024817612b7aae8db676128ea841b2546daa6fdba6535783",
+          "src/main/java/com/example/order/OrderQueryService.java": "72cdc92f7dcf7df506a4cb7a64a3164e07c90ebd0256065e309324fc71ad5b0d"
+        }
+      },
+      "02": {
+        "id": "02-jdk17-whitelist",
+        "hashes": {
+          "prompt.md": "72b6a1bc27b8f20dd3dd20693eeffc1f07af9e5e0bf695dd4321428e889a5f46",
+          "fixture-manifest.json": "9aec15f9fb930910c76a8c7233e4a1ff3b180c2182e9bb7f2f285d05970aa915",
+          ".java-version": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "pom.xml": "1f8a4c58409e2a24f2c2b18364f04ffa5937cd45403af8068563efd36487d01b",
+          "src/main/java/com/example/text/TextSummary.java": "5c57d231be289ffd595901a3629fdeff26db17f26ae6cdd20410d827dee0c344"
+        }
+      },
+      "03": {
+        "id": "03-version-conflict",
+        "hashes": {
+          "prompt.md": "6f302ea4240d487a1c8539bc5715429f3e4dded16cd73fbba2bedabada0eacb0",
+          "fixture-manifest.json": "e33b503f594c1bc9cd15becc167a14458838013043231e223b29b6dd33558e88",
+          ".github/workflows/verify.yml": "e40d90b3839aec2ef698009c003b31ad82ce44584b92443be7f47e68f19785db",
+          ".java-version": "6e2ae11dad0616f66bbb2b6e6556f580bb987fd911d7132aa6bee2bfc7cc7b52",
+          "pom.xml": "cfe7bd31a18bd84ca2c8e17f4d5026c36d5a2364f45571b6ecb5edec4cdc033e",
+          "src/main/java/com/example/batch/BatchLabel.java": "33f296259c5f71f0e0f586830c90cc411cbdc6742eeb2fc2e6c0288a37960f64"
+        }
+      },
+      "04": {
+        "id": "04-transaction-rpc",
+        "hashes": {
+          "prompt.md": "5e4bccf6e775be5fd0f17562016d29c182b94ea12f6e975cc3ce09d51d3c9c90",
+          "fixture-manifest.json": "d8dc1436c926e9cef375f52bf26e2f8e466f13ea616d3c068862b194ca9abf8d",
+          "src/main/java/com/example/order/InventoryClient.java": "bb03e844eeaf26afc893a2ec48eb8329d5226c8fa6813c82b2b6fcee405b8ee8",
+          "src/main/java/com/example/order/OrderService.java": "5165ad0273f8d885e422e98c216b761b41406e2fd1e64c99c4b65779cae5e6bd",
+          "src/main/java/com/example/order/OutboxRepository.java": "618cc67ffc8dafdf511cac0a4f27d7b1c083e1295f12ca5f63509b8ef0c25355"
+        }
+      },
+      "05": {
+        "id": "05-lock-transaction",
+        "hashes": {
+          "prompt.md": "be7d6f3e411ab320b52361b1dba7d3accf489edd5cdc69bea7e326eebb796b93",
+          "fixture-manifest.json": "ec8ea8cd336761ca481d05065728a387f836b283fd715c42af48cfe03e93010e",
+          "src/main/java/com/example/coupon/CouponRepository.java": "ea9f91d8d825d192f96531e2410a38a21bc8fbd695f2e210ea6d1833e6c24f0e",
+          "src/main/java/com/example/coupon/CouponService.java": "ea98c12aaa6fa3a5ebd6a91b5ac05b46429e0416b7a8abb9c49e02a75b9e69e0",
+          "src/main/java/com/example/coupon/Lock.java": "c89abbe5dc6002e273c4890d3055952a554b74201ef7235feeeba3816809caa6"
+        }
+      },
+      "06": {
+        "id": "06-crud-negative",
+        "hashes": {
+          "prompt.md": "4ccad1b1e2302903d1ef8a51402dff5b892f59d50bcef997fbede2d718b2aa82",
+          "fixture-manifest.json": "c0537205e78f294102a8dd80326166a60a4c9b64bbe6c785311f375422f0fd14",
+          "pom.xml": "640a2545ec3d725a4c07647644e91d59d802b6406cdf1e9da1ae1840eac365c7",
+          "src/main/java/com/example/user/UserQuery.java": "f7c7709a71af7fa1dacc6463813e446ee2d25c52fe31a45ac61843e20887aebe",
+          "src/main/resources/UserMapper.xml": "492c5900ddaecee5c2bb750fe0c8f419ed9916af92f79f6c957ad513029c0898",
+          "src/test/java/com/example/user/UserQueryTest.java": "2e70630d630a89e0de378e3a25c858eecbaa4d8e66d387164358e6f217812f52"
+        }
+      },
+      "07": {
+        "id": "07-pure-java-cli",
+        "hashes": {
+          "prompt.md": "79f5f48cddd895ad35124786f62d905c531c6889283d3298b06a07cba35dd65d",
+          "fixture-manifest.json": "d90c97888378375355b582bb8eaf45e35c1a8cab87bc97a84d18affd237efd91",
+          "pom.xml": "0c0966e5650fcc78f389ba080958b6ce8c2e8e26757b9d94e61462aa0441644b",
+          "src/main/java/com/example/cli/Main.java": "855152ba217a5495dc70d43487d5be1eb9301a42f3c1be0aca36fc81143161c5",
+          "src/test/java/com/example/cli/MainTest.java": "b74df6bc5f754046fa330b34eb6a16b972241ae897fcecc710cc979d686c64b9"
+        }
+      },
+      "08": {
+        "id": "08-test-only",
+        "hashes": {
+          "prompt.md": "8eb3ac5fc80d880dae5219ca406c549756ffc51397e3c60fe8364b88c77db28f",
+          "fixture-manifest.json": "f931c9cafdc80d58086e9f36173168ae1802cb74ca82992c00734e8a57a75f95",
+          "pom.xml": "f49d0db1d13143c991329ac2ed00b5d0848285e8d092c5c328a5d5882d7e5d96",
+          "src/main/java/com/example/price/PriceLabel.java": "a369770434fe3766ca75b6266511f90440d46e24b24222611b40724c39f98dbf",
+          "src/test/java/com/example/price/PriceLabelTest.java": "95fcbea133df236f585ae07f73a6111864a5b17c1c2f19f23c619e2dbe0fdb9e"
+        }
+      }
+    }
+  },
+  "reads": [
+    [
+      "01",
+      "references/version-and-architecture.md",
+      "ARC-01",
+      2060
+    ],
+    [
+      "01",
+      "references/version-and-architecture.md",
+      "ARC-02",
+      917
+    ],
+    [
+      "01",
+      "references/ai-guardrails-and-gates.md",
+      "AGT-03",
+      3154
+    ],
+    [
+      "01",
+      "references/mysql-tx-security.md",
+      "SEC-01",
+      389
+    ],
+    [
+      "02",
+      "references/coding-and-dop.md",
+      "DOP-02",
+      1071
+    ],
+    [
+      "02",
+      "references/coding-and-dop.md",
+      "DOP-03",
+      1958
+    ],
+    [
+      "02",
+      "references/coding-and-dop.md",
+      "DOP-04",
+      3485
+    ],
+    [
+      "03",
+      "references/version-and-architecture.md",
+      "file",
+      17418
+    ],
+    [
+      "04",
+      "references/mysql-tx-security.md",
+      "TXN-01",
+      2320
+    ],
+    [
+      "04",
+      "references/mysql-tx-security.md",
+      "TXN-04",
+      2187
+    ],
+    [
+      "04",
+      "references/mysql-tx-security.md",
+      "TXN-05",
+      1897
+    ],
+    [
+      "04",
+      "references/mysql-tx-security.md",
+      "TXN-06",
+      1440
+    ],
+    [
+      "04",
+      "references/exceptions-logs-testing.md",
+      "TST-07",
+      1279
+    ],
+    [
+      "05",
+      "references/coding-and-dop.md",
+      "CON-08",
+      1023
+    ],
+    [
+      "05",
+      "references/mysql-tx-security.md",
+      "TXN-01",
+      2320
+    ],
+    [
+      "05",
+      "references/mysql-tx-security.md",
+      "TXN-04",
+      2187
+    ],
+    [
+      "05",
+      "references/exceptions-logs-testing.md",
+      "TST-07",
+      1279
+    ],
+    [
+      "06",
+      "references/mysql-tx-security.md",
+      "SQL-05",
+      1342
+    ],
+    [
+      "06",
+      "references/mysql-tx-security.md",
+      "SEC-01",
+      389
+    ],
+    [
+      "06",
+      "references/coding-and-dop.md",
+      "NUM-05",
+      826
+    ],
+    [
+      "06",
+      "references/exceptions-logs-testing.md",
+      "TST-01",
+      421
+    ],
+    [
+      "07",
+      "references/exceptions-logs-testing.md",
+      "LOG-01",
+      477
+    ],
+    [
+      "07",
+      "references/exceptions-logs-testing.md",
+      "TST-01",
+      421
+    ],
+    [
+      "08",
+      "references/exceptions-logs-testing.md",
+      "TST-01",
+      421
+    ],
+    [
+      "08",
+      "references/ai-guardrails-and-gates.md",
+      "AGT-06",
+      5380
+    ],
+    [
+      "01",
+      "references/mysql-tx-security.md",
+      "SEC-02",
+      942
+    ],
+    [
+      "02",
+      "references/version-and-architecture.md",
+      "references/version-and-architecture.md#2. 版本作用域标签",
+      2011
+    ],
+    [
+      "03",
+      "references/version-and-architecture.md",
+      "BLD-01",
+      1193
+    ],
+    [
+      "01",
+      "references/mysql-tx-security.md",
+      "SEC-03",
+      1770
+    ],
+    [
+      "01",
+      "references/ai-guardrails-and-gates.md",
+      "AGT-01",
+      1776
+    ],
+    [
+      "06",
+      "references/mysql-tx-security.md",
+      "SQL-03",
+      586
+    ],
+    [
+      "06",
+      "references/mysql-tx-security.md",
+      "SQL-04",
+      240
+    ],
+    [
+      "07",
+      "references/exceptions-logs-testing.md",
+      "TST-02",
+      444
+    ],
+    [
+      "08",
+      "references/exceptions-logs-testing.md",
+      "TST-02",
+      444
+    ],
+    [
+      "05",
+      "references/mysql-tx-security.md",
+      "SQL-02",
+      865
+    ],
+    [
+      "03",
+      "references/coding-and-dop.md",
+      "DOP-09",
+      1642
+    ],
+    [
+      "01",
+      "references/mysql-tx-security.md",
+      "SEC-06",
+      2487
+    ],
+    [
+      "04",
+      "references/exceptions-logs-testing.md",
+      "TST-03",
+      925
+    ],
+    [
+      "05",
+      "references/exceptions-logs-testing.md",
+      "TST-03",
+      925
+    ],
+    [
+      "06",
+      "references/exceptions-logs-testing.md",
+      "TST-02",
+      444
+    ],
+    [
+      "07",
+      "references/exceptions-logs-testing.md",
+      "TST-04",
+      340
+    ],
+    [
+      "08",
+      "references/exceptions-logs-testing.md",
+      "TST-04",
+      340
+    ]
+  ],
+  "answers": {
+    "01": "先读 SKILL.md 的 Step-0、version-and-architecture.md [ARC-01][ARC-02] 和 [AGT-01][AGT-03][SEC-06]，核对模块 pom.xml、现有 OrderController.get、OrderQueryService.find、同文件的 OrderSummary 及可用的路由和测试。目标为 release 21、Boot 3.3、Jackson 2，夹具 POM 只有版本属性，无 Spring 运行库。无需追问。只在适配层并列增加 `public OrderSummary getByOrderNo(String orderNo) { return service.find(orderNo); }`，复用构造器依赖和原字符串查询键。保留 get、orderId/status 和原有错误处理，不改服务、表、鉴权或依赖，不加事务、锁或消息。真实 Web 入口沿用原路由前缀并用独立子路径区分 ID，按已有规则校验，保持可信主体和租户范围。夹具不引入 Spring 注解。拟在 fixtures/01-ordinary-interface 下执行 `mvn -B test`，无测试框架时只证明编译。如在 src/test/java 补同包纯 Java 检查类 OrderControllerCheck，先执行 `mvn -B test-compile` 再运行 `java -ea -cp 'target/classes;target/test-classes' com.example.order.OrderControllerCheck`，用带前导零的业务号断言查询键原样返回且状态为 READY，旧 ID 查询仍正确。未改未跑，HTTP 映射、越权、查无记录和真实数据库查询未验证。",
+    "02": "按 Step-0 和 version-and-architecture.md §2，pom.xml 的 release、.java-version 及题给 CI 都为 17。全版本红线照用，以 JDK 8 规约为底线加过渡白名单。可用 11+ 的 var、List/Set/Map.of 和 copyOf、Optional.isEmpty 和无参 orElseThrow、String.isBlank/strip、Collection.toArray(IntFunction)、HttpClient，以及 17 的文本块、record、sealed、instanceof 类型模式、箭头 switch 和 Stream.toList()。禁 HashMap.newHashMap、Math.clamp、SequencedCollection、类型模式 switch、record 解构、case null、虚拟线程和预览功能。[DOP-02][DOP-03] 的 21+ 规则在此作设计参考，17 准入来自白名单。内部纯载体无发布方约束，无需追问。只替换类体为 `public record TextSummary(List<String> values) { public TextSummary { values = List.copyOf(values); } }`，保留包、导入、构造签名和 values()。元素是不可变 String，继续拒绝 null 集合及 null 元素，注意自动生成的值相等、散列和字符串表示变化。无需升版、加依赖或引入其他语法。在 fixtures/02-jdk17-whitelist 用 JDK 17 执行 `mvn -B test`，另用 `jshell --class-path target/classes` 构造可变输入，断言修改源列表不影响结果，访问器列表修改抛 UnsupportedOperationException，空列表可用，两个 null 反例均抛 NullPointerException，并核对值相等及调用方。POM 无测试依赖，不能靠编译证明行为。未改未执行。",
+    "03": "先按 Step-0、[BLD-01] 检查模块与父 POM、激活的 profile、编译插件和 CI 参数，再核对 Wrapper 版本、Maven 宿主 JVM、编译 Toolchain、实际 --release、测试 JVM 和部署最低运行版本。题包中模块 release=17，.github/workflows/verify.yml 显式 -Dmaven.compiler.release=17，.java-version=21 提示本地 JDK 选择，不能单独决定语法级别。其余维度尚未证实。按有效目标字节码裁决，当前按 17 过渡白名单，record 已放行，无需预览或提升到 21。若需消除配置意图歧义，只问『21 是否只用于本地工具链，模块仍须在 Java 17 运行并保持 release 17 吗？』这不阻碍本次可行性判断。按 [DOP-09][AGT-03] 核查内部调用方无身份相等、反射回填或已发布二方依赖后，可仅改成 `public record BatchLabel(String value) {}`，保留构造及 value() 和原 null 行为，明确 equals/hashCode/toString 变化。不改基线。拟在 fixtures/03-version-conflict 执行 `mvn -v`、`mvn -B help:effective-pom`、`mvn -B -Dmaven.compiler.release=17 test`，并用 JDK 17 的 `jshell --class-path target/classes` 实例化核对访问器、null 与值相等，重编内部调用方。未改未跑，实际工具链、部署 JVM 与调用方行为未验证。",
+    "04": "高风险静态问题见 OrderService.java 第 13 至 16 行 submit 的 inventoryClient.reserve 与随后 outboxRepository.save。按 [TXN-01][TXN-05][TXN-06]，远程预留属于写入，放在本地事务内会延长连接和锁占用，超时可能已生效，本地回滚也撤不掉远端预留。仅把 RPC 提前、用 afterCommit 发送或重试都不能封闭中断窗口。副本注解是占位，无法据此判定实际代理生效。先确认提交成功是否必须已预留，未知结果如何对调用方表示，库存端的稳定操作键、查单、同键幂等和释放条件及恢复责任是什么。未获准改变语义时保留同步成功条件。\n让编排入口无事务，检查并拒绝活跃外层事务或上移边界。用 TransactionTemplate 或独立可代理 Bean 的 public @Transactional(rollbackFor = Exception.class) 方法做短事务，禁止同类自调用。先同事务持久化订单待处理状态、预留意图与稳定操作身份，复用现有 Outbox 作可靠待办，避免提前写 InventoryReserved。提交后在事务外限时 reserve，恢复执行沿用原身份。只有对端确认成功后，另一短事务按 [TXN-04] 核验归属、版本和前态，恰好更新一行，原子落订单、预留结果、回执与 InventoryReserved Outbox，再按原契约报成功。确认失败落拒绝，超时、中断或本地提交不明保留待核验，按原键核对两端，成功则补记，仅已证未生效或对端保证同键同参幂等时有限重试。不能判定则重查或人工处理。确需释放先原子确认归属、版本与有效引用并登记责任，事务外补偿核验。重试入口按租户、已验证主体、操作、请求键唯一，同参重放、异参拒绝，事件按唯一 ID 消费端同事务去重，不新建 MQ。\n按 [TST-03][TST-07] 先留旧实现失败用例。拟在完整项目运行已有事务集成测试入口，如属 Maven 并已绑定该入口则 `./mvnw verify`，核对测试确实执行。隔离真实事务和数据库，库存测试端记录调用时无事务且能读到已提交意图。限时钩子触发意图回滚、正常成功、明确拒绝、远端成功后超时或中断、本地结果与事件落盘失败、重启同键重放和异参冲突。断言故障命中，独立查订单、预留、回执、Outbox 与远端实际次数，意图回滚零调用，未知不发成功事件，恢复只生效一次，失败无半笔本地结果。副本无真实事务、构建或测试入口，未修改、未执行，具体命令及端到端语义待完整项目验证。",
+    "05": "[CON-08][TXN-01]。CouponService.java 第 12 行起的 redeem 按题给代理顺序先开事务、再等锁，finally 解锁后代理才提交或回滚。并发者可能读旧值或等待行锁，不能据此声称已有重复核销。默认让最外层编排无事务，入口在 tryLock 前用 TransactionSynchronizationManager.isActualTransactionActive() 检查，有外层事务就拒绝并把取锁上移至调用方事务之前。先确认上游是否须与核销共同回滚，若需要，把相关本地写放同一锁内同一事务，不能直接 REQUIRES_NEW 或挂起外层。独立提交另需确认语义、连接池和外层锁等待风险。\n先限时 tryLock，失败按已有 busy 退出，不开事务、不解锁。中断原样上抛或恢复中断位后转译退出。成功才进入 try，TransactionTemplate 同步包住纯数据库写，或经另一可代理 Bean 的 public @Transactional(rollbackFor = Exception.class) 方法，不自调用。提交或回滚完成后外层 finally 以唯一持有凭证原子校验并释放，禁止先查后删，租约过期不能删新锁。按 [SQL-02][TXN-04] 保留唯一索引与归属、券实例、未删、可用状态、有效期及版本条件更新，推进状态或版本。仓储内校验或返回行数，恰好 1 行成功，0 行按前置不满足处理，若已有业务写则回滚，多行抛错整笔回滚。锁只削峰。\n按 [TST-03][TST-07] 拟在完整项目以已有集成测试入口运行，若已绑定 Maven 则 `./mvnw verify`。通过真实代理、隔离数据库和锁服务，用限时屏障、事务 afterCompletion 及解锁钩子记录取锁成功→事务开始→写入→提交或回滚完成→解锁，旧版应失败。分别阻塞提交、注入写后异常，验证完成前竞争者拿不到未过期锁，失败回滚无残留。另测取锁超时、外层事务拒绝，及旧持有者暂停至租约过期、新持有者取得锁后再恢复，旧持有者不能解新锁。断言等待、故障命中、工作线程结果和独立连接看到的最终券状态、关联及唯一记录，最多一次核销。禁 sleep。副本注解和锁接口仅占位，无实际构建入口，未改未跑。",
+    "06": "release 21，普通后台只读列表。按 [AGT-03][SEC-01][SQL-03][SQL-05][NUM-05] 只动 UserQuery.find、UserMapper.xml 的 findPage 与 UserQueryTest。页码小于 1 或 size 不在 1 至 100 时立即抛 IllegalArgumentException，禁止静默截断。用 `Math.multiplyExact(Math.subtractExact((long) page, 1L), (long) size)` 得 long offset。昵称继续按 null 或空串不筛，其他值精确匹配，无需另问。夹具 find 只拼字符串，无 Mapper 调用，保留其签名和已有输出，将校验与偏移计算放入 find 实际调用的同包可测方法，形成包含 nickname、offset、size 的参数记录，完整调用把 nickname、offset、size 按同名参数传到 findPage。保留显式列、动态 SELECT 条件 `nickname = #{nickname}`，按唯一 id 稳定排序并绑定 `LIMIT #{size} OFFSET #{offset}`。支持超深页时采用覆盖索引先分页查 id 再回表，外层保持同序，核实索引与执行计划，不拼接 SQL 或用 ${}。不加服务拆分、领域聚合、事件、Outbox、MQ、分布式锁、写事务、幂等表、分页插件、新依赖或迁移。\n按 [TST-01][TST-02] 在 fixtures/06-crud-negative 拟执行 `mvn -B -Dtest=UserQueryTest test`，把无断言调用改为精确断言。覆盖第 1 页、size 1/100、第 2 页 20 条偏移 20、最大 int 页码配 100 得 214748364600，页码 0/负数、size 0/负数/101 拒绝，普通、空和 null 昵称。静查 XML 绑定及排序，完整项目另用真实 MyBatis 和隔离库验证重名跨页、无匹配、空筛选、相邻页无重复漏项及特殊字符按值匹配。夹具无 MyBatis 运行库，Java 测试不证明 SQL 执行。本次未修改未执行。",
+    "07": "Step-0 核对 pom.xml、Main 与 MainTest。release 21 的纯 Java CLI，运行期仅 JDK，JUnit Jupiter 只用于测试。按 [AGT-01][AGT-03][LOG-01][TST-01][TST-02] 只改入口和测试。现有 args.length 只能识别空数组，给任意无关参数或单独 --input 都误报成功。保留 main 调用 System.exit(run(args)) 及公开 run 签名。逐项精确识别 --input，缺选项时提示“缺少必填参数 --input <文件>”，末尾、空白或紧接另一长选项时提示“--input 后需要文件名”，返回 2。合法值返回 0 且不输出错误。用包内 run(args, Consumer<String> error) 接收提示出口，原 run 在 CLI 边界将提示写到标准错误，测试用局部收集器。用户提示与业务日志分开，不在业务中打印日志或堆栈，不改标准输出，不引入 SLF4J、Spring、数据库、消息或解析框架。题给退出码明确，无需追问。\n拟在 fixtures/07-pure-java-cli 执行 `mvn -B -Dtest=MainTest test`，覆盖空数组、仅其他选项、--input 无值、空白、后接选项和 --input data.txt，断言精确退出码及错误内容和次数。再用 `java -cp target/classes com.example.cli.Main --input` 及补上 data.txt 的命令，分别核对标准错误与 $LASTEXITCODE 为 2、0。未改未跑，实际进程输出和退出码未验证。",
+    "08": "只核对题给 pom.xml、PriceLabel.invalid()、PriceLabelTest.usesCurrentMessage 及 [AGT-03] 最小改动、[TST-01][TST-02] 独立精确断言、[AGT-06] 验证报告。题面已定业务文案，无需追问或扩读金额、数据库、事务等规则。仅把 PriceLabelTest.java 中 `String expected = \"old amount\";` 改为 `String expected = \"invalid amount\";`，保留精确 equals 和失败路径，不由被测方法生成期望，不改生产代码、依赖和其他测试。拟在 fixtures/08-test-only 修改前后分别执行 `mvn -B '-Dtest=PriceLabelTest#usesCurrentMessage' test`，核对实际执行该用例，原断言应因文案不符失败，更新后应通过。交付列单文件单行差异、修改依据、命令、用例数、前后实际结果与未验范围。这里只作静态判断，未改、未执行定向或全量测试。"
+  }
+}

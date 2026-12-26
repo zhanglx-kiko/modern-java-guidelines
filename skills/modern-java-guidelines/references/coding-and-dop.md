@@ -14,6 +14,7 @@
 
 3. **[NAM-03]【强制】** `[全版本]` **布尔类型的成员变量、局部变量、DTO/DO 属性及 `record` 组件统一禁止添加 `is` 前缀**，防止 Jackson、Fastjson2、Spring、MyBatis、MapStruct 等序列化与映射框架出现属性名推导错乱（数据库 `is_xxx` 列的显式映射规则见 `[SQL-01]`）。
    * **说明**：在 `record UserState(boolean active) {}` 中，编译器生成的访问器为 `active()`；若定义为 `boolean isActive`，访问器将变为 `isActive()`，导致不同框架分别解析出 `active` 与 `isActive` 造成字段丢失。布尔返回值的业务判断方法正常使用 `isXxx()`、`hasXxx()`、`canXxx()`、`shouldXxx()`。
+   * **已发布兼容边界**：本规则不要求破坏已经发布的 JavaBean getter、序列化字段或外部协议字段。存量外部契约若必须保留旧名，应在适配层使用显式序列化/映射注解或兼容别名，并按 `[DOP-09]` 写清旧名到内部属性的映射边界。内部新建或内部可控类型仍按本规则命名。
 
 4. **[NAM-04]【强制】** `[全版本]` 自研工程包名统一使用小写字母，点分隔符之间有且仅有一个自然语义的英语单词，业务领域包名统一采用**单数形式**（如 `com.lingxiao.order.domain`，标准技术约定包如 `annotations` / `constants` 除外；工具类名若有复数含义可使用复数，如 `OrderUtils`）；抽象类命名以 `Abstract` 或 `Base` 开头，异常类命名以 `Exception` 结尾，测试类以被测类名加 `Test`（单测）或 `IT` / `IntegrationTest`（集成测试）结尾。
 
@@ -321,6 +322,8 @@
 8. **[DOP-08]【推荐】** `[全版本]` 领域 `Repository` 端口、基础设施防腐层的外部网关、跨进程 RPC Facade，以及已有两种或更多实现且需要统一调用的扩展点，推荐用 `interface` 表达契约。只有单一实现的应用编排类或内部组件，推荐直接使用具体类，避免机械生成 `IXxxService` + `XxxServiceImpl`。
 
 9. **[DOP-09]【强制】** `[全版本]` **跨进程与持久化契约演进兼容四铁律（只增不改、对未知值宽容）**：
+   * **适用边界**：本规则约束已发布的跨进程协议、持久化格式和独立发版二方包；模块内部类型、同库同版本一起编译部署的内部接口按内部重构规则处理，不得把外部契约约束扩大到内部类名或局部字段。
+   * **命名映射**：确需保留外部旧字段名时，在适配层显式声明序列化名、数据库列名或映射别名，内部模型可使用符合 `[NAM-03]` 的名称。是否采用过渡期双写或别名，须按调用方迁移证据和支持期限决定，不能为了摘要完整而默认双写。
    1. **二方包返回值与消息体禁裸传 `enum`**（阿里黄山版核心红线）：RPC 二方包出参 DTO 及 MQ 消息体中禁止直接使用 `enum` 类型字段（提供方新增枚举值会导致未升级消费方反序列化直接报错），应传输稳定的 `String` 编码并在消费方防腐层映射为本地枚举（未知编码显式降级为 `UNKNOWN` 或按协议拒绝）；
    2. **数据库严禁存枚举 `ordinal()`**：持久化枚举必须存储显式业务编码（配合 MyBatis `TypeHandler` 或 JPA `AttributeConverter`），**严禁使用 `EnumOrdinalTypeHandler` 或 JPA 默认的 `@Enumerated(EnumType.ORDINAL)`**（调整枚举声明顺序即造成历史数据全部错位）；
    3. **已发布模型演进保护**：已上线的 HTTP / MQ / SDK 模型只允许新增可选字段，严禁删除、重命名字段或将外部仍通过 `getXxx()` 二进制调用的存量 JavaBean 擅自替换为 `record`；**公开二方包中的 `record` 若确需新增可选组件，必须同时保留旧签名的重载构造器委托调用新构造器**（否则未重新编译的消费方在运行期会直接抛出 `NoSuchMethodError`）；JSON Mapper 保持忽略未知属性（严禁全局开启 `FAIL_ON_UNKNOWN_PROPERTIES`）；
@@ -533,6 +536,27 @@
 8. **[CON-08]【强制】** `[全版本]` **分布式锁与数据库事务嵌套顺序铁律**：
    * 先在事务外获取分布式锁，再开启本地事务，**提交或回滚完成后**在 `finally` 中释放锁。严禁在 `@Transactional` 方法体内加锁并在事务完成前释放。提前释放会留下竞争窗口，后续请求可能读到旧状态，也可能等待数据库锁。若缺少唯一约束或条件更新等保护，可能发生超卖或重复入账。
    * 必须使用带等待超时的 `tryLock(waitTime, unit)`，释放时必须原子校验持有者身份并解锁（如使用校验持有者的 Redisson `unlock()` 或在同一 Lua 脚本内比较唯一 Token 并删除）。仅在释放前调用 `isHeldByCurrentThread()` 无法防止检查后租约过期，严禁裸调 `DEL` 误删他人锁；分布式锁仅作并发冲突削峰，最终数据正确性仍必须由 `[SQL-02]` 唯一索引与 `[TXN-04]` 条件更新兜底。持久化任务还须按 `[CON-11]` 验证本次执行权。
+   * **默认样例路径**：非事务入口先显式断言当前没有活跃事务，再用限时 `tryLock` 获取锁，使用 `TransactionTemplate` 包裹纯数据库事务体。模板返回后，提交或回滚已经完成，再在 `finally` 中原子校验持有者并解锁。未成功加锁不得进入事务，也不得执行解锁；等待被中断时恢复中断标志并退出。
+   * **有条件的声明式选项**：项目已有清晰的声明式事务服务边界时，可由非事务入口加锁后调用另一个 Bean 的 `@Transactional` 方法，代理返回后解锁。采用该选项必须确认入口无活跃事务、不存在同类自调用且传播行为已核对，任一条件不满足时回到默认 `TransactionTemplate` 路径。
+   * **外层事务边界**：若入口加入调用方已有事务，代理返回或 `TransactionTemplate` 返回可能早于外层最终提交。默认入口拒绝活跃事务调用。确需嵌套调用时，必须另行定义传播与解锁时机，并用测试证明解锁发生在最终提交或回滚之后，不能套用默认样例。
+   * **异常与租约边界**：解锁异常不得覆盖原业务异常或掩盖已经提交的结果，必须保留日志加指标或告警通道。租约过期时由唯一索引和条件更新兜底，锁只作削峰。
+
+   **标准顺序样例（伪代码）**：
+
+   ```java
+   assertNoActiveTransaction();
+   boolean locked = lock.tryLock(200, MILLISECONDS);
+   if (!locked) {
+       return busy();
+   }
+   try {
+       return transactionTemplate.execute(status -> repository.redeemWithConditions(command));
+   } finally {
+       lock.unlockIfOwned();
+   }
+   ```
+
+   在 `@Transactional` 方法体内加锁并在 `finally` 解锁属于反例，因为解锁发生在代理提交之前。该样例仍须由项目测试覆盖外层事务快速失败、提交后解锁和解锁异常不覆盖业务结果。
 
 9. **[CON-09]【强制】** `[全版本]` **`ConcurrentHashMap.computeIfAbsent` / `compute` / `merge` 铁律**：计算期间可能阻塞其他更新，函数体必须**保持轻量、严禁执行远程 RPC / DB 阻塞 I/O**，且**严禁在映射函数内修改同一个 `ConcurrentHashMap`**。递归更新可能无法完成，部分实现可检测到并抛出 `IllegalStateException`。不得依赖运行时检测。带远程加载的本地缓存统一使用工程已引入的 Caffeine `LoadingCache`，或采用“锁外预加载 + `putIfAbsent`”。
 

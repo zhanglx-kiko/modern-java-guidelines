@@ -1,0 +1,9 @@
+{
+  "id": "07-pure-java-cli",
+  "description": "Pure Java 21 command line tool",
+  "files": [
+    "pom.xml",
+    "src/main/java/com/example/cli/Main.java",
+    "src/test/java/com/example/cli/MainTest.java"
+  ]
+}

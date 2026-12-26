@@ -1,0 +1,9 @@
+{
+  "id": "04-transaction-rpc",
+  "description": "Remote inventory call inside a local transaction",
+  "files": [
+    "src/main/java/com/example/order/InventoryClient.java",
+    "src/main/java/com/example/order/OrderService.java",
+    "src/main/java/com/example/order/OutboxRepository.java"
+  ]
+}

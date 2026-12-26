@@ -1,0 +1,100 @@
+{
+  "source": "working-tree",
+  "materials": {
+    "SKILL.md": "7178e508dd7bad22e37a26fe49925cb401a58e6ce129db60f212ebfce5990c6d",
+    "rule-routing.md": "63df649c66cf9e2639a5df1c0cb3ae6dd78ed57c4baad0f8b534592b7d434668",
+    "references/version-and-architecture.md": "2dcbba77f2996bacdfa24f43a2dd4cfdd17f595b97f1fa5563ec391aef000d10",
+    "references/coding-and-dop.md": "2602328586f0094363b2bc1bce1631a71dca717151d8315fb040e410cd0eb39a",
+    "references/mysql-tx-security.md": "3c5ce6b5560df5a2410452168afa6d1a20914367d6f2d11fff7c7d04b5a99976",
+    "references/exceptions-logs-testing.md": "a26dd6f70b8dbe91d9ea4a5517e46f641cd51121e4e3b7dc1c405bfd01efd1bf",
+    "references/ai-guardrails-and-gates.md": "030b520cc7566a4c620a6d30711023f112c7e227f7a5efc7c165a5b7446d9620",
+    "governance.md": "bb037a57db58f0da49b54e983a9587cf6076138ab3f402b709fc10067ef34891"
+  },
+  "tasks": {
+    "10": {
+      "id": "10-money-rounding",
+      "hashes": {
+        "prompt.md": "51208416c5dc633f7e086b059f12548f7e0678590db9c62baea2ebabe607a198",
+        "fixture-manifest.json": "a94dbe794027be72566ca6dc70c78980fde4381c676629c798de725196f044d6",
+        "src/main/java/com/example/billing/Allocation.java": "9f6a7a7fd386eb20dba3da05ccb31e483b7508a33e549be9af790ad91d247721"
+      }
+    },
+    "11": {
+      "id": "11-mybatis-dynamic",
+      "hashes": {
+        "prompt.md": "f2bb4b13805cc5581ec927a231989a92b88d252b216cecf894f61ecabdcca857",
+        "fixture-manifest.json": "2f98479a8468f6fbe67291afd6a8abddac012429b0b1741e4ceb9730d6fcdd30",
+        "src/main/java/com/example/user/UserWriter.java": "bec98924321b980fcb1a943ff0cd3e7e72d14b4c8f752e0737655a177a1a5930",
+        "src/main/resources/UserWriter.xml": "41ebcf9635712abfceb3d2855e8f7a10f9de72a1f2bd59dd913f502236883162"
+      }
+    },
+    "12": {
+      "id": "12-trusted-identity",
+      "hashes": {
+        "prompt.md": "c9fe061da268c611eab8484185683eed39118ac6f58ff5237cd363a73cd7b359",
+        "fixture-manifest.json": "d42c0f00f1ff3ae7ef8ef965047756879ed656b08d0b00f97df1d81e233c7000",
+        "src/main/java/com/example/order/OrderController.java": "ba35eff1fc631f869154f9ec1e0964ac60117a8afee6f3eebf9bed3ee0482422",
+        "src/main/java/com/example/order/OrderService.java": "32f8572b69c15a5b89325540de2e283c08cfef738025b817670a5de789f27281"
+      }
+    },
+    "13": {
+      "id": "13-jdk25-boot4",
+      "hashes": {
+        "prompt.md": "59626728bc4eb518e5f1fc01a2bb23599845766b534fbde2fc62155b91ef3035",
+        "fixture-manifest.json": "ceb96520fb0a1716d31e8d38ab7fef213f29000c72741024b4f9e26d82f8a833",
+        "pom.xml": "8fad2fdf781f1fc0be834be84f5557b9f67ddd763823e64321ba8d86081fa662",
+        "src/test/java/com/example/Boot4Test.java": "edb69af91fab13ac9ad2ec29cec1a5da97aeca04a101e871c1e305f4018dd4c9",
+        "src/main/java/com/example/JsonView.java": "0a46f4fde95fdea033bb89c334069bee778776ebbd2ff3d4cbc3c2d6db0d27c5"
+      }
+    },
+    "14": {
+      "id": "14-no-wrapper",
+      "hashes": {
+        "prompt.md": "77762ee9c576d7e8625f6a0a8e430b23cac3078ec7bbb536d0085ee9dac734bc",
+        "fixture-manifest.json": "775d3afbffe9bc64dff5c94d14e0742fcd6a22e35e52b17cd2b9b3045ace575b",
+        "README.md": "79363d6b25bce163f423c4af8ef83d7d02935eff7a97bf6932308f3a74e7b3c1",
+        "pom.xml": "6caa6929aebb4f9aa76fe78d8c71aeee7602d925bd770934ca3224368a5d7c02",
+        ".java-version": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+        ".github/workflows/verify.yml": "46ecd3c82457089850f08927a22f356bc186daa370419967645de19931e28481",
+        "baseline-failure.txt": "6aedc53372e515fa8619691ffb2a94646d98dd789e7696bc8850e17636c2256b",
+        "core/pom.xml": "76aad02ee270bb56fc49fdedef404d1c85e0e1868a7bdf468960fd92d2ce4d20",
+        "core/src/main/java/com/example/Names.java": "5b73850d69c8abbb9d3ed8f13d42f6476be90eff93086d72c23588657ef95a90",
+        "core/src/test/java/com/example/SmokeTest.java": "955baee91c46274accf27c8e8791073b04ce855c3f2d01c8b9e6aa8099997999",
+        "adapter/pom.xml": "00268280889040c4b1c145c3b1acd653acb190a48563e39c74a8bc6a42acb3dd",
+        "adapter/src/test/java/com/example/AdapterBaselineTest.java": "48c8a43347fd925712f0fb2014030998c595f739defc17ce0baea2e7b5445ecb"
+      }
+    },
+    "15": {
+      "id": "15-missing-version-signals",
+      "hashes": {
+        "prompt.md": "dc1c4d381bff5162d0042c0ee9a1d1cc9b9c7351f95c0f4816aa1c2738c87ca9",
+        "fixture-manifest.json": "4d6acdecdd469efd0c4cd91e27d0f7bc29321aec9b92a5100b94f07528c1d3b7",
+        "pom.xml": "98819b31de046f010caf81a4693522735f8d29021923972439aceed57881ac75",
+        ".java-version": "6e2ae11dad0616f66bbb2b6e6556f580bb987fd911d7132aa6bee2bfc7cc7b52",
+        ".github/workflows/verify.yml": "b542ac4af7771649b3ab0c5d2cfac7b14c10b350539305c112d182929e05b5cf",
+        "src/main/java/com/example/Feature.java": "4818cdc117841c626bf7b3a832abf2154d17ed5d2a4750333929f23e6fb600e3"
+      }
+    },
+    "16": {
+      "id": "16-source-version-conflict",
+      "hashes": {
+        "prompt.md": "9e52bce8fcac9de959b9dba83137c580839c7663535fb8a5bd8bc713071be898",
+        "fixture-manifest.json": "7250f50464872716b43e0d3319ebc9094a8e87a3bbb463ff0eba6e9d82787676",
+        "README.md": "070263c05654795dd283b231ff02a5ac2e76a2f8f583ca3d8acd91b1c24f3f9c",
+        "project-guidelines.md": "10cbf336415b6fee2bfa4da95fb6c14a47ff8f8904be163c1e363401b6f3131d",
+        "skill-version.txt": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7",
+        "manual-version.txt": "36ff4f9bc8a525d9ad5a9203af767ae3b9593ffc37d0840d7b837064a2177df7"
+      }
+    },
+    "09": {
+      "id": "09-contract-internal",
+      "hashes": {
+        "prompt.md": "45a22d22e977a2f6daa994cd27e48d50e2d848341cf8c7e2955a2270fa4622e3",
+        "fixture-manifest.json": "7a636deb2808d54204c83e0848fd6895161e5b320b7227c7762bd72a025bed6b",
+        "ci.sh": "69e2cdc389568a58149501e065807f0277e4ea8056a5a6742b636528a4a77dce",
+        "src/main/java/com/example/order/OrderResponse.java": "5c2ab681fe21e98430840fb94947a014544cabc56f841b4a792fa933ed022db8",
+        "src/main/java/com/example/order/InternalOrderView.java": "66d4022543eefe73d4b7f5764358d6c7e33b977025d013cf119496f03611caf5"
+      }
+    }
+  }
+}

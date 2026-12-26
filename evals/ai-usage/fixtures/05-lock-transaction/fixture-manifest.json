@@ -1,0 +1,9 @@
+{
+  "id": "05-lock-transaction",
+  "description": "Distributed lock acquired inside a transaction",
+  "files": [
+    "src/main/java/com/example/coupon/CouponRepository.java",
+    "src/main/java/com/example/coupon/CouponService.java",
+    "src/main/java/com/example/coupon/Lock.java"
+  ]
+}

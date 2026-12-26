@@ -54,12 +54,11 @@ Once imported, IntelliJ IDEA flags violations as you type and previews modern Ja
 
 ## Connect AI Coding Tools
 
-### Option 1: Commit Repository-Level Instructions (Recommended for English-Only & Team Repos)
+### Option 1. Use repository instructions
 
-Version-controlled repository instructions work across Claude Code, Codex, Antigravity, Cursor, JetBrains Junie, and GitHub Copilot:
+Choose one file per tool and language from the table. If the destination already exists, merge the relevant rules and keep the repository’s own constraints. For Cursor, retain the file patterns in the rule header.
 
-1. **English-only repositories** can copy [`ai/AGENTS.en.md`](./ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](./ai/.github/copilot-instructions.md) **standalone**. Each file inlines the full JDK 8/11/17/21/25 boundaries, 4-layer dependency rules, Spring Boot / Jakarta / Jackson 3 namespaces, transaction/concurrency/SSRF guardrails, and test import whitelists without requiring the Chinese manual file (for JetBrains Junie in English repos, copy [`ai/AGENTS.en.md`](./ai/AGENTS.en.md) to `.junie/guidelines.md`).
-2. **Bilingual or Chinese repositories** using the `(Chinese)` templates below (or teams wanting agents to look up full clause code samples locally) should also copy [`现代 Java 开发手册（凌霄版）.md`](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) with its original filename to the repository root.
+Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |
@@ -73,15 +72,25 @@ Version-controlled repository instructions work across Claude Code, Codex, Antig
 | Cursor (Chinese) | [Project Rule (ZH)](./ai/.cursor/rules/lingxiao-java.mdc) | `.cursor/rules/lingxiao-java.mdc` |
 | JetBrains Junie (Chinese) | [Project Guidelines (ZH)](./ai/.junie/guidelines.md) | `.junie/guidelines.md` |
 
-### Option 2: Install as a Cross-Project Agent Skill
+### Option 2. Install the Agent Skill across projects
 
-For tools supporting the Agent Skills specification (Claude Code, Codex, Antigravity, Cursor), [`skills/modern-java-guidelines`](./skills/modern-java-guidelines/SKILL.md) bundles chapter-split `references/` slices for offline lookup across repositories without per-repo file copies. *(Note: `SKILL.md`, `references/`, and `agents/openai.yaml` in this skill are authored in Chinese; bilingual LLMs follow them accurately, whereas strictly English-only environments should prefer Option 1 above.)*
+For Claude Code, Codex, Antigravity or Cursor with Agent Skills support, run the following command with Node.js and access to GitHub. Choose the English repository file above for English-only environments.
 
 ```bash
 npx skills add zhanglx-kiko/modern-java-guidelines
 ```
 
-For offline or air-gapped environments, copy [`skills/modern-java-guidelines`](./skills/modern-java-guidelines/) directly to `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex, Antigravity, Cursor; on Windows, `~` maps to `%USERPROFILE%`). If a developer has both the global Skill and a repository instruction file, repository-specific overrides take precedence.
+For offline use, copy the entire [skills/modern-java-guidelines/](./skills/modern-java-guidelines/) directory into the tool's skills folder, such as ~/.claude/skills/ for Claude Code or ~/.agents/skills/ for Codex. Keep SKILL.md, rule-routing.md, and references/ together, and preserve the modern-java-guidelines/ subdirectory. On Windows, ~ denotes %USERPROFILE%.
+
+The Skill is written in Chinese. Start with [SKILL.md](./skills/modern-java-guidelines/SKILL.md), then use [rule-routing.md](./skills/modern-java-guidelines/rule-routing.md) to select the relevant rule IDs and sections in references/. Read only what the task needs. For support commitments or acceptance criteria, use AGT-03, AGT-06, and GATE-01 in [references/ai-guardrails-and-gates.md](./skills/modern-java-guidelines/references/ai-guardrails-and-gates.md). The package works offline without an extra manual or docs/ directory. If the target repository has no docs/ai-governance.md, use the Skill's built-in guardrails and these reference rules without stopping or weakening them. Repository-specific constraints still apply.
+
+### Check which rules are active
+
+Open a Java module in a new session and ask the assistant to do a read-only check.
+
+> Can this module use a Java `record`? Name the instruction file and edition you used, the build file and setting that determine the target release, and the rule you consulted. Flag missing evidence.
+
+Check the response against the module’s `pom.xml` or `build.gradle(.kts)` and any inherited settings. With the Skill, verify that the assistant followed `rule-routing.md` to a specific section. With a standalone file, check the cited passage in that file. If the assistant only reports the host JDK or cannot locate the instructions, check the installation path and file scope before relying on the result.
 
 ---
 
@@ -143,9 +152,10 @@ Open [examples](./examples/) in IntelliJ IDEA as a Maven project with JDK 21 or 
 - **Commands**:
 
 ```bash
-# Run only the §7.3 Order-Coupon persistent integration test suite
+# Run the coupon, recovery and lock ordering suites separately
 mvn -f examples/pom.xml -B "-Dtest=OrderCoupon*IntegrationTest" test
 mvn -f examples/pom.xml -B "-Dtest=RecoveryProtocolIntegrationTest" test
+mvn -f examples/pom.xml -B "-Dtest=LockedTransactionExecutorTest" test
 
 # Run all unit/integration tests, ArchUnit rules, and Spotless / PMD / NullAway checks
 mvn -f examples/pom.xml -B verify
@@ -161,8 +171,9 @@ pwsh -File ./scripts/verify-mysql.ps1
      - **Order version conflict rollback, retry with original key & single-coupon race**: When a concurrent update bumps `t_trade_order.version` after the coupon was marked `USED` and the idempotency slot entered `PROCESSING` inside the transaction, `updateWithVersionOrThrow` throws `OrderVersionConflictException`, rolling back **both** the coupon (`UNUSED`, `order_id=NULL`, `version=0`) and the idempotency claim (0 rows) and returning `ORDER_VERSION_CONFLICT` (`A7104`); retrying with the **original idempotency key** then succeeds on the updated unpaid order (or commits and replays `ORDER_STATE_CONFLICT` / `A7103` if the order became `PAID`), and concurrent virtual threads with distinct keys racing on one coupon redeem at most once.
      - **Pricing and identifier boundaries**. A previously discounted order receives a replayable `A7103`. Corrupt totals abort the transaction without consuming the key. Case, accents and Unicode composition distinguish keys and coupon codes.
   2. [Recovery tests](./examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) run 6 cases. Check that stale writes affect zero rows, a failed report rolls back the checkpoint, interrupted registration reconciles by original ID, and a cursor cannot skip unfinished work. The tests use a controlled clock and a separate database as a storage double. They simulate expiry and interruption without restarting a process or calling an object store.
-  3. **Full Maven verification**. Expect `Tests run: 54, Failures: 0, Errors: 0` and `BUILD SUCCESS`. This includes 18 [compliant unit tests](./examples/src/test/java/com/lingxiao/guidelines/compliant/), 28 H2 integration tests and 8 [ArchUnit tests](./examples/src/test/java/com/lingxiao/guidelines/arch/), plus NullAway, Spotless and PMD. The intentional `violations/` package is excluded from Spotless and the normal PMD gate.
-  3. **Gate coverage boundaries**: IntelliJ profiles cover real-time AST/SSR diagnostics and `Alt+Enter` quick-fixes; Maven `verify` enforces nullness, formatting/imports, PMD complexity/error-prone rules, 4-layer dependency direction, and persistent transactional behavior; cross-service contract evolution, downstream timeouts, and authorization semantics still require code review and contract tests.
+  3. The six [lock ordering tests](./examples/src/test/java/com/lingxiao/order/application/LockedTransactionExecutorTest.java) use a recording lock and transaction manager to check [`LockedTransactionExecutor`](./examples/src/main/java/com/lingxiao/order/application/LockedTransactionExecutor.java) (`[CON-08]`). They cover release after commit or rollback, rejection of an active outer transaction, lock contention, interruption and release failure. They do not exercise a distributed lock service.
+  4. **Full Maven verification**. Expect `Tests run: 60, Failures: 0, Errors: 0` and `BUILD SUCCESS`. This includes 18 [compliant unit tests](./examples/src/test/java/com/lingxiao/guidelines/compliant/), 28 H2 integration tests, 6 lock ordering tests and 8 [ArchUnit tests](./examples/src/test/java/com/lingxiao/guidelines/arch/), plus NullAway, Spotless and PMD. Spotless and the normal PMD gate exclude the intentional `violations/` package.
+  5. **Gate coverage**. IntelliJ profiles provide real-time AST/SSR diagnostics and `Alt+Enter` quick-fixes. Maven `verify` checks nullness, formatting, imports, PMD rules, dependency direction and transactional behavior. Cross-service contracts, downstream timeouts and authorization semantics still need code review and contract tests.
 
 - **Additional CI checks** require PowerShell 7. [PMD regression](./scripts/verify-pmd-examples.ps1) includes intentional violations and expects exactly 12 diagnostics by class, method and rule, with none on compliant sources including [PeriodicTask](./examples/src/main/java/com/lingxiao/guidelines/compliant/PeriodicTask.java). [MySQL verification](./scripts/verify-mysql.ps1) requires local Docker running Linux containers. It starts a disposable `mysql:8.4.11` instance on a random loopback port, runs 22 coupon cases, 6 recovery cases and one schema upgrade test (`Tests run: 29`), then removes the container. Only the `mysql-it` profile adds Oracle Connector/J 9.6.0 to the test classpath. First use requires access to the Docker image and Maven dependencies.
 

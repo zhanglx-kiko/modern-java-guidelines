@@ -190,6 +190,10 @@ for (const rel of ['README_EN.md', 'site/.vitepress/config.mts', 'site/en/index.
 }
 const recoveryRules = ['CON-11', 'TXN-06', 'TXN-07', 'TST-07'];
 const appendix = manualText.split(/^## 附录/m)[1] ?? '';
+if (!appendix.includes('[SDK-02]') ||
+    !fs.readFileSync(path.join(repoRoot, 'skills/modern-java-guidelines/references/ai-guardrails-and-gates.md'), 'utf8').includes('[SDK-02]')) {
+  fail('[Manual] Missing SDK-02 in the appendix or its Skill slice');
+}
 const delivery = manualText.split('**[AGT-06]')[1]?.split('**[AGT-07]')[0] ?? '';
 for (const id of recoveryRules) {
   if (manualRules.get(id)?.level !== 'Mandatory' || manualRules.get(id)?.scope !== 'All' ||
@@ -272,9 +276,6 @@ const importantRoutedRules = [
   'DOP-09', 'EXC-01', 'GATE-01', 'NAM-03', 'NUM-02', 'RES-04', 'SEC-01',
   'SDK-02', 'SQL-05', 'TIM-01', 'TST-07', 'TXN-01', 'TXN-04', 'TXN-05', 'TXN-06', 'TXN-07'
 ];
-for (const id of importantRoutedRules) {
-  if (!routeRuleIds.has(id)) fail(`[Routing] Important rule ${id} has no route entry`);
-}
 const routeReferences = [...routingText.matchAll(/`(references\/[A-Za-z0-9_.-]+\.md)`/g)].map((m) => m[1]);
 // 每个路由行必须把规则落到定义所在的切片和小节。只检查“规则 ID 存在”会让
 // 反模式黑名单或附录中的重复引用遮蔽错误落点，进而让按路由读取的代理找不到正文。
@@ -305,50 +306,49 @@ for (const rel of new Set(routeReferences)) {
     if (rule) ruleDefinitions.set(rule[1], { rel, section });
   }
 }
-const routeTargetLines = routingText.split(/\r?\n/).filter((line) => line.startsWith('| ') && line.includes('references/'));
+const routeTable = routingText.split(/^## 路由表\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+const routeTargetLines = routeTable.split(/\r?\n/).filter((line) => line.startsWith('|')).slice(2);
 const routeTargetRuleIds = new Set();
-for (const line of routeTargetLines) {
-  const cells = line.split('|');
-  const targetCell = cells[2] ?? '';
-  const ids = [...targetCell.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1]);
-  let previousSlice = null;
-  const targets = [];
-  for (const match of targetCell.matchAll(/(references\/[A-Za-z0-9_.-]+\.md|同文件)`?\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)/g)) {
-    const slice = match[1] === '同文件' ? previousSlice : match[1];
-    if (!slice) fail(`[Routing] “同文件” appears before a slice in: ${line}`);
-    previousSlice = slice;
-    targets.push({ slice, section: match[2] });
-  }
-  if (!ids.length || !targets.length) continue;
-  for (const id of ids) {
-    routeTargetRuleIds.add(id);
-    const definition = ruleDefinitions.get(id);
-    if (!definition) {
-      fail(`[Routing] Rule ${id} has no parsed definition`);
-      continue;
-    }
-    const matched = targets.some(({ slice, section: expected }) =>
-      definition.rel === slice && (definition.section === expected ||
-        (expected.includes('.') && definition.section?.startsWith(`${expected}.`))));
-    if (!matched) {
-      fail(`[Routing] Rule ${id} is routed to the wrong slice or section in: ${line}`);
-    }
+const conditionalRuleIds = new Set();
+function checkLanding(id, slice, section) {
+  const definition = ruleDefinitions.get(id);
+  if (!definition) {
+    fail(`[Routing] Rule ${id} has no parsed definition`);
+  } else if (definition.rel !== slice || !(definition.section === section ||
+      (section.includes('.') && definition.section?.startsWith(`${section}.`)))) {
+    fail(`[Routing] Rule ${id} is routed to the wrong slice or section: ${slice} §${section}`);
   }
 }
-// 对同一行包含多个切片的路由，规则 ID 必须紧邻其目标切片，避免交换 ID 后仍被“整行任一目标”误判为通过。
 for (const line of routeTargetLines) {
-  const targetCell = line.split('|')[2] ?? '';
-  for (const match of targetCell.matchAll(/\[([A-Z]+-\d+)\]\s*`(references\/[A-Za-z0-9_.-]+\.md)`\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)/g)) {
-    const [, id, slice, section] = match;
-    const definition = ruleDefinitions.get(id);
-    if (!definition || definition.rel !== slice ||
-        !(definition.section === section || (section.includes('.') && definition.section?.startsWith(`${section}.`)))) {
-      fail(`[Routing] Rule ${id} is not adjacent to its declared slice or section in: ${line}`);
+  const [, , targetCell = '', conditionCell = ''] = line.split('|');
+  for (const match of conditionCell.matchAll(/\[([A-Z]+-\d+)\]/g)) conditionalRuleIds.add(match[1]);
+  // 分号隔开的每组规则只对应本组末尾的落点。“同文件”仅继承本行上一组的切片。
+  let previousSlice = null;
+  for (const group of targetCell.split(/[；;]/)) {
+    const target = group.replaceAll('`', '').match(/^\s*((?:\[[A-Z]+-\d+\]\s*)+)[，,]?\s*(references\/[A-Za-z0-9_.-]+\.md|同文件)\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)\s*$/);
+    if (!target) {
+      fail(`[Routing] Invalid rule group or missing landing: ${group}`);
+      continue;
+    }
+    const [, ids, file, section] = target;
+    const slice = file === '同文件' ? previousSlice : file;
+    if (!slice) {
+      fail(`[Routing] “同文件” appears before a slice in: ${line}`);
+      continue;
+    }
+    previousSlice = slice;
+    for (const [, id] of ids.matchAll(/\[([A-Z]+-\d+)\]/g)) {
+      routeTargetRuleIds.add(id);
+      checkLanding(id, slice, section);
     }
   }
 }
 if (!routeTargetRuleIds.size) fail(`[Routing] No rule-to-section targets found in ${routingRel}`);
-const conditionalRuleIds = new Set();
+for (const id of importantRoutedRules) {
+  if (!routeTargetRuleIds.has(id) && (id === 'SDK-02' || !conditionalRuleIds.has(id))) {
+    fail(`[Routing] Important rule ${id} has no route entry`);
+  }
+}
 const conditionIndex = new Map();
 let inConditionIndex = false;
 for (const line of routingText.split(/\r?\n/)) {
@@ -364,27 +364,13 @@ for (const line of routingText.split(/\r?\n/)) {
     conditionIndex.set(match[1], { slice: row[2], section: row[3] });
   }
 }
-for (const line of routeTargetLines) {
-  const cells = line.split('|');
-  const conditionCell = cells[3] ?? '';
-  for (const match of conditionCell.matchAll(/\[([A-Z]+-\d+)\]/g)) conditionalRuleIds.add(match[1]);
-}
 for (const id of conditionalRuleIds) {
   const target = conditionIndex.get(id);
   if (!target) {
     fail(`[Routing] Conditional rule ${id} has no entry in the condition landing index`);
     continue;
   }
-  const definition = ruleDefinitions.get(id);
-  if (!definition) {
-    fail(`[Routing] Conditional rule ${id} has no parsed definition`);
-    continue;
-  }
-  if (definition.rel !== target.slice ||
-      !(definition.section === target.section ||
-        (target.section.includes('.') && definition.section?.startsWith(`${target.section}.`)))) {
-    fail(`[Routing] Conditional rule ${id} points to the wrong slice or section in the condition landing index`);
-  }
+  checkLanding(id, target.slice, target.section);
 }
 console.log(`✓ Checked rule routing index (${routingBytes} bytes, ${routeRuleIds.size} rule IDs, ${new Set(routeReferences).size} slices, ${conditionalRuleIds.size} conditional rules)`);
 
@@ -404,6 +390,9 @@ console.log(`✓ Checked Skill bundle size (${skillBundleBytes} bytes / ${offici
 
 // 评测题面与夹具必须一一对应，夹具清单中的文件不得漂移或缺失。
 const evalRoot = path.join(repoRoot, 'evals/ai-usage');
+if (!fs.readFileSync(path.join(evalRoot, 'rubrics/19-jackson-coexistence.md'), 'utf8').includes('[SDK-02]')) {
+  fail('[Eval] Missing SDK-02 in rubric 19');
+}
 const promptDir = path.join(evalRoot, 'prompts');
 const fixtureDir = path.join(evalRoot, 'fixtures');
 const promptFiles = fs.readdirSync(promptDir).filter((f) => /^\d{2}-.+\.md$/.test(f)).sort();
@@ -462,6 +451,7 @@ console.log(`✓ Checked AI evaluation inputs (${promptFiles.length} prompts, ${
 // 3. 校验 SKILL.md Frontmatter（兼容多行标量与嵌套映射）与 agents/openai.yaml 规范
 const skillMdPath = path.join(repoRoot, 'skills/modern-java-guidelines/SKILL.md');
 const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+if (!skillMd.includes('[SDK-02]')) fail('[Skill] Missing SDK-02 in the Skill summary');
 const fmMatch = skillMd.match(/^---\n([\s\S]*?)\n---\n/);
 if (!fmMatch) {
   fail('[Skill] Missing valid YAML frontmatter in skills/modern-java-guidelines/SKILL.md');

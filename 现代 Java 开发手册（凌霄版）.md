@@ -1002,10 +1002,11 @@
 
 ### 4.5 Spring Boot 3/4 与 Jackson 2/3 适配层
 
-1. **[SDK-02]【强制】** `[全版本]` **公共核心与框架适配分离**：公共二方库的核心模块只依赖中立的 Codec/SPI 接口和协议模型，不直接暴露某一代 `ObjectMapper`、`JsonNode` 或 Spring MVC 类型。Boot 3/Jackson 2 与 Boot 4/Jackson 3 分别由独立 starter/adapter 模块绑定各自 BOM，启动测试必须在对应 BOM 下实跑。
-2. **同一进程双栈的受控共存**：确有存量接口需要在同一进程同时保留 Jackson 2 与 Jackson 3 时，必须显式命名并隔离两个 Mapper、模块注册表和消息转换器，每个端点、消息通道或缓存结构固定唯一 Mapper；禁止依赖自动装配顺序、同名 Bean 或类路径偶然选择。双栈仅作为有退出条件的过渡方案，登记边界、调用方、淘汰条件和回归样本。
-3. **代际迁移验证**：从 Boot 3/Jackson 2 迁移到 Boot 4/Jackson 3，先核对 BOM、包名和 starter，再用历史真实脱敏报文验证金额、日期时间、枚举未知值、缺省字段和显式 `null`。不得用新版本同一个 Mapper 自写自读作为唯一证据，按 `[TST-06]` 保留跨代兼容测试；Boot 4 默认使用 Jackson 3 核心 `tools.jackson.*`，Jackson 2 仅在显式隔离和适配后受控共存。
-4. **失败即显式**：适配层缺少目标代际依赖、发现两个端点 Mapper 不唯一或历史报文无法按契约解析时，构建或启动检查必须失败，不能静默回退到另一代 Mapper。
+1. **[SDK-02]【强制】** `[全版本]` 按 Spring Boot 与 Jackson 代际隔离适配层，双栈共存时每个通道显式绑定唯一的 Mapper。
+   * **公共核心与框架适配分离**。公共二方库的核心模块只依赖中立的 Codec/SPI 接口和协议模型，不直接暴露某一代 `ObjectMapper`、`JsonNode` 或 Spring MVC 类型。Boot 3/Jackson 2 与 Boot 4/Jackson 3 分别由独立 starter/adapter 模块绑定各自 BOM，启动测试必须在对应 BOM 下实跑。
+   * **同一进程双栈的受控共存**。确有存量接口需要同时保留 Jackson 2 与 Jackson 3 时，必须显式命名并隔离两个 Mapper、模块注册表和消息转换器，每个端点、消息通道或缓存结构固定唯一 Mapper。禁止依赖自动装配顺序、同名 Bean 或类路径偶然选择。双栈仅作为有退出条件的过渡方案，登记边界、调用方、淘汰条件和回归样本。
+   * **代际迁移验证**。从 Boot 3/Jackson 2 迁移到 Boot 4/Jackson 3，先核对 BOM、包名和 starter。Boot 4 默认使用 Jackson 3，数据绑定包从 `com.fasterxml.jackson.databind` 迁至 `tools.jackson.databind`，注解仍在 `com.fasterxml.jackson.annotation`。Jackson 2 仅在显式隔离和适配后受控共存。按 `[TST-06]` 保留跨代兼容测试，用历史真实脱敏报文验证金额、日期时间、枚举未知值、缺省字段和显式 `null`。不得用新版本同一个 Mapper 自写自读作为唯一证据。
+   * **失败即显式**。适配层缺少目标代际依赖、任一通道的 Mapper 绑定不唯一或历史报文无法按契约解析时，构建或启动检查必须失败，不能静默回退到另一代 Mapper。
 
 ---
 

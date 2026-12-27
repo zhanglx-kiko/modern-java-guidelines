@@ -150,7 +150,7 @@ export default defineConfig({
         siteTitle: 'Modern Java Guidelines',
         nav: [
           { text: 'Quick Start', link: '/en/getting-started' },
-          { text: 'Rule Reference (129)', link: '/en/rule-reference' },
+          { text: 'Rule Reference (130)', link: '/en/rule-reference' },
           { text: 'Full Manual (ZH)', link: '/guide/overview' },
           {
             text: 'v2.4.3',
@@ -182,7 +182,7 @@ export default defineConfig({
               items: [
                 { text: 'Overview', link: '/en/' },
                 { text: 'Quick Start (AI / IDEA / CI)', link: '/en/getting-started' },
-                { text: 'Rule Reference (All 129 Rules)', link: '/en/rule-reference' }
+                { text: 'Rule Reference (All 130 Rules)', link: '/en/rule-reference' }
               ]
             },
             {

@@ -1,6 +1,6 @@
-# Rule & Gate Reference (All 129 Rules)
+# Rule & Gate Reference (All 130 Rules)
 
-Complete English index of all **129 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.4.3)**. Clicking any `[RULE-ID]` opens the corresponding full clause and any associated examples in the Chinese reference manual (`/guide/...`).
+Complete English index of all **130 engineering rules** in the **Modern Java Development Manual (Lingxiao Edition v2.4.3)**. Clicking any `[RULE-ID]` opens the corresponding full clause and any associated examples in the Chinese reference manual (`/guide/...`).
 
 - **Constraint Levels**: **Mandatory** (hard requirement; CI or code-review blocker) · **Recommended** (default engineering choice unless justified).
 - **Target JDK Sets**: `All` (`[全版本]`) covers `{8, 21, 25}` plus transitional JDK 11 / 17 modules · `JDK 8`, `JDK 21+` (`{21, 25}`), and `JDK 25` apply to their target `--release` bytecode · `Versioned` selects mutually exclusive primitives per target JDK (transitional JDK 11 / 17 projects use `[JDK 8]` as the baseline plus the [JDK 11 / 17 Transitional Whitelist](/en/getting-started#jdk-11-17-transitional-whitelist), including `List/Set/Map.copyOf` on `JDK 11+`).
@@ -208,6 +208,7 @@ Complete English index of all **129 engineering rules** in the **Modern Java Dev
 | [**[JVM-01]**](/guide/ch04-architecture-build#jvm-01) | Mandatory | `All` | Match container JVM flags and Spring Boot generations to the target JDK (`JDK 8` container awareness + G1GC, `JDK 21` `-XX:+UseZGC -XX:+ZGenerational`, `JDK 25` default generational `-XX:+UseZGC`); never copy JVM startup scripts blindly across generations. | Deployment Check |
 | [**[JVM-02]**](/guide/ch04-architecture-build#jvm-02) | Mandatory | `All` | Configure `-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=...` on all production container JVMs. | Deployment Check |
 | [**[SDK-01]**](/guide/ch04-architecture-build#sdk-01) | Mandatory | `All` | Compile `xxx-common-core` with a `JDK 8` toolchain. Exclude the Servlet API, transitive runtime Lombok dependencies and version-specific Spring dependencies. Maintain separate `JDK 21+` Boot 3 and Boot 4 starter modules or release lines. Use Multi-Release JARs for optional `21/25` optimizations. | Build / Packaging |
+| [**[SDK-02]**](/guide/ch04-architecture-build#sdk-02) | Mandatory | `All` | Keep Boot 3/Jackson 2 and Boot 4/Jackson 3 adapters isolated, bind each channel to one mapper, and verify migration with historical payloads. Fail startup or builds on missing dependencies, ambiguous mapper selection, or incompatible payloads. | Startup / Integration / Review |
 
 ---
 

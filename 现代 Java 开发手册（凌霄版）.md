@@ -1002,7 +1002,7 @@
 
 ### 4.5 Spring Boot 3/4 与 Jackson 2/3 适配层
 
-1. **公共核心与框架适配分离**：公共二方库的核心模块只依赖中立的 Codec/SPI 接口和协议模型，不直接暴露某一代 `ObjectMapper`、`JsonNode` 或 Spring MVC 类型。Boot 3/Jackson 2 与 Boot 4/Jackson 3 分别由独立 starter/adapter 模块绑定各自 BOM，启动测试必须在对应 BOM 下实跑。
+1. **[SDK-02]【强制】** `[全版本]` **公共核心与框架适配分离**：公共二方库的核心模块只依赖中立的 Codec/SPI 接口和协议模型，不直接暴露某一代 `ObjectMapper`、`JsonNode` 或 Spring MVC 类型。Boot 3/Jackson 2 与 Boot 4/Jackson 3 分别由独立 starter/adapter 模块绑定各自 BOM，启动测试必须在对应 BOM 下实跑。
 2. **同一进程双栈的受控共存**：确有存量接口需要在同一进程同时保留 Jackson 2 与 Jackson 3 时，必须显式命名并隔离两个 Mapper、模块注册表和消息转换器，每个端点、消息通道或缓存结构固定唯一 Mapper；禁止依赖自动装配顺序、同名 Bean 或类路径偶然选择。双栈仅作为有退出条件的过渡方案，登记边界、调用方、淘汰条件和回归样本。
 3. **代际迁移验证**：从 Boot 3/Jackson 2 迁移到 Boot 4/Jackson 3，先核对 BOM、包名和 starter，再用历史真实脱敏报文验证金额、日期时间、枚举未知值、缺省字段和显式 `null`。不得用新版本同一个 Mapper 自写自读作为唯一证据，按 `[TST-06]` 保留跨代兼容测试；Boot 4 默认使用 Jackson 3 核心 `tools.jackson.*`，Jackson 2 仅在显式隔离和适配后受控共存。
 4. **失败即显式**：适配层缺少目标代际依赖、发现两个端点 Mapper 不唯一或历史报文无法按契约解析时，构建或启动检查必须失败，不能静默回退到另一代 Mapper。
@@ -1518,6 +1518,7 @@ public class OrderCouponApplicationService {
 | 关联规约 ID | 检查内容摘要 | 版本基线 | 对应规则键 / 工具配置与真实覆盖边界 | 门禁类型 |
 | :--- | :--- | :--- | :--- | :--- |
 | **`[FMT-01]` ~ `[FMT-04]`** | 缩进、折行、导入、文本块与增量排版 | `[全版本]` / `[JDK 21+]` / `[JDK 25]` | Spotless 锁定 `palantir-java-format` 及 `PALANTIR` 风格（本文样例使用 2.103.0），按变更文件应用 `ratchetFrom`。生产源码启用 `forbidWildcardImports`，目标 25 另启用 `forbidModuleImports`。Maven 将主源码和测试源码分别配置 Spotless `check`，都绑定到 Maven 的 `verify` 阶段。仅在限定为测试源码的执行中设置 `path=*`、`step=forbidWildcardImports`，`shortCode` 精确匹配 `[FMT-02]` 允许的每条完整静态导入语句。120 列硬上限及文本块适用性另行检查 | 静态 + 人工 |
+| **`[SDK-02]`** | Spring Boot 3/Jackson 2 与 Boot 4/Jackson 3 适配层隔离、通道绑定唯一并以历史报文验证迁移 | `[全版本]` | 独立 starter/adapter 与 BOM 核对；Mapper 唯一性、历史样本兼容性和失败即显式由启动检查、集成测试与审查覆盖 | 启动 + 集成 + 人工 |
 | **`[NUM-02]`** | 严禁 `new BigDecimal(double)`；协议精度与舍入校验 | `[全版本]` | `java:S2111`（拦截 `double` 构造；舍入时点与 `toPlainString` 靠单测与审查） | 静态 + 人工 |
 | **`[NUM-06]`** | 使用 `Math.clamp` 替代手工嵌套 `Math.min/max` 及区间校验 | `[JDK 21+]` | `java:S6885`（替换建议）、`java:S6913`（区间上下界翻转检测） | 静态 |
 | **`[VAR-01]`** | 仅在局部类型自解释且不属于禁用场景时使用 `var` | `[JDK 21+]` | `java:S6212` 仅提示候选位置，如对 `int i = 0` 建议 `var`，按本手册保留显式类型 | 静态 + 人工 |

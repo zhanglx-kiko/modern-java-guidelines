@@ -10,7 +10,7 @@ hero:
       text: Quick Start
       link: /en/getting-started
     - theme: alt
-      text: Rule Reference (129)
+      text: Rule Reference (130)
       link: /en/rule-reference
     - theme: alt
       text: Full Manual (ZH)

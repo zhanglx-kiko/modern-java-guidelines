@@ -12,7 +12,7 @@
 **Executable modern Java engineering rules for JDK 8, 21, and 25 teams and AI coding assistants.**
 Import a single settings archive into IntelliJ IDEA for real-time diagnostics and `Alt+Enter` quick-fixes with zero third-party plugins, backed by Maven / Gradle CI gates and drop-in guardrails for Claude Code, Codex, Cursor, Antigravity, JetBrains Junie, and GitHub Copilot.
 
-[**Online Docs (EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/) · [**Rule Reference (129 Rules, EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) · [**Full Manual (ZH)**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**Download IDEA Settings ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**Releases (PDF & ZIP)**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**Run Reference Sample**](#explore-examples-and-run-the-order-coupon-sample) · [**AI Integration**](#connect-ai-coding-tools) · [**CI Gates**](#connect-build-and-ci-quality-gates)
+[**Online Docs (EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/) · [**Rule Reference (130 Rules, EN)**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) · [**Full Manual (ZH)**](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) · [**Download IDEA Settings ZIP**](./idea/dist/lingxiao-idea-settings.zip) · [**Releases (PDF & ZIP)**](https://github.com/zhanglx-kiko/modern-java-guidelines/releases) · [**Run Reference Sample**](#explore-examples-and-run-the-order-coupon-sample) · [**AI Integration**](#connect-ai-coding-tools) · [**CI Gates**](#connect-build-and-ci-quality-gates)
 
 ---
 
@@ -28,7 +28,7 @@ The manual synthesizes Java conventions from Alibaba and Huawei, OpenJDK guides 
 | **Null Safety & CI Gates** | Relies on runtime null checks or unaligned formatters | Rule IDs map directly to `lombok.config`, Spotless (`palantir-java-format`), PMD 7.x (7.16 or later), JSpecify + Error Prone / NullAway, ArchUnit, and SonarQube |
 
 > **Language Coverage Note**:
-> - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](./ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](./ai/.github/copilot-instructions.md)) and the online 129-rule [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) are written in English.
+> - **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](./ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](./ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](./ai/.github/copilot-instructions.md)) and the online 130-rule [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference) are written in English.
 > - **Using the configurations**. Match your target JDK and plugin versions, supply the required dependencies and adjust package names and scan scopes before enabling gates. The examples target Java 21. Some comments and custom diagnostics are in Chinese. When a diagnostic includes a manual ID, look it up in the [English Rule Reference](./site/en/rule-reference.md). Native tool messages may show only the tool’s rule name.
 
 ### Real-Time Editor Diagnostics & `Alt+Enter` Quick-Fixes
@@ -225,7 +225,7 @@ Spotless uses `origin/main` as its default incremental baseline (`ratchetFrom`).
 
 ## Manual Chapter Overview
 
-For concise English summaries of all 129 rules, see the online [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference). The full Chinese chapters below include extended rationales and positive/negative Java code samples:
+For concise English summaries of all 130 rules, see the online [**Rule & Gate Reference**](https://zhanglx-kiko.github.io/modern-java-guidelines/en/rule-reference). The full Chinese chapters below include extended rationales and positive/negative Java code samples:
 
 | Section (Chinese Manual) | Core Topics Covered |
 | --- | --- |

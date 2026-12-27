@@ -7,7 +7,7 @@ import { withBase } from 'vitepress';
 This guide covers integrating the **Modern Java Development Manual (Lingxiao Edition v2.4.3)** into AI coding assistants, IntelliJ IDEA, and Maven / Gradle CI pipelines.
 
 ::: tip Language Coverage Note
-- **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 129-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
+- **Pure-English Assets**: Standalone English AI guardrails ([`ai/AGENTS.en.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/AGENTS.en.md), [`ai/.cursor/rules/lingxiao-java.en.mdc`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.cursor/rules/lingxiao-java.en.mdc), and [`ai/.github/copilot-instructions.md`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/ai/.github/copilot-instructions.md)) and the 130-rule [Rule & Gate Reference](/en/rule-reference) are written in English.
 - **Using the configurations**. Match your target JDK and plugin versions, supply the required dependencies and adjust package names and scan scopes before enabling gates. The examples target Java 21. Some comments and custom diagnostics are in Chinese. When a diagnostic includes a manual ID, look it up in the [Rule & Gate Reference](/en/rule-reference). Native tool messages may show only the tool’s rule name.
 :::
 

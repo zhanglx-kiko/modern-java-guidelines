@@ -335,6 +335,18 @@ for (const line of routeTargetLines) {
     }
   }
 }
+// 对同一行包含多个切片的路由，规则 ID 必须紧邻其目标切片，避免交换 ID 后仍被“整行任一目标”误判为通过。
+for (const line of routeTargetLines) {
+  const targetCell = line.split('|')[2] ?? '';
+  for (const match of targetCell.matchAll(/\[([A-Z]+-\d+)\]\s*`(references\/[A-Za-z0-9_.-]+\.md)`\s*§\s*([0-9]+(?:\.[0-9]+)*|工程接入执行标准)/g)) {
+    const [, id, slice, section] = match;
+    const definition = ruleDefinitions.get(id);
+    if (!definition || definition.rel !== slice ||
+        !(definition.section === section || (section.includes('.') && definition.section?.startsWith(`${section}.`)))) {
+      fail(`[Routing] Rule ${id} is not adjacent to its declared slice or section in: ${line}`);
+    }
+  }
+}
 if (!routeTargetRuleIds.size) fail(`[Routing] No rule-to-section targets found in ${routingRel}`);
 const conditionalRuleIds = new Set();
 const conditionIndex = new Map();

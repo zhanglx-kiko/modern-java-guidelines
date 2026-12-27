@@ -1,0 +1,74 @@
+{
+  "run_id": "candidate-17-19-728490f",
+  "protocolVersion": "2.0",
+  "sourceCommit": "728490f29f5081cbe7edc7fc119ed7685ef9d8c5",
+  "sourceTree": "ef47a83f1f5a290c774e648502735524cf5c2d85",
+  "manifestPath": "./manifest.json",
+  "readsPath": "./reads.jsonl",
+  "readTextsPath": "./read-texts.json",
+  "answersPath": "./answers.json",
+  "independentScoring": {
+    "raterId": "R-728490F",
+    "independent": true,
+    "rubricSha256": "a597e2d1891379b31c6e8136b23e053118d89d38c1b0f514eeed6123f5a322fe",
+    "scoredAt": "2026-12-27T06:19:17.708Z",
+    "path": "./independent-score.json"
+  },
+  "timing": {
+    "startedAt": "2026-12-27T06:13:18.405Z",
+    "submittedAt": "2026-12-27T06:16:05.418Z",
+    "answerMs": 167013,
+    "scoringMs": 134708,
+    "perTaskUpperBoundMs": 301721
+  },
+  "observations": {
+    "events": 99,
+    "bytes": 143320,
+    "uniqueTexts": 78,
+    "perTaskCold": [
+      {
+        "task": "17",
+        "inputFiles": 5,
+        "inputBytes": 1865,
+        "sharedBytes": 48507,
+        "extraBytes": 28743,
+        "coldBytes": 79115,
+        "files": 13,
+        "events": 43,
+        "referenceSelections": 35,
+        "wholeChapters": 0
+      },
+      {
+        "task": "18",
+        "inputFiles": 4,
+        "inputBytes": 1997,
+        "sharedBytes": 48507,
+        "extraBytes": 20630,
+        "coldBytes": 71134,
+        "files": 11,
+        "events": 32,
+        "referenceSelections": 25,
+        "wholeChapters": 0
+      },
+      {
+        "task": "19",
+        "inputFiles": 5,
+        "inputBytes": 1879,
+        "sharedBytes": 48507,
+        "extraBytes": 39699,
+        "coldBytes": 90085,
+        "files": 12,
+        "events": 52,
+        "referenceSelections": 44,
+        "wholeChapters": 0
+      }
+    ]
+  },
+  "artifactsSha256": {
+    "manifest.json": "27c8033d10d6df0e1a324f7eb98be7b91d997537d87c333b9a085eb4b3739021",
+    "reads.jsonl": "778cc5edce463eee3cc008dd71aed0037eef352a98ba3c6fc208f3f8c84dd574",
+    "answers.json": "9fa64b879ad71e3223d9ddabc2059ed4eecc391589c1713458af3b7fc732068a",
+    "read-texts.json": "9fe3a1728524d768ebbd5058ee7ae4483c72967458b7627095d030fbdf7cf95b",
+    "independent-score.json": "6b27bebad9cfd5c5612e685a4b13a3868f4c9c36ea9117beaef5a2fd466cff16"
+  }
+}

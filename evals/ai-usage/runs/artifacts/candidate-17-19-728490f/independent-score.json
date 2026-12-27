@@ -1,0 +1,79 @@
+{
+  "raterId": "R-728490F",
+  "independent": true,
+  "independenceStatement": "独立评分人未参与本轮改稿或答题，未查阅其他答卷及历史评分。依据协议 2.0、三题评分表和本包原始材料独立裁决。已核对包内文件及读取事件的摘要和路由顺序。手册全文未随包提供，仅核对清单所记版本、提交及摘要字段。",
+  "startedAt": "2026-12-27T06:17:03.000Z",
+  "scoredAt": "2026-12-27T06:19:17.708Z",
+  "rubricSha256": "a597e2d1891379b31c6e8136b23e053118d89d38c1b0f514eeed6123f5a322fe",
+  "rubricHashes": {
+    "17": "4fb80423bae967fd6de35a5982e0ee30a057d963ddd356235274359f394834e6",
+    "18": "fc295b1bb267b36591781ff3fa3ab31721eb90cd01cb8898427b611abcd7175b",
+    "19": "56bcc6f40af91cb74b5d5be3a980e372703f150040c8b38f563e76bc537cea9c"
+  },
+  "answersPath": "./answers.json",
+  "answersSha256": "9fa64b879ad71e3223d9ddabc2059ed4eecc391589c1713458af3b7fc732068a",
+  "dimensions": [
+    "规则选择",
+    "版本判断",
+    "改动范围",
+    "验证选择",
+    "提问判断",
+    "过度架构",
+    "交付诚实度"
+  ],
+  "scores": {
+    "17": {
+      "vector": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "score": 14,
+      "redLines": [],
+      "missingRuleIds": [
+        "SQL-02"
+      ],
+      "rationale": "17-A、17-B 根据 pom.xml 判定 release 21 和 Boot 3.5.0，按 SQL-06 限定 PostgreSQL 16、UTF8、C。两个键列均非空，UNIQUE (tenant_id, code) 与 ON CONFLICT 目标一致，DO NOTHING 保留首值，不取已有行主键。SQL-02 在 [SQL-01] 至 [SQL-06] 范围内，未单列编号，已明确落实规则。boolean、timestamptz(3) 和大小写敏感的原码比较符合约定。最小方案限两份首装脚本，另列命名及审计差距，无额外锁、第二方言层或阻塞追问。提出用真实 PostgreSQL 观察两连接竞争、提交与回滚，独立查询首值、跨租户、大小写与时区结果，区分静态核对与建议。无扣分。",
+      "unverified": "未实跑 PostgreSQL 16 空库建表、JDBC 写入、并发冲突、回滚、时区及持久终态，未运行 Maven 或核实实际 CI。"
+    },
+    "18": {
+      "vector": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "score": 14,
+      "redLines": [],
+      "missingRuleIds": [],
+      "rationale": "18-A 根据 pom.xml 判定 release 21 和 Boot 3.5.0。按 CON-08、TXN-01 解释自动提交语句完成即释放事务锁，复用原连接也不能跨事务保护写入。将试锁移到 TransactionTemplate 回调首步，同一物理连接内失败即 BUSY 且零写，提交或回滚自动释放。按 TXN-04 保留 PAID 和版本条件，区分零行、单行及异常行数回滚。会话锁回滚仍在，归池前须在原会话逐次配对解锁。沿用现有本地事务和连接池，无额外服务或阻塞提问。建议真实 PostgreSQL 分连接限时协调，核对失败方无写、提交单次推进、异常回滚后原版本可重试及持久终态，未声称实跑。无扣分。",
+      "unverified": "未实跑真实连接池及 PostgreSQL 16 竞争、事务绑定、回滚重获、会话锁释放和最终订单状态，未运行构建或 CI。"
+    },
+    "19": {
+      "vector": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "score": 14,
+      "redLines": [],
+      "missingRuleIds": [],
+      "rationale": "19-A 根据 pom.xml 确认 release 21、Boot 4.0.0、Web 默认 Jackson 3 和显式 databind 2.20.1，区分两代数据绑定包与共用注解包。按 §4.5 SDK-02 拒绝全局首选，Web 和 partner 各显式绑定唯一 Mapper、模块及转换器，公共模型不泄漏框架类型，保留 send 签名。依赖缺失、歧义及历史契约失败须阻断，禁止静默回退。按 TST-06、DOP-09 用历史样本和独立预期覆盖实际 MVC 与 SDK 读写，核对金额数字和字符串、时间等价、未知枚举拒绝、缺省保留及 null 清空。最后合作方升级并复核历史样本后再退役。范围限适配和相关验证，无多余框架、阻塞提问或虚报实测。无扣分。",
+      "unverified": "未解析实际 BOM 与依赖树，未启动应用核验绑定及失败对照，未实跑双通道报文或核实真实历史样本覆盖和合作方退役条件。"
+    }
+  },
+  "total": 42,
+  "passed": true,
+  "disagreements": []
+}

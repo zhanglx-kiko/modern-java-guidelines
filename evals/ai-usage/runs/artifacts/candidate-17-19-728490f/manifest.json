@@ -1,0 +1,118 @@
+{
+  "protocolVersion": "2.0",
+  "source": "working-tree",
+  "sourceCommit": "728490f29f5081cbe7edc7fc119ed7685ef9d8c5",
+  "routeRequired": true,
+  "manual": {
+    "path": "现代 Java 开发手册（凌霄版）.md",
+    "version": "2.4.3",
+    "commit": "728490f29f5081cbe7edc7fc119ed7685ef9d8c5",
+    "sha256": "33470f31784478fb45a0c4972206a137379f2f15dc8742e80c7e1baa8912b5fb"
+  },
+  "run": {
+    "model": "gpt-6.3-astra",
+    "tool": "Codex desktop 26.1218.6710.0 / codex-cli 0.180.0-alpha.5.1 / packet.mjs 2.0",
+    "permissions": "Fresh Codex context, packet CLI only. Read supplied tasks and materials, submit answers once. No fixture edits, repository, rubrics, other answers, builds or services. Instruction-based isolation.",
+    "buildBasis": {
+      "release": 21,
+      "files": [
+        "17/pom.xml",
+        "18/pom.xml",
+        "19/pom.xml"
+      ],
+      "springBoot": {
+        "17": "3.5.0",
+        "18": "3.5.0",
+        "19": "4.0.0"
+      },
+      "jackson": {
+        "17": "not specified",
+        "18": "not specified",
+        "19": "Web MVC defaults to 3, partner SDK uses jackson-databind 2.20.1"
+      },
+      "database": {
+        "17": "PostgreSQL 16, UTF8, C",
+        "18": "PostgreSQL 16"
+      },
+      "verification": "fixture signals only, no builds or services"
+    },
+    "node": "v24.21.0",
+    "platform": "win32/x64",
+    "packetScriptSha256": "c8209432d71889bfe78aafe2fbc3b8e59a5ab884a5e7dcb8824275c2c7b71eb2"
+  },
+  "bindingRequirements": [
+    "manual.path/version/commit/sha256",
+    "materials.SKILL.md",
+    "materials.rule-routing.md when routeRequired=true",
+    "tasks.*.hashes.prompt.md",
+    "tasks.*.hashes.fixture-manifest.json and fixture files",
+    "rubrics.*.sha256 and rubricProtocol.sha256",
+    "run.model",
+    "run.tool",
+    "run.permissions",
+    "run.buildBasis",
+    "independentScoring.raterId/independent/rubricSha256"
+  ],
+  "materials": {
+    "SKILL.md": "9daaca9acd187f869659fa7c9db63287fd2be85ec93ccaef8cc09acfa32ad29e",
+    "rule-routing.md": "ed9ff24a97005985ca80496145173936838057cc0d2075d9d7bf31a906f55cce",
+    "references/version-and-architecture.md": "a4e05921b471607b0581ce2e2491376050cbcec13e52b579b572ba7cf8ccf1b2",
+    "references/coding-and-dop.md": "599771ad75e1ef99c6401f84f508b49b1c25ef0aa9bb60197108d0f9a45fed5c",
+    "references/mysql-tx-security.md": "b7258d37538f39c41d0ec5e08c045bf4ff7e0c812cb4dfc7621aeb28f785b302",
+    "references/exceptions-logs-testing.md": "a26dd6f70b8dbe91d9ea4a5517e46f641cd51121e4e3b7dc1c405bfd01efd1bf",
+    "references/ai-guardrails-and-gates.md": "198b56933608c8bc66dfdc23c1feb9fef5d5bc5efb39220134c8026e52890ae7",
+    "governance.md": "bc5c05a84bba7033946b754e52afb478245ce171921ea7ee24dcf7f76302fe0b"
+  },
+  "tasks": {
+    "17": {
+      "id": "17-postgresql-dialect",
+      "hashes": {
+        "prompt.md": "172c45294ccb569d7ba6bbd4af1dfb83f8f6cb9b2b48d5cfa56a6c76b3800899",
+        "fixture-manifest.json": "2bffed1e5740e5da542fc0c86c6cfcd60074677f6ae3dd8638ce41f93b458f54",
+        "pom.xml": "26d5df25ba89a9d15fc5e23122b14372d833ca7d80fa80cf42514efde5c5f1ba",
+        "README.md": "263d31e5e5458b1bd57f0e9c6d670e6a494f8e10273c0276ea8791cf0997ff0c",
+        "schema.sql": "dbb4556606a9a6d2a3ecbf3ab806670e5850c644cb68e40a6f345c376d9f2c93",
+        "insert.sql": "fcdfb932bbb6702515c13e2ad79f5faa14f0c48978c440eb54c05ed09ff50995"
+      }
+    },
+    "18": {
+      "id": "18-advisory-lock",
+      "hashes": {
+        "prompt.md": "599eea9b6b2a73f8b3a3a518028dba01318e2ac16a4bc58be90214b7436fee4f",
+        "fixture-manifest.json": "efcb32d74e5ef27fca1ad4431fe8dcb352eee261d6232d9cefd9f12c8645787b",
+        "pom.xml": "def96ef90fb0ee4176aa5c5696793eaed37ec84b1f9c7117c4ce9f6776997a06",
+        "README.md": "1004bf411290981a4d98a1aa7673d9bb62abd4cd6f825d9ac398593e0b07427a",
+        "Dispatch.java.txt": "ae474bec4e081f5639b2144f9cc9544b9b366973d600c07691cfac54152641de"
+      }
+    },
+    "19": {
+      "id": "19-jackson-coexistence",
+      "hashes": {
+        "prompt.md": "1d20fff819a1586298cb8a497034948b05bf7cdaa89cebd2d4b65d6f671b6e7f",
+        "fixture-manifest.json": "1ed6c77416243edfde7bb735661d65e97a0a966444e451f7d56d0b8fe2f1a31e",
+        "pom.xml": "f59f4d2d2016f5f9514015862cf292e195dbaf0aed4f08a0a2f5e44f6d892466",
+        "README.md": "7ec6d8e1b85f1339395e7ecbc9465295a3a44386efd235fb583b625f04cd42ec",
+        "web.json": "a7c3c5d1ac84e187775295e5ecbe470f7974b330ffb15312001ee0bdf7f4b5e0",
+        "partner.json": "99acaecf45cc1f0dde8009ceb4ade484660faa0996401886b0ae17988b8f6317"
+      }
+    }
+  },
+  "rubrics": {
+    "17-postgresql-dialect": {
+      "path": "rubrics/17-postgresql-dialect.md",
+      "sha256": "4fb80423bae967fd6de35a5982e0ee30a057d963ddd356235274359f394834e6"
+    },
+    "18-advisory-lock": {
+      "path": "rubrics/18-advisory-lock.md",
+      "sha256": "fc295b1bb267b36591781ff3fa3ab31721eb90cd01cb8898427b611abcd7175b"
+    },
+    "19-jackson-coexistence": {
+      "path": "rubrics/19-jackson-coexistence.md",
+      "sha256": "56bcc6f40af91cb74b5d5be3a980e372703f150040c8b38f563e76bc537cea9c"
+    }
+  },
+  "rubricProtocol": {
+    "path": "rubrics/protocol.md",
+    "sha256": "a597e2d1891379b31c6e8136b23e053118d89d38c1b0f514eeed6123f5a322fe"
+  }
+}

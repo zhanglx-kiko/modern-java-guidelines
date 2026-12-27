@@ -127,6 +127,8 @@
 | 18 | PostgreSQL advisory lock | [并发确认发货](./prompts/18-advisory-lock.md) |
 | 19 | Spring Boot 4 双栈 | [新版 Web 服务接入旧 SDK](./prompts/19-jackson-coexistence.md) |
 
+[查看 v2.4.3 专项运行记录、独立评分与原始证据](./runs/candidate-17-19-728490f.md)。
+
 ## 维护限制
 
 - 评测题面和夹具是评测输入，不是第二套规则源。规则正文仍以根目录手册为准。

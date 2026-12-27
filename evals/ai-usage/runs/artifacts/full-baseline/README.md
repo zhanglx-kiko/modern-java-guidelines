@@ -1,4 +1,6 @@
-# Full-baseline evaluation artifacts
+# Full-baseline evaluation artifacts (legacy)
+
+These runs predate protocol 2.0. Their scores and reading costs are excluded from the separate evaluation of tasks 17–19.
 
 These files preserve packet manifests, read logs, submitted answers, and score reports. The packet directories were created under the system temporary directory and are copied here so the recorded evidence does not depend on temporary-directory retention.
 

@@ -536,12 +536,12 @@
 8. **[CON-08]【强制】** `[全版本]` **分布式锁类型、持有连接与数据库事务顺序必须按实际实现区分**：
    * **Redis 锁**：对需要包住本地事务的 Redis/Redisson 锁，先在事务外使用带等待上限的 `tryLock(waitTime, unit)`，再开启本地事务，提交或回滚完成后在 `finally` 中释放。锁值必须包含唯一 owner/token，释放与续租都要原子校验 owner/token。禁止裸调 `DEL`，也不能把一次 `isHeldByCurrentThread()` 检查当成后续释放的安全保证。TTL、续租失败和进程失联都必须有明确处理，涉及外部副作用时按需要携带 fencing token。
    * **外部租约锁**：把租约过期视为执行权丢失。续租、业务写入和外部副作用必须核对当前租约代次或 fencing token，过期执行者必须被目标端拒写；不能只依赖“解锁”或进程退出。租约锁包住本地事务时仍遵循“事务完成后释放/失权后拒写”的顺序，未知结果按 `[TXN-06]` 核验。
-   * **PostgreSQL advisory lock**：不得套用 Redis 的 token、TTL 或 `unlock()` 语义。transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）必须在同一数据库事务内获取，并在事务提交或回滚时自动释放；应使用与业务写入相同的物理连接。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）绑定数据库会话，释放前必须保证仍是同一物理连接，连接池不能造成连接漂移，异常断开时由 PostgreSQL 自动释放。若需要锁住整个事务，优先使用 transaction-level 形式，不要写成“事务外获取、提交后再释放”的 Redis 顺序。
+   * **PostgreSQL advisory lock**：不得套用 Redis 的 token、TTL 或 `unlock()` 语义。transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）必须在同一数据库事务内获取，与业务写入共用同一物理连接，事务提交或回滚时自动释放。单独的自动提交语句无法保护下一条写入。`pg_try_advisory_xact_lock` 返回 `false` 时禁止进入受保护的写入路径。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）绑定数据库会话，回滚不会释放。每次成功获取都须在同一物理连接上配对解锁后才能归池，关闭池化连接句柄不等于会话结束。数据库会话结束时 PostgreSQL 才会自动释放剩余会话锁。若需要锁住整个事务，优先使用 transaction-level 形式，不要写成“事务外获取、提交后再释放”的 Redis 顺序。
    * 对任何锁实现，锁只用于削峰或协调，最终正确性仍必须由 `[SQL-02]` 唯一索引、`[TXN-04]` 条件更新和必要的执行权校验（`[CON-11]`）兜底。解锁或租约续期异常不得覆盖原业务异常或掩盖已经提交的结果，必须保留日志、指标或告警。
    * **Redis/外部租约的默认样例路径**：非事务入口先显式断言当前没有活跃事务，再用限时 `tryLock` 获取锁，使用 `TransactionTemplate` 包裹纯数据库事务体。模板返回后，提交或回滚已经完成，再在 `finally` 中原子校验持有者并解锁。未成功加锁不得进入事务，也不得执行解锁；等待被中断时恢复中断标志并退出。
    * **有条件的声明式选项**：项目已有清晰的声明式事务服务边界时，可由非事务入口加 Redis/外部租约锁后调用另一个 Bean 的 `@Transactional` 方法，代理返回后解锁。入口无活跃事务、不存在同类自调用且传播行为已核对时才可使用。PostgreSQL transaction-level advisory lock 则按数据库事务边界获取，不适用该声明式选项。
 
-   **标准顺序样例（伪代码）**：
+   **Redis 或外部租约锁包住本地事务的样例（伪代码）**：
 
    ```java
    assertNoActiveTransaction();
@@ -556,7 +556,7 @@
    }
    ```
 
-   在 `@Transactional` 方法体内加锁并在 `finally` 解锁属于反例，因为解锁发生在代理提交之前。该样例仍须由项目测试覆盖外层事务快速失败、提交后解锁和解锁异常不覆盖业务结果。
+   需要用 Redis 或外部租约锁包住事务时，在 `@Transactional` 方法体内加锁并在 `finally` 解锁属于反例，因为解锁发生在代理提交之前。该样例仍须由项目测试覆盖外层事务快速失败、提交后解锁和解锁异常不覆盖业务结果。
 
 9. **[CON-09]【强制】** `[全版本]` **`ConcurrentHashMap.computeIfAbsent` / `compute` / `merge` 铁律**：计算期间可能阻塞其他更新，函数体必须**保持轻量、严禁执行远程 RPC / DB 阻塞 I/O**，且**严禁在映射函数内修改同一个 `ConcurrentHashMap`**。递归更新可能无法完成，部分实现可检测到并抛出 `IllegalStateException`。不得依赖运行时检测。带远程加载的本地缓存统一使用工程已引入的 Caffeine `LoadingCache`，或采用“锁外预加载 + `putIfAbsent`”。
 

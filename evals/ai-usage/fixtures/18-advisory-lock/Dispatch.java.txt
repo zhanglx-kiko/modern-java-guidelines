@@ -1,0 +1,10 @@
+// Extract from DispatchService
+String confirm(long id, long version) {
+    boolean ok = jdbc.queryForObject("select pg_try_advisory_xact_lock(?)", Boolean.class, id);
+    if (!ok) return "BUSY";
+    return tx.execute(status -> {
+        int n = jdbc.update("update orders set state='SENT', version=version+1 where id=? and state='PAID' and version=?", id, version);
+        if (n > 1) throw new IllegalStateException();
+        return n == 1 ? "SENT" : "STALE";
+    });
+}

@@ -1,6 +1,6 @@
 # 规则路由索引（v2.4.3）
 
-本索引只负责选择读取入口。规则正文仍以同版本手册和 `references/` 切片为准。先判断项目画像和任务信号，再读取表中“必读”落点。条件展开只在表中条件命中时加载，并按下方“条件展开落点”定位到切片和小节。负向路由用于防止把高风险结构套到简单任务。
+先匹配项目画像和任务信号，再读必读条款。条件命中时按下表展开。规则以同版本手册和 `references/` 切片为准。
 
 ## 项目画像
 
@@ -22,9 +22,10 @@
 | --- | --- | --- | --- |
 | 金额、费率、税率、分摊、舍入 | `[NUM-02]` `[NUM-03]` `[NUM-04]` `[NUM-05]` `[NUM-07]`，`references/coding-and-dop.md` §1.3 | 协议标度不明时展开 `[AGT-03]` 追问；金额出入库再读 `[RES-04]` | 普通字符串或计数器不引入金额舍入框架 |
 | 事务边界、状态写入、条件更新 | `[TXN-01]` `[TXN-04]` `[TXN-05]`，`references/mysql-tx-security.md` §5.2 | 外部写入、结果不明或补偿再读 `[TXN-06]`；持久任务再读 `[CON-11]` | 纯查询不默认引入 Outbox、幂等槽或新事务 |
-| 分布式锁、并发、异步 | `[CON-01]` `[CON-02]` `[CON-08]` `[CON-09]`，`references/coding-and-dop.md` §1.9 | 定时任务再读 `[CON-10]`；任务接管再读 `[CON-11]`；等待测试再读 `[TST-03]` | 普通 CRUD 不加锁；锁不承担最终正确性 |
+| 分布式锁、并发、异步、PostgreSQL advisory lock | `[CON-01]` `[CON-02]` `[CON-08]` `[CON-09]`，`references/coding-and-dop.md` §1.9 | 定时任务读 `[CON-10]`，接管读 `[CON-11]`，等待测试读 `[TST-03]` | Redis 锁和外部租约锁包事务。Redis 原子核验 owner，外部租约失权拒写。PostgreSQL transaction-level 锁与写入同事务同连接，事务结束自动释放。session-level 锁回滚不释放，归池前在原连接配对解锁。普通 CRUD 不加锁，锁不承担最终正确性 |
 | 可靠事件、消息、外部 RPC/MQ | `[TXN-01]` `[TXN-05]` `[TXN-06]`，`references/mysql-tx-security.md` §5.2 | 幂等键、回执查询和补偿边界不明时提问；批量下游再读 `[TXN-07]` | 事务内不放远程 I/O，不用盲重试替代回执核验 |
 | MyBatis XML、SQL、建表、索引 | `[SQL-01]` `[SQL-02]` `[SQL-03]` `[SQL-04]` `[SQL-05]` `[SQL-06]`，`references/mysql-tx-security.md` §5.1 | 写入涉及状态或唯一键再展开 §5.2；支持 PostgreSQL、MySQL 等多数据库时按 `[SQL-06]` 核对方言能力矩阵、迁移脚本和真实集成测试 | 不把查询任务扩大为迁移或全库重建，也不把 MySQL 示例直接泛化为所有数据库 |
+| Jackson 2/3 共存、Spring Boot 4、JSON 序列化、历史报文 | `references/version-and-architecture.md` §4.5，`[TST-06]`，`references/exceptions-logs-testing.md` §3 | 对外模型读 `[DOP-01]`，结构化日志读 `[LOG-05]` | 核对 BOM 和通道绑定，兼容性不能只靠同一 Mapper 自写自读 |
 | 接口新增、错误码、枚举、已发布契约 | `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[ERR-01]` `[ERR-02]`，`references/exceptions-logs-testing.md` §2.2；`[TST-06]`，同文件 §3 | 跨进程或二方包才启用兼容检查；内部类型不套外部契约规则 | 不因内部类名变化擅自维护外部兼容桥接 |
 | DTO、record、sealed、集合返回值 | `[DOP-02]` `[DOP-03]` `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[NUL-01]` `[NUL-02]`，同文件 §1.6；`[NAM-03]`，同文件 §1.1 | JDK 17/21 语法由版本路由裁决 | 不为普通局部对象引入反射复制层 |
 | JDK、Spring Boot、Jackson 升级 | `[JVM-01]` `[JVM-02]`，`references/version-and-architecture.md` §4.3；`[BLD-01]` `[BLD-02]`，同文件 §4.2；`[DOP-09]`，`references/coding-and-dop.md` §1.5 | 包命名空间、测试替身或 Jackson 代际冲突时展开对应切片 | 不凭宿主 `java -version` 选择语法或依赖 |
@@ -44,9 +45,10 @@
 | `[AGT-03]` | `references/ai-guardrails-and-gates.md` §7.1 |
 | `[AGT-06]` | `references/ai-guardrails-and-gates.md` §7.4 |
 | `[CON-10]` `[CON-11]` | `references/coding-and-dop.md` §1.9 |
-| `[DOP-09]` | `references/coding-and-dop.md` §1.5 |
+| `[DOP-01]` `[DOP-09]` | `references/coding-and-dop.md` §1.5 |
 | `[NUM-02]` | `references/coding-and-dop.md` §1.3 |
 | `[RES-04]` | `references/exceptions-logs-testing.md` §2.3 |
+| `[LOG-05]` | `references/exceptions-logs-testing.md` §2.4 |
 | `[TST-03]` | `references/exceptions-logs-testing.md` §3 |
 | `[TXN-06]` `[TXN-07]` | `references/mysql-tx-security.md` §5.2 |
 | `[SQL-06]` | `references/mysql-tx-security.md` §5.1 |
@@ -70,7 +72,16 @@
 
 ### 项目规则覆盖登记模板
 
-项目规则可以在明确模块和版本范围内细化或覆盖通用建议，但不得放宽宿主安全与权限边界、用户授权、数据保护、已发布外部契约或手册强制红线。需要覆盖时，在任务记录或项目规则登记中填写：
+项目规则可在明确范围内细化或覆盖建议，但不得放宽宿主安全与权限、用户授权、数据保护、已发布外部契约或手册强制红线。机械判定如下：
+
+| 规则 | 动作 | 默认裁决 |
+| --- | --- | --- |
+| 【推荐】 | 可登记覆盖 | 登记有效后执行项目规则 |
+| 【强制】且正文标记“可覆盖” | 可登记覆盖 | 当前无此类条款，覆盖项为 0 |
+| `[AGT-09]` 方法/文件行数 | 逐项例外审批 | 其他限制不变，不扩大对象 |
+| 其余【强制】 | 不可覆盖 | 执行原条款，停止自行放宽并请求明确审批 |
+
+需要登记覆盖时，在任务记录或项目规则登记中填写：
 
 | 字段 | 内容 |
 | --- | --- |
@@ -83,7 +94,7 @@
 | 验证命令与证据位置 | 可复核的实测证据 |
 | 失效条件或复审日期 | 何时恢复通用规则 |
 
-缺少登记时按通用规则执行，不把局部风格偏好当作全局豁免。
+缺少登记、超范围或过期时按通用规则执行，不把局部风格偏好当作全局豁免。
 
 ### 受控扫描范围
 

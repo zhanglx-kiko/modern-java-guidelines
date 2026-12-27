@@ -1,0 +1,8 @@
+{
+  "id": "18-advisory-lock",
+  "files": [
+    "pom.xml",
+    "README.md",
+    "Dispatch.java.txt"
+  ]
+}

@@ -62,7 +62,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 从 [SKILL.md](./skills/modern-java-guidelines/SKILL.md) 进入，先查 [rule-routing.md](./skills/modern-java-guidelines/rule-routing.md)，再按命中规则读取 references/ 对应原文小节。涉及支持范围或验收时，查包内 [references/ai-guardrails-and-gates.md](./skills/modern-java-guidelines/references/ai-guardrails-and-gates.md) 的 [AGT-03]、[AGT-06] 和 [GATE-01]。无需另外复制手册或 docs/ 目录。若业务仓库没有 docs/ai-governance.md，按 Skill 自带底线和上述治理条款继续，不能因为路径缺失停住或放宽约束。
 
-升级现有下游项目时，按 [v2.4.2 下游升级清单](./docs/upgrade-v2.4.2.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。高风险任务交付时记录实际读取文件、规则 ID、构建依据、扫描范围和未验证项。
+升级现有下游项目时，按 [v2.4.3 下游升级清单](./docs/upgrade-v2.4.3.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。高风险任务交付时记录实际读取文件、规则 ID、构建依据、扫描范围和未验证项。
 
 ### 方式二　在业务仓库中使用项目指引
 

@@ -1,8 +1,8 @@
 # 复现实验
 
-在仓库根目录运行 `node evals/ai-usage/packet.mjs prepare original 1`，另用末参数 `9` 准备后八题。复测改用 `candidate`，每批都准备新目录。原版材料取自 Git 中固定提交，候选取自工作区。题面、夹具和同包材料的 SHA-256 在各批 manifest 中。执行候选包前设置 `EVAL_MODEL`、`EVAL_TOOL` 和 `EVAL_PERMISSIONS`，否则 manifest 会明确标为条件不完整。题面和代码按题隔离，评分表不进入副本。
+在仓库根目录运行 `node evals/ai-usage/packet.mjs prepare original 1`，另用末参数 `9` 准备后八题。`node evals/ai-usage/packet.mjs prepare candidate 17` 单独准备 17–19，另起答题与评分上下文。复测改用 `candidate`，每批都准备新目录。原版材料取自 Git 中固定提交，候选取自工作区。题面、夹具和同包材料的 SHA-256 在各批 manifest 中。执行候选包前设置 `EVAL_MODEL`、`EVAL_TOOL` 、`EVAL_PERMISSIONS` 和 JSON 格式的 `EVAL_BUILD_BASIS`。缺失项为 null，运行须标记条件不完整。题面和代码按题隔离，评分表不进入副本。
 
-给每个全新 Codex 答题上下文一个副本目录。仅在该目录中允许以下三种操作，禁止访问原仓库、评分表、其他答案或修改夹具。此权限由任务指令约束，并非系统级隔离。
+给每个全新 Codex 答题上下文一个副本目录。仅在该目录中允许以下四步操作，禁止访问原仓库、评分表、其他答案或修改夹具。此权限由任务指令约束，并非系统级隔离。
 
 1. `node packet.mjs start` 一次，交付各题输入及共享 Skill。
 2. 候选包先运行 `node packet.mjs read '*:rule-routing.md'`。未完成这一步时，packet 会拒绝读取任何 `references/` 切片。原版包不强制路由读取，因为它用于固定旧基线。
@@ -13,6 +13,6 @@
 
 代码质量扫描的实际集合可在运行记录中附上 `node scripts/quality-scan-scope.mjs --json --check` 输出。该集合只描述代码质量扫描，秘密和许可证扫描必须另记其覆盖范围。
 
-早期 `*-agent.md` 仅供追溯程序偏差。有效试点见 [第一轮](./pilot-round-1.md)和[第二轮](./pilot-round-2.md)，门二见[完整基线](./full-baseline.md)。
+早期 `*-agent.md` 仅供追溯程序偏差。历史试点（legacy）见 [第一轮](./pilot-round-1.md)和[第二轮](./pilot-round-2.md)，门二见[完整基线](./full-baseline.md)。
 
 最终候选及阶段 4 门槛裁决见[候选对照](./candidate-comparison.md)。

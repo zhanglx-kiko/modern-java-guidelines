@@ -1,0 +1,9 @@
+{
+  "id": "19-jackson-coexistence",
+  "files": [
+    "pom.xml",
+    "README.md",
+    "web.json",
+    "partner.json"
+  ]
+}

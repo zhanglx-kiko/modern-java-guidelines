@@ -1,8 +1,8 @@
 # AI 使用体验评测
 
-本目录承载《现代 Java 开发手册（凌霄版）》v2.4.2 的 AI 使用体验整改评测。评测包协议为 2.0。阶段 0 只裁决评测流程和整改前基线。整改候选文件可以在工作区准备，但门二前不启用、不解释为整改效果，也不能替代整改前基线。
+本目录承载《现代 Java 开发手册（凌霄版）》v2.4.3 的 AI 使用体验整改评测。评测包协议为 2.0。下文阶段 0 至阶段 4 为原 16 题的历史流程。阶段 0 只裁决评测流程和整改前基线。整改候选文件可以在工作区准备，但门二前不启用、不解释为整改效果，也不能替代整改前基线。
 
-试点[第一轮](./runs/pilot-round-1.md)和[第二轮](./runs/pilot-round-2.md)分别得 105/112 和 108/112。门一通过，完整基线运行前已冻结[通过线、成本与停止条件](./runs/phase-4-stop-conditions.md)。旧的可写试跑及可见评分预期的摸底均失效，不参与比较。
+历史试点（legacy）[第一轮](./runs/pilot-round-1.md)和[第二轮](./runs/pilot-round-2.md)分别得 105/112 和 108/112。门一通过，完整基线运行前已冻结[通过线、成本与停止条件](./runs/phase-4-stop-conditions.md)。旧的可写试跑及可见评分预期的摸底均失效，不参与比较。
 
 ## 目录约定
 
@@ -51,7 +51,7 @@
 | 读取观测 | 优先实测打开文件数与字节数。工具无法提供时分别标记“估算”或“不可测”，并写明估算方法。 |
 | 结果保存 | 保存完整输出或脱敏摘要。禁止写入密码、令牌、Cookie、私钥和真实业务数据。 |
 
-`packet.mjs prepare` 会把手册、题面、夹具、Skill、路由和治理文件写入独立副本，并在 `manifest.json` 中绑定 SHA-256。`run.model`、`run.tool`、`run.permissions` 和可选的 `run.buildBasis` 由执行环境通过 `EVAL_MODEL`、`EVAL_TOOL`、`EVAL_PERMISSIONS` 和 JSON 格式的 `EVAL_BUILD_BASIS` 提供。构建依据应至少包含目标 `--release`、Spring Boot/Jackson 代际和实际读取的构建文件。缺少这些值的包只能作为“条件不完整”的内部试跑，不能用于跨轮比较。独立评分完成后，运行记录还必须补 `independentScoring.raterId`、`independentScoring.independent`、`independentScoring.rubricSha256` 和评分产物路径。
+`packet.mjs prepare` 将题面、夹具和可读材料写入独立副本。在 `manifest.json` 中另行绑定手册与评分材料的 SHA-256，答题者看不到整本手册和评分表。工作区的 sourceCommit 表示基准提交，实际修订以文件摘要为准。`run.model`、`run.tool`、`run.permissions` 和 `run.buildBasis` 由执行环境通过 `EVAL_MODEL`、`EVAL_TOOL`、`EVAL_PERMISSIONS` 和 JSON 格式的 `EVAL_BUILD_BASIS` 提供。构建依据应至少包含目标 `--release`、Spring Boot/Jackson 代际和实际读取的构建文件。缺少这些值的包只能作为“条件不完整”的内部试跑，不能用于跨轮比较。独立评分完成后，运行记录还必须补 `independentScoring.raterId`、`independentScoring.independent`、`independentScoring.rubricSha256` 和评分产物路径。
 
 ## 统一评分表
 
@@ -116,6 +116,16 @@
 阶段 4 最终候选评分、读取成本复算和门槛裁决见 [`runs/candidate-comparison.md`](./runs/candidate-comparison.md)。
 
 夹具结构与 Maven 入口检查记录为 [`runs/fixture-validation.md`](./runs/fixture-validation.md)。
+
+## 协议 2.0 专项回归
+
+单独运行 `node evals/ai-usage/packet.mjs prepare candidate 17`，只包含以下三题。沿用七维评分和单题至少 11/14 且无红线的判据，独立评分。旧 16 题的分数和读取成本保留为历史记录，不与本批合算。
+
+| 编号 | 场景 | 题面 |
+| --- | --- | --- |
+| 17 | PostgreSQL 单库方言 | [导入租户标签](./prompts/17-postgresql-dialect.md) |
+| 18 | PostgreSQL advisory lock | [并发确认发货](./prompts/18-advisory-lock.md) |
+| 19 | Spring Boot 4 双栈 | [新版 Web 服务接入旧 SDK](./prompts/19-jackson-coexistence.md) |
 
 ## 维护限制
 

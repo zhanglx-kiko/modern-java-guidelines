@@ -4,6 +4,8 @@
 
 ### 5.1 建表、索引与 SQL 编写规约
 
+本章以 MySQL 为例。其他数据库先按 `[SQL-06]` 核对目标方言，再落实唯一性、判等和条件写等通用要求。
+
 1. **[SQL-01]【强制】** `[全版本]` 库表与字段映射基础铁律：
    * 字符集统一使用 **`utf8mb4`**，严禁使用 3 字节 `utf8`（`utf8mb3`）。表名与字段名一律小写字母加下划线。按字段明确相等性，保证 Java 比较、数据库查询与唯一索引一致。`utf8mb4_0900_ai_ci` 忽略重音和大小写，不能用于区分这些差异的原样标识符。§7.3 在 MySQL 8.4 上对这类列使用 `utf8mb4_0900_bin`（`NO PAD`），并在入口校验原文。
    * 表达“是与否”的列命名为 `is_xxx`（`tinyint`，`1` 是 / `0` 否），**Java `DO`/`PO` 属性必须去掉 `is` 前缀并声明为包装类型 `Boolean`（如 `is_deleted` -> `Boolean deleted`，遵守 `[NAM-03]`，严禁用基本类型 `boolean` 防止默认 `false` 造成动态查询与局部更新误伤）**；**同时必须在 ORM 中显式声明列映射**（MyBatis `<result column="is_deleted" property="deleted"/>`、MyBatis-Plus `@TableField("is_deleted")`、JPA `@Column(name = "is_deleted")`），严禁仅依赖 `mapUnderscoreToCamelCase` 自动映射（否则会找 `isDeleted` 导致属性恒为 `null`！）；
@@ -37,7 +39,8 @@
      </update>
      ```
 
-6. **[SQL-06]【强制】** `[版本分级]` **数据库方言适配边界**：
+6. **[SQL-06]【强制】** `[全版本]` **数据库方言适配边界**：
+   * `[全版本]` 仅表示本条适用于全部受支持的 JDK 目标，数据库范围仍以项目声明的目标数据库和版本为准。
    * 本章通用不变量（唯一约束、条件更新、事务边界、幂等和资源预算）适用于所有受支持数据库；数据类型、时间语义、锁定读、UPSERT、生成键、JSON/数组、大小写、排序规则、NULL 排序、超时和 DDL 事务能力必须以目标数据库官方语义为准，不能把 MySQL 示例直接当作跨库规范。
    * 明确支持 MySQL 与 PostgreSQL 等多个数据库时，必须在应用层提供受控的 Dialect/Repository 适配边界，维护能力矩阵和分别版本化的迁移脚本；至少覆盖布尔类型（MySQL `tinyint` 与 PostgreSQL `boolean`）、时间及时区、NULL 排序、UPSERT（`ON DUPLICATE KEY` 与 `ON CONFLICT`）、生成键、锁定读、语句超时、DDL 事务、JSON/数组、标识符大小写和排序规则。禁止在业务层散落数据库分支，也禁止只用 H2 代替全部方言集成测试。
    * 仅支持单一数据库的项目不强制为不存在的第二方言机械抽象，但必须在项目规则中声明数据库、版本、字符集/排序规则和关键能力边界。新增或切换方言时，使用隔离的真实数据库集成测试核对最终持久化状态、约束冲突、并发锁定和迁移结果。
@@ -58,7 +61,7 @@
    * **严禁“先普通 `SELECT` 读出余量/状态 -> 在 Java 内存计算 -> 无条件 `UPDATE` 覆盖”**。在缺少其他并发控制时，多个请求可能依据同一旧状态写入，造成丢失更新、超卖或一券多用。
    * 扣减与状态流转必须在 SQL `WHERE` 中携带**归属主体、未软删除标识（如 `delete_token = 0`，防命中历史软删行）、前置状态、有效期条件、充足余量或乐观锁版本号 `version`**，且 `SET` 必须实际推进状态或版本号（如 `UPDATE t_coupon SET status = 'USED', order_id = #{orderId}, version = version + 1 WHERE tenant_id = #{tenantId} AND buyer_id = #{buyerId} AND coupon_code = #{couponCode} AND id = #{quote.couponId} AND version = #{quote.couponVersion} AND delete_token = 0 AND status = 'UNUSED' AND valid_until > CURRENT_TIMESTAMP(3)`）；
    * 事务外取得的报价必须绑定到同一券实例和报价时的版本。上例的 `couponId` 永不复用，`couponVersion` 取自本地权威券记录；任何影响折扣金额或适用条件的变更，都必须与该记录的版本递增在同一事务提交。
-   * 上例按 MySQL 条件更新语句开始时的数据库时间判断，等于截止时刻即失效。若业务约定取得行锁后仍须有效，在同一短事务中先按归属及唯一键执行锁定读（`FOR UPDATE`），再单独执行上述条件更新，让有效期比较取锁后的数据库时间。
+   * 上例按 MySQL 条件更新语句开始时的数据库时间判断，等于截止时刻即失效。若业务约定取得行锁后仍须有效，在同一短事务中先按归属及唯一键执行锁定读（`FOR UPDATE`），再单独执行上述条件更新，让有效期比较取锁后的数据库时间。PostgreSQL 的 `CURRENT_TIMESTAMP` 固定在事务开始时。若约定以取得锁后的下一条语句开始时刻为准，该语句应使用 `statement_timestamp()`，详见 [PostgreSQL 时间函数](https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT)。
    * **必须区分“零行未命中”与“异常多行命中”并精确校验更新行数**：期望更新单行时，`rows == 0` 代表未满足前置条件（在尚未修改任何业务表时可记录预期拒绝回执，若已修改前置表则必须回滚），而 **`rows > 1`（或任何偏离契约的异常行数）代表唯一约束缺失或谓词漏过滤，必须立即抛异常强制回滚整笔事务**，严禁当成普通业务拒绝提交！当 `SET` 实际改变状态或 `version` 时默认驱动计数与实际更新一致，严禁擅自改动存量数据源的 `useAffectedRows` 连接参数。
 
 5. **[TXN-05]【强制】** `[全版本]` **可重放写入口幂等与可靠事件投递（Outbox）铁律**：

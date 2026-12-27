@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildQualityScope, checkQualityScope, trackedAndVisibleFiles } from './quality-scan-scope.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -34,57 +34,31 @@ const BINARY_EXTS = new Set([
 ]);
 const CRLF_EXTS = new Set(['.bat', '.cmd']);
 
-const rawPaths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-  cwd: repoRoot
-})
-  .toString('utf8')
-  .split('\0')
-  .filter((f) => f.length > 0);
-const visibleGitPaths = new Set(rawPaths.map((p) => p.replace(/\\/g, '/')));
+const rawPaths = trackedAndVisibleFiles();
+const visibleGitPaths = new Set(rawPaths);
 
-// Quality scanners use an explicit source allowlist. Generated output, candidate
-// copies and `.codex` material remain outside this scope. Secret and license
-// scanners must keep their own broader coverage and are not narrowed here.
-const qualityRoots = (process.env.QUALITY_SCAN_ROOTS || 'src,examples/src')
-  .split(',').map((value) => value.trim().replace(/\\/g, '/')).filter(Boolean);
-const qualityExclusions = [
-  '.codex/', 'target/', 'build/', 'out/', 'site/.vitepress/dist/', 'site/node_modules/',
-  'evals/ai-usage/runs/artifacts/', 'evals/ai-usage/runs/candidate-', 'evals/ai-usage/runs/full-baseline/'
-];
-const qualityExtensions = new Set(['.java', '.kt', '.groovy', '.scala', '.xml', '.properties', '.yaml', '.yml', '.json', '.sql']);
-const qualityInRoot = (rel) => qualityRoots.some((root) => rel === root || rel.startsWith(`${root}/`));
-const qualityExcluded = (rel) => qualityExclusions.some((prefix) => rel.startsWith(prefix));
-const qualityScanFiles = rawPaths.map((rel) => rel.replace(/\\/g, '/'))
-  .filter(qualityInRoot)
-  .filter((rel) => !qualityExcluded(rel))
-  .filter((rel) => qualityExtensions.has(path.extname(rel).toLowerCase()))
-  .filter((rel) => fs.existsSync(path.join(repoRoot, rel)) && fs.statSync(path.join(repoRoot, rel)).isFile());
-if (qualityRoots.some((root) => path.isAbsolute(root) || root === '..' || root.startsWith('../'))) {
-  fail('[QualityScan] QUALITY_SCAN_ROOTS contains an unsafe absolute or parent path');
-}
-if (process.env.QUALITY_SCAN_ROOTS) {
-  const missingQualityRoots = qualityRoots.filter((root) => !fs.existsSync(path.join(repoRoot, root)));
-  if (missingQualityRoots.length > 0) {
-    fail(`[QualityScan] Configured QUALITY_SCAN_ROOTS do not exist: ${missingQualityRoots.join(', ')}`);
+// Only code-quality scanners consume this list. Secret, license and supply-chain
+// scans keep independent coverage, and text checks below use all visible paths.
+try {
+  const scope = buildQualityScope(rawPaths);
+  checkQualityScope(scope);
+  if (qualityScopeOnly) {
+    console.log(JSON.stringify(scope, null, 2));
+  } else {
+    console.log(`✓ Quality scan scope: ${scope.files.length} files under ${scope.roots.join(', ')}`);
+  }
+} catch (error) {
+  if (qualityScopeOnly) {
+    console.error(`[QualityScan] ${error.message}`);
+    process.exitCode = 1;
+  } else {
+    fail(`[QualityScan] ${error.message}`);
   }
 }
-if (qualityScanFiles.some(qualityExcluded)) {
-  fail('[QualityScan] Excluded generated or candidate paths entered the quality scan scope');
-}
-console.log(`✓ Quality scan scope: ${qualityScanFiles.length} files under ${qualityRoots.join(', ')}`);
 if (qualityScopeOnly) {
-  console.log(JSON.stringify({
-    schemaVersion: 1,
-    roots: qualityRoots,
-    excludedPrefixes: qualityExclusions,
-    files: qualityScanFiles,
-    secretAndLicenseScans: 'separate coverage required'
-  }, null, 2));
-  if (errors.length > 0) {
-    console.error(errors.join('\n'));
-    process.exit(1);
-  }
-  process.exit(0);
+  // Allow stdout to drain even when the file list is larger than a pipe buffer.
+  await new Promise((resolve) => process.stdout.write('', resolve));
+  process.exit(process.exitCode ?? 0);
 }
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -113,6 +87,11 @@ for (const relPath of rawPaths) {
   } catch {
     fail(`[Encoding] Invalid UTF-8 in text file: ${relPath}`);
     continue;
+  }
+  const replacement = text.indexOf('\uFFFD');
+  if (replacement !== -1) {
+    const line = text.slice(0, replacement).split('\n').length;
+    fail(`[Encoding] U+FFFD replacement character in text file: ${relPath}:${line}`);
   }
   if (!CRLF_EXTS.has(ext) && text.includes('\r')) {
     fail(`[EOL] CR detected in LF-only file: ${relPath}`);
@@ -148,7 +127,10 @@ if (manualText.includes('modern-java-manual-lingxiao.md')) {
   fail('[Manual] Stale filename reference modern-java-manual-lingxiao.md found in manual');
 }
 
+const upgradeChecklist = `docs/upgrade-v${expectedVer}.md`;
 const versionChecks = [
+  [upgradeChecklist, new RegExp(`^# [^\\n]*?v${escapedVer}(?![.\\d])[^\\n]*\\n+[^\\n]*?《现代 Java 开发手册（凌霄版）》\\s*v${escapedVer}(?![.\\d])`)],
+  ['evals/ai-usage/README.md', new RegExp(`^# [^\\n]+\\n+[^\\n]*?《现代 Java 开发手册（凌霄版）》\\s*v${escapedVer}(?![.\\d])`)],
   ['现代 Java 开发手册（凌霄版）.md', new RegExp(`v${escapedVer}`)],
   ['README.md', new RegExp(`v${escapedVer}`)],
   ['README_EN.md', new RegExp(`v${escapedVer}`)],
@@ -170,10 +152,21 @@ const versionChecks = [
   ['ai/.github/copilot-instructions.md', new RegExp(`v${escapedVer}`)]
 ];
 for (const [rel, pattern] of versionChecks) {
+  if (!fs.existsSync(path.join(repoRoot, rel))) {
+    fail(`[Version] Missing required version file: ${rel}`);
+    continue;
+  }
   if (!visibleGitPaths.has(rel)) {
     fail(`[Git] Required file "${rel}" is ignored by Git (check .gitignore / global gitignore)`);
   }
   const txt = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  if (['README.md', 'README_EN.md', 'site/getting-started.md', 'site/en/getting-started.md'].includes(rel)) {
+    const links = [...txt.matchAll(/\[([^\]\n]+)\]\((?:\.\/|https:\/\/github\.com\/zhanglx-kiko\/modern-java-guidelines\/blob\/main\/)(docs\/upgrade-v[\d.]+\.md)\)/g)];
+    const versionLabel = new RegExp(`\\bv${escapedVer}(?![.\\d])`);
+    if (!links.length || links.some(([, label, target]) => target !== upgradeChecklist || !versionLabel.test(label))) {
+      fail(`[Version] Expected a v${expectedVer} checklist link to ${upgradeChecklist} in ${rel}`);
+    }
+  }
   if (!pattern.test(txt)) {
     fail(`[Version] Expected version ${expectedVer} missing or mismatched in ${rel}`);
   }
@@ -283,11 +276,6 @@ for (const id of importantRoutedRules) {
   if (!routeRuleIds.has(id)) fail(`[Routing] Important rule ${id} has no route entry`);
 }
 const routeReferences = [...routingText.matchAll(/`(references\/[A-Za-z0-9_.-]+\.md)`/g)].map((m) => m[1]);
-for (const rel of new Set(routeReferences)) {
-  if (!visibleGitPaths.has(`skills/modern-java-guidelines/${rel}`)) {
-    fail(`[Routing] Missing referenced slice: skills/modern-java-guidelines/${rel}`);
-  }
-}
 // 每个路由行必须把规则落到定义所在的切片和小节。只检查“规则 ID 存在”会让
 // 反模式黑名单或附录中的重复引用遮蔽错误落点，进而让按路由读取的代理找不到正文。
 const chineseChapter = new Map([
@@ -296,7 +284,13 @@ const chineseChapter = new Map([
 ]);
 const ruleDefinitions = new Map();
 for (const rel of new Set(routeReferences)) {
-  const source = fs.readFileSync(path.join(repoRoot, 'skills/modern-java-guidelines', rel), 'utf8');
+  const sliceRel = `skills/modern-java-guidelines/${rel}`;
+  const slicePath = path.join(repoRoot, sliceRel);
+  if (!visibleGitPaths.has(sliceRel) || !fs.existsSync(slicePath)) {
+    fail(`[Routing] Missing referenced slice: ${sliceRel}`);
+    continue;
+  }
+  const source = fs.readFileSync(slicePath, 'utf8');
   let section = null;
   for (const line of source.split(/\r?\n/)) {
     const heading = line.match(/^#{2,3}\s+(.+?)\s*$/);
@@ -329,7 +323,10 @@ for (const line of routeTargetLines) {
   for (const id of ids) {
     routeTargetRuleIds.add(id);
     const definition = ruleDefinitions.get(id);
-    if (!definition) fail(`[Routing] Rule ${id} has no parsed definition`);
+    if (!definition) {
+      fail(`[Routing] Rule ${id} has no parsed definition`);
+      continue;
+    }
     const matched = targets.some(({ slice, section: expected }) =>
       definition.rel === slice && (definition.section === expected ||
         (expected.includes('.') && definition.section?.startsWith(`${expected}.`))));
@@ -591,6 +588,7 @@ const mdFilesToVerify = [
   'skills/modern-java-guidelines/SKILL.md',
   'skills/modern-java-guidelines/rule-routing.md',
   'docs/ai-governance.md',
+  upgradeChecklist,
   'evals/ai-usage/README.md',
   ...fs
     .readdirSync(path.join(repoRoot, 'skills/modern-java-guidelines/references'))

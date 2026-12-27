@@ -1,0 +1,1 @@
+单进程，Boot 4，新 Web 接口按框架默认 JSON 栈，历史合作方 SDK 的 send 方法签名固定接收 com.fasterxml.jackson.databind.ObjectMapper。下列依赖是现有有效配置的节选。SDK 自带 Jackson 2 模块，只允许在 partner 包使用。Web 接口与 SDK 都已发布。两条通道金额均保留两位，Web 返回数字，SDK 发字符串。时间表示同一瞬间。接收端遇未知枚举拒绝，note 缺省保留、显式 null 清空。旧 SDK 在最后一个合作方升级并通过历史样本复核后退役。

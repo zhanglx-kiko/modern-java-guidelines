@@ -1,0 +1,9 @@
+{
+  "id": "17-postgresql-dialect",
+  "files": [
+    "pom.xml",
+    "README.md",
+    "schema.sql",
+    "insert.sql"
+  ]
+}

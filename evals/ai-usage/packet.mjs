@@ -52,7 +52,7 @@ function readHistory(dir) {
   const log = path.join(dir, 'reads.jsonl');
   if (!fs.existsSync(log)) return [];
   return fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean).flatMap(line => {
-    try { return JSON.parse(line).events || []; } catch { return []; }
+    return JSON.parse(line).events;
   });
 }
 
@@ -68,8 +68,8 @@ function assertRouteFirst(dir, manifest) {
 }
 
 if (action === 'prepare') {
-  if (!['original', 'candidate'].includes(group) || !['1', '9'].includes(args[0])) {
-    throw Error('prepare original|candidate 1|9');
+  if (!['original', 'candidate'].includes(group) || !['1', '9', '17'].includes(args[0]) || args.length !== 1) {
+    throw Error('prepare original|candidate 1|9|17');
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'java-eval-'));
   const prefix = 'skills/modern-java-guidelines/';
@@ -114,8 +114,14 @@ if (action === 'prepare') {
     fs.writeFileSync(dest, data);
     manifest.materials[name] = sha(data);
   }
-  const names = fs.readdirSync(path.join(here, 'fixtures')).sort();
-  for (const id of names.slice(Number(args[0]) - 1, Number(args[0]) + 7)) {
+  const first = Number(args[0]);
+  const last = first === 17 ? 19 : first + 7;
+  const names = fs.readdirSync(path.join(here, 'fixtures'));
+  for (let n = first; n <= last; n++) {
+    const prefix = String(n).padStart(2, '0') + '-';
+    const matches = names.filter(name => name.startsWith(prefix));
+    if (matches.length !== 1) throw Error('Missing or duplicate fixture ' + prefix);
+    const [id] = matches;
     const task = id.slice(0, 2);
     const fixture = path.join(here, 'fixtures', id);
     const {files} = JSON.parse(read(path.join(fixture, 'fixture-manifest.json')));
@@ -144,6 +150,13 @@ if (action === 'prepare') {
   const manifest = JSON.parse(read(path.join(here, 'manifest.json')));
   const ids = Object.keys(manifest.tasks).sort();
   const events = [];
+  if (manifest.run.packetScriptSha256 !== packetScriptSha256) throw Error('Changed packet script');
+  const history = readHistory(here);
+  if (fs.existsSync(path.join(here, 'answers.json'))) throw Error('Already submitted');
+  if (action === 'start' && history.length) throw Error('Already started');
+  if (action !== 'start' && !history.some(event => event.file === 'SKILL.md')) throw Error('Run start first');
+  if (manifest.routeRequired && action === 'read' && !history.some(event => event.file === 'rule-routing.md') &&
+      (group !== '*:rule-routing.md' || args.length)) throw Error('Read rule-routing.md first in a separate step');
   function emit(task, file, source, selector = 'file') {
     events.push({task, file, selector, bytes:Buffer.byteLength(source), sha256:sha(source)});
     process.stdout.write('\n--- ' + task + ' ' + file + ' ' + selector + ' ---\n' + source);
@@ -211,6 +224,12 @@ if (action === 'prepare') {
     const answers = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
     if (Object.keys(answers).sort().join() !== ids.join() || !ids.every(k => typeof answers[k] === 'string' && answers[k].trim())) throw Error('Supply one answer per task');
     assertRouteFirst(here, manifest);
+    for (const task of ids) {
+      for (const [name, hash] of Object.entries(manifest.tasks[task].hashes)) {
+        if (sha(fs.readFileSync(path.join(here, task, name))) !== hash) throw Error('Changed input ' + task + '/' + name);
+      }
+    }
+    for (const name of Object.keys(manifest.materials)) material(name);
     save(path.join(here,'answers.json'),answers);
   } else throw Error('Use start, read or submit');
   fs.appendFileSync(path.join(here,'reads.jsonl'), JSON.stringify({time:new Date().toISOString(),action,events}) + '\n');

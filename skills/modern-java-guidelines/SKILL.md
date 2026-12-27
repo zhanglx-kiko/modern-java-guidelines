@@ -26,10 +26,12 @@ license: Apache-2.0
 - **版本与包命名空间** [JVM-01] [JVM-02] [BLD-01] [BLD-02]。目标 --release 决定语法、API 和字节码。JDK 8 禁用 var、record、List.of、Stream.toList()。JDK 11/17 只按正文白名单放行已转正原语，包括 `JDK 11+` 的 `List/Set/Map.of` 与 `List/Set/Map.copyOf`。JDK 21 禁用 _、ScopedValue、Gatherers。JDK 25 使用 ScopedValue.where(...) 必须链式 .run(...) 或 .call(...)。Boot 2.7 使用 javax.*，Boot 3/4 使用 Jakarta EE 命名空间，Java SE 的 javax.sql、javax.crypto 等保持 javax.*。
 - **数据模型与空安全** [NAM-03] [DOP-02] [DOP-03] [DOP-09] [NUL-01] [NUL-02]。布尔字段和 record 组件不加 is 前缀，集合和数组返回值不返回 null。JDK 21+ 新建 Req/Resp/Cmd/Qry/DTO/VO/Event 默认使用 record，集合组件做防御拷贝。已发布契约先按兼容边界处理。禁止用 Lombok @Data、@SneakyThrows、@Cleanup、val、@Synchronized，禁止字段注入和核心业务 BeanUtils.copyProperties。
 - **金额、时间与区域** [NUM-02] [NUM-03] [NUM-04] [NUM-05] [TIM-01] [TIM-02] [TIM-03] [TIM-04] [TIM-05] [TIM-06] [RES-04]。禁止 new BigDecimal(double)。金额比较用 compareTo，除法显式标度和 RoundingMode，金额文本用 toPlainString()。业务时间从注入的 Clock 读取，显式指定区域，协议中立格式用 Locale.ROOT，禁止 Date、SimpleDateFormat、ZoneId.systemDefault() 和误用 YYYY。
-- **并发、锁与事务** [CON-01] [CON-02] [CON-08] [CON-09] [TXN-01] [TXN-04] [TXN-05] [TST-03]。事务前限时加锁，事务内零远程 HTTP/RPC/MQ I/O，提交或回滚完成后在 finally 原子校验持有者并解锁。状态写使用带前置状态的条件更新并校验影响行数，可靠事件写同事务 Outbox。不要用 Thread.sleep 等待异步结果或编排测试时序。
+- **并发、锁与事务** [CON-01] [CON-02] [CON-08] [CON-09] [TXN-01] [TXN-04] [TXN-05] [TST-03]。Redis 锁或外部租约锁包住事务时，先排除活跃外层事务，事务前限时加锁，提交或回滚后在 finally 原子校验持有者并解锁。事务内零远程 HTTP/RPC/MQ I/O。状态写使用带前置状态的条件更新并校验影响行数，可靠事件写同事务 Outbox。不要用 Thread.sleep 等待异步结果或编排测试时序。
 - **持久任务与外部写入** [CON-11] [TXN-06] [TXN-07]。领取、续租、保存进度、业务结果、补偿、审计和确认都要核验任务、领取者、代次、状态和租约。外部结果不明时按原身份核验，禁止盲重试或误删。批处理要限制读取、参数、内存、并发、超时、重试和结果明细。
 - **异常、资源与日志** [EXC-01] [EXC-02] [EXC-03] [EXC-04] [LOG-01] [LOG-02] [RES-01]。禁止空 catch、finally 中 return、System.out 和 printStackTrace。捕获 InterruptedException 时立即恢复中断位。局部独占流用 try-with-resources，编码显式 StandardCharsets.UTF_8，异常在边界统一记录一次。
-- **安全、数据库方言与最小变更** [SEC-01] [SEC-02] [SEC-03] [SEC-04] [SEC-05] [SEC-06] [SQL-05] [SQL-06] [AGT-03] [AGT-09] [ARC-01] [GATE-01]。身份来自可信认证上下文，禁止 IDOR、SQL 拼接、SSRF、路径穿越和敏感信息泄露。支持多个数据库时按 [SQL-06] 维护方言适配边界、能力矩阵、迁移脚本和真实集成测试，不能把 MySQL 示例直接泛化。复杂度和行数按正文阈值处理，例外必须有实测证据、批准人和复审条件，不能机械拆分或顺手重排无关代码。
+- **安全、数据库方言与最小变更** [SEC-01] [SEC-02] [SEC-03] [SEC-04] [SEC-05] [SEC-06] [SQL-05] [SQL-06] [AGT-03] [AGT-09] [ARC-01] [GATE-01]。身份来自可信认证上下文，禁止 IDOR、SQL 拼接、SSRF、路径穿越和敏感信息泄露。单库声明数据库版本、字符集、排序规则和能力边界。支持多个数据库时按 [SQL-06] 维护方言适配边界、能力矩阵、迁移脚本和真实集成测试，不能把 MySQL 示例直接泛化。复杂度和行数按正文阈值处理，例外必须有实测证据、批准人和复审条件，不能机械拆分或顺手重排无关代码。
+- **锁的生命周期** [CON-08]。Redis 续租与释放都要原子核验唯一 owner/token，并处理 TTL 到期。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
+- **JSON 适配与兼容** 按手册 §4.5 核对 Boot 3/Jackson 2 与 Boot 4 默认 Jackson 3。公共 API 保持中立。双栈过渡时隔离 Mapper、模块及转换器，按通道显式绑定并登记退出条件。按 `[TST-06]` 用历史脱敏报文验证兼容性，禁止只用同一 Mapper 自写自读。对外模型查 `[DOP-01]`，结构化日志查 `[LOG-05]`。
 
 ## 3. 按需读取和来源优先级
 
@@ -43,7 +45,7 @@ license: Apache-2.0
 
 来源优先级是宿主安全边界、用户当前指令、仓库事实和契约、指定版本手册正文、Skill 摘要。Skill 不能覆盖正文或项目规则。
 
-项目规则可以在明确范围内细化或覆盖通用建议，但不得放宽宿主安全与权限边界、用户授权边界、数据保护、已发布外部契约或手册强制红线。发现覆盖时记录以下信息，并把记录放在任务交付摘要或项目的规则例外登记中：
+项目规则可以在明确范围内细化或覆盖通用建议，但不得放宽宿主安全与权限边界、用户授权边界、数据保护、已发布外部契约或手册强制红线。机械判定如下：所有【推荐】条款可在明确范围内登记覆盖，当前没有可登记覆盖的【强制】条款；`[AGT-09]` 仅允许对具体方法或文件行数逐项例外审批；其余【强制】条款不可覆盖，未获针对对象的批准时必须执行原条款。发现覆盖或例外时记录以下信息，并把记录放在任务交付摘要或项目的规则例外登记中：
 
 ```text
 通用规则 ID：
@@ -56,7 +58,7 @@ owner/批准人：
 失效条件或复审日期：
 ```
 
-未完成覆盖登记时，按通用规则执行，不把局部风格偏好写成全局豁免。
+登记缺失、过期或超范围时，按通用规则执行，不把局部风格偏好写成全局豁免。
 
 ## 4. 按影响面验证（[AGT-06]）
 
@@ -78,15 +80,17 @@ owner/批准人：
 交付时说明手册版本、路由命中项、构建依据、实际命令和结果。高风险、版本升级、公共契约、门禁、事务、安全或用户明确要求留证的任务，附上以下结构化证据块。普通文案和局部格式任务只需说明实际检查，不强制生成长审计报告。
 
 ```text
-手册版本/提交或 tree SHA：
-实际读取的 Skill 路径与 SHA：
-实际读取的路由文件与 SHA：
+手册版本/Git commit SHA/tree SHA（分别记录）：
+实际读取的 Skill 路径与文件 SHA-256：
+实际读取的路由文件与文件 SHA-256：
 实际读取的参考切片、小节与规则 ID：
-项目规则/治理文件与 SHA（如适用）：
+项目规则/治理文件与文件 SHA-256（如适用）：
 构建依据（--release、Toolchain、Spring Boot/Jackson 版本及文件）：
 实际执行的命令与结果：
 扫描范围与排除项：
 未验证项、环境限制与剩余风险：
 ```
+
+分别记录手册来源仓库的 Git commit SHA（`git rev-parse HEAD`）、Git tree SHA（`git rev-parse "HEAD^{tree}"`）。进入实际读取的 Skill 目录后，记录每个文件的 SHA-256（`Get-FileHash -LiteralPath rule-routing.md -Algorithm SHA256`）。未提交改动另记工作区文件摘要。取不到时说明原因，不得用下游仓库的 HEAD、占位值或历史值代填。
 
 记录实际读取和执行的内容，不用预期读取清单或历史评测结果代替证据。保留修复前失败、修复后通过的回归证据。未执行的测试、数据库、外部服务或站点构建不得写成通过。发现新风险时单列影响、证据和关闭条件，不因无关存量债务扩大本轮范围。

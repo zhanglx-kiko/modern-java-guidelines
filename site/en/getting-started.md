@@ -19,7 +19,7 @@ Choose one file per tool and language from the table. If the destination already
 
 Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
 
-For existing downstream projects, follow the [v2.4.2 upgrade checklist](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.2.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence.
+For existing downstream projects, follow the [v2.4.3 upgrade checklist](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.3.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |

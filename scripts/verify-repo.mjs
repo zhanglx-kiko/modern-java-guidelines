@@ -270,7 +270,7 @@ for (const id of routeRuleIds) {
 const importantRoutedRules = [
   'AGT-03', 'AGT-06', 'AGT-08', 'ARC-01', 'BLD-01', 'CON-08', 'CON-11',
   'DOP-09', 'EXC-01', 'GATE-01', 'NAM-03', 'NUM-02', 'RES-04', 'SEC-01',
-  'SQL-05', 'TIM-01', 'TST-07', 'TXN-01', 'TXN-04', 'TXN-05', 'TXN-06', 'TXN-07'
+  'SDK-02', 'SQL-05', 'TIM-01', 'TST-07', 'TXN-01', 'TXN-04', 'TXN-05', 'TXN-06', 'TXN-07'
 ];
 for (const id of importantRoutedRules) {
   if (!routeRuleIds.has(id)) fail(`[Routing] Important rule ${id} has no route entry`);

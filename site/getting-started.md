@@ -4,7 +4,7 @@ import { withBase } from 'vitepress';
 
 # 快速接入指南（AI / IDEA / CI）
 
-本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.3 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
+本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.4 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
 
 ## 1. 接入 AI 编程工具
 
@@ -26,7 +26,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 中英文指引均可单独使用。需要离线查阅完整条款和示例时，可将同版 [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 放在业务仓库根目录。指引会按任务影响面选择最小有效验证，不要求每次全量验收。条款缺失时应说明缺口，继续保护已有数据、已发布契约和授权边界。
 
-升级现有下游项目时，请按 [v2.4.3 下游升级清单](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.3.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。
+升级现有下游项目时，请按 [v2.4.4 下游升级清单](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.4.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# CLAUDE.md — Java Engineering Guidelines (Lingxiao Standard v2.4.3)
+# CLAUDE.md — Java Engineering Guidelines (Lingxiao Standard v2.4.4)
 
 生成、重构或审查 Java 代码时，遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）。
 ## 规则路由与独立分发

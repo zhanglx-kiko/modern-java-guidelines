@@ -4,7 +4,7 @@ import { withBase } from 'vitepress';
 
 # 快速接入指南（AI / IDEA / CI）
 
-本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.4 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
+本页汇总将《现代 Java 开发手册（凌霄版）》v2.4.5 接入 AI 编程工具、IntelliJ IDEA 本地开发环境及构建流水线的完整步骤与前置条件。
 
 ## 1. 接入 AI 编程工具
 
@@ -26,7 +26,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 中英文指引均可单独使用。需要离线查阅完整条款和示例时，可将同版 [现代 Java 开发手册（凌霄版）](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) 放在业务仓库根目录。指引会按任务影响面选择最小有效验证，不要求每次全量验收。条款缺失时应说明缺口，继续保护已有数据、已发布契约和授权边界。
 
-升级现有下游项目时，请按 [v2.4.4 下游升级清单](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.4.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。
+升级现有下游项目时，请按 [v2.4.5 下游升级清单](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/docs/upgrade-v2.4.5.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。
 
 | 工具 | 源文件 | 目标路径（相对于业务仓库根目录） |
 | --- | --- | --- |
@@ -151,4 +151,4 @@ java -cp target/baselines com.lingxiao.baseline.Jdk17
 
 **核对 SonarQube 实际生效的检查。** 在 `Quality Profiles → Restore` 导入后绑定到分析项目，再用 `Back up` 导出为 `backup.xml`。在仓库根目录运行 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml`。脚本会报告缺失的规则和不一致的优先级或显式参数。Community Build 26.12.0.136340（SonarJava 9.0）实测导入 38/41 项，未启用 `java:S2095`、`javasecurity:S5145` 和 `javasecurity:S2083`。缺项须另用 PMD `CloseResource`、日志和文件路径边界测试及评审补充。`S6212` 只提示候选位置，数字字面量等场景按 `[VAR-01]` 保留显式类型。首次扫描也要查问题清单，默认新代码门禁可能通过。
 
-Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引用及共同祖先提交（例如在 GitHub Actions `actions/checkout` 中设置 `fetch-depth: 0` 或显式执行 `git fetch origin main`）；使用其他主分支名称的项目请调整 `ratchetFrom`。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。
+Spotless 配置片段默认执行全量检查，避免主分支推送时 `origin/main` 已指向当前提交而形成空增量。PR 专用任务可取消片段中的注释并以 `origin/main` 作为增量基线，但 main push 或定期主干检查必须另跑一次不带 `ratchetFrom` 的全量检查。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。

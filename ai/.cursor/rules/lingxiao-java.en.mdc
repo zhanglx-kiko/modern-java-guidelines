@@ -1,5 +1,5 @@
 ---
-description: Modern Java Development Manual (Lingxiao Edition v2.4.4) coding rules for JDK 8 / 21 / 25, Spring Boot, MyBatis XML, and build configurations
+description: Modern Java Development Manual (Lingxiao Edition v2.4.5) coding rules for JDK 8 / 21 / 25, Spring Boot, MyBatis XML, and build configurations
 globs:
   - "**/*.java"
   - "**/pom.xml"
@@ -10,9 +10,9 @@ globs:
 alwaysApply: false
 ---
 
-# Modern Java Guidelines (Lingxiao v2.4.4)
+# Modern Java Guidelines (Lingxiao v2.4.5)
 
-Follow the **Modern Java Development Manual (Lingxiao Edition v2.4.4)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This rule works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID for full clauses and code samples.
+Follow the **Modern Java Development Manual (Lingxiao Edition v2.4.5)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This rule works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID for full clauses and code samples.
 ## Rule routing and standalone distribution
 
 - When the repository contains `skills/modern-java-guidelines/rule-routing.md`, read the routing index first and then read only the referenced sections for the matched rule IDs. If the file is absent in a standalone copy, use the rule IDs and manual sections in this file and continue without weakening the rules.
@@ -71,7 +71,7 @@ Under `[TST-07]`, prove that the intended ordering, takeover, or injected failur
 - `[DOP-09]` applies to published cross-process protocols, persisted formats, and independently released SDKs. Do not extend it to internal types compiled and deployed together.
 - For Redis or external lease locks guarding a transaction, `[CON-08]` defaults to a non-transactional entry that rejects an active outer transaction, acquires a timed lock, wraps only the database work in `TransactionTemplate`, and unlocks in `finally` after the template returns. Check outer transactions, proxy self-invocation, propagation, and unlock failures separately.
 - Atomically verify a unique Redis owner/token on renewal and release, and handle TTL expiry. For external leases, verify the generation or fencing token on renewal, writes and external effects. The target must reject stale holders. Acquire PostgreSQL transaction-level advisory locks (`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`) in the write transaction on the same physical connection. They release at transaction end. Skip writes when acquisition fails. Session-level advisory locks (`pg_advisory_lock` / `pg_try_advisory_lock`) survive rollback. Pair each acquisition with an unlock on that physical connection before returning it to the pool. Keep unique constraints and conditional writes.
-- In §4.5, check the module BOM for Boot 3/Jackson 2 or Boot 4 with Jackson 3 by default. Keep shared APIs neutral. For temporary coexistence, isolate mappers, modules and converters, bind each channel explicitly and set exit criteria. Test historical sanitized payloads under `[TST-06]`. A same-mapper round trip alone is insufficient. See `[DOP-01]` for public models and `[LOG-05]` for structured logs.
+- In §4.5, apply `[SDK-02]` and check the module BOM for Boot 3/Jackson 2 or Boot 4 with Jackson 3 by default. Keep shared APIs neutral. For temporary coexistence, isolate mappers, modules and converters, bind each channel explicitly and set exit criteria. Test historical sanitized payloads under `[TST-06]`. A same-mapper round trip alone is insufficient. See `[DOP-01]` for public models and `[LOG-05]` for structured logs.
 - If `docs/ai-governance.md` exists, read it before deleting compatibility code, clearing data, changing a published contract, conducting an independent review, or deciding a stage gate. In standalone copies where it is absent, use this file's governance clauses and `[AGT-03]`, `[AGT-06]`, and `[GATE-01]` as the floor. Do not stop on the missing path or weaken the floor.
 
 ## Read evidence, project overrides, and scan scope

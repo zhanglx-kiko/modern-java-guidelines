@@ -1,4 +1,4 @@
-# Java Engineering Rules (Lingxiao Standard v2.4.4)
+# Java Engineering Rules (Lingxiao Standard v2.4.5)
 
 本指引适用于 Codex、Antigravity 和其他通用 AI 编码工具，依据《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）。
 ## 规则路由与独立分发
@@ -9,7 +9,7 @@
 ## 修改前核对（Step-0）
 
 1. 检查目标模块及父项目中适用的 `pom.xml`、`build.gradle(.kts)`、`gradle-wrapper.properties` 和 `.java-version`。确认目标 `<release>`（`8`、`21` 或 `25`；过渡期 `11` / `17` 按手册降级白名单执行）、Spring Boot 版本（`2.7`、`3.x` 或 `4.x`）与现有依赖。
-2. 确认待改类位于 `adapter`、`application`、`domain` 或 `infrastructure` 层。对已向其他进程或依赖方发布的接口和二方包，按 `[DOP-09]` 保持兼容。未经批准不得更改路径、字段名或错误码。
+2. 确认待改类位于 `adapter`、`application`、`domain` 或 `infrastructure` 层。对已向其他进程或依赖方发布的接口、持久化格式和二方包，按 `[DOP-09]` 保持兼容。未经批准不得更改路径、字段名或错误码。
 3. 按目标版本选择语言特性、API 和依赖（`[AGT-04]`）。
    - 各版本均禁止使用已撤回或仍处于预览阶段的特性，例如 `STR."..."`、`StructuredTaskScope` 和 `StableValue`。在 JDK 25 上，认证身份 `ScopedValue` 字段须声明为 `private static final` 且绑定入口方法不得设为 `public`，使用 `ScopedValue.where(...)` 返回对象的 `run` 或 `call` 方法；调用 `orElse(null)` 会抛出 `NullPointerException`。
    - JDK 21 禁用未命名变量 `_`、`ScopedValue` 和 `Gatherers`。JDK 8 禁用 `List.of`、`var`、`record` 和 `stream.toList()`。
@@ -56,7 +56,7 @@
 - `[DOP-09]` 只约束已发布的跨进程协议、持久化格式和独立发版二方包，不得套到同库同版本部署的内部类型。
 - `[CON-08]` Redis 或外部租约锁包住事务的默认路径是无活跃外层事务的非事务入口、限时加锁、`TransactionTemplate` 包纯数据库事务、模板返回后在 `finally` 原子校验持有者并解锁。外层事务、声明式代理、自调用和解锁异常必须单独核对。
 - Redis 续租与释放都要原子核验唯一 owner/token，并处理 TTL 到期。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
-- 按手册 §4.5 核对 Boot 3/Jackson 2 与 Boot 4 默认 Jackson 3。公共 API 保持中立。双栈过渡时隔离 Mapper、模块及转换器，按通道显式绑定并登记退出条件。按 `[TST-06]` 用历史脱敏报文验证兼容性，禁止只用同一 Mapper 自写自读。对外模型查 `[DOP-01]`，结构化日志查 `[LOG-05]`。
+- 按手册 §4.5 的 `[SDK-02]` 核对 Boot 3/Jackson 2 与 Boot 4 默认 Jackson 3。公共 API 保持中立。双栈过渡时隔离 Mapper、模块及转换器，按通道显式绑定并登记退出条件。按 `[TST-06]` 用历史脱敏报文验证兼容性，禁止只用同一 Mapper 自写自读。对外模型查 `[DOP-01]`，结构化日志查 `[LOG-05]`。
 - 当前仓库存在 `docs/ai-governance.md` 时，在删除兼容代码、清库、改变已发布契约、独立审核或阶段验收前读取它。独立复制且该文件不存在时，以本指引的治理条款和 `[AGT-03]`、`[AGT-06]`、`[GATE-01]` 为底线，不因路径缺失停住或自行放宽要求。
 
 ## 读取证据、项目覆盖与扫描范围

@@ -1,12 +1,12 @@
-# 下游项目 v2.4.4 升级清单
+# 下游项目 v2.4.5 升级清单
 
-本清单用于指导下游 Java 项目从 v2.4.3 升级至《现代 Java 开发手册（凌霄版）》v2.4.4。它描述需要同步的入口、门禁、文档和验证证据，不把本仓库的示例测试结果当作下游项目已经通过的证据。
+本清单用于指导下游 Java 项目从 v2.4.4 升级至《现代 Java 开发手册（凌霄版）》v2.4.5。它描述需要同步的入口、门禁、文档和验证证据，不把本仓库的示例测试结果当作下游项目已经通过的证据。
 
-从 v2.4.3 升级时，保留原标签和已记录的 SHA，单独登记 v2.4.4 的提交与材料摘要。§4.5 现以 `[SDK-02]` 定位。使用 Skill 时一起更新路由与切片，避免混用不同版本。
+从 v2.4.4 升级时，保留原标签和已记录的 SHA，单独登记 v2.4.5 的提交与材料摘要。§4.5 现以 `[SDK-02]` 定位。使用 Skill 时一起更新路由与切片，避免混用不同版本。
 
 ## 1. 版本与输入冻结
 
-- [ ] 确认手册版本 `v2.4.4` 及 Skill 来源，核对 `SKILL.md`、`rule-routing.md` 和 `references/` 的实际内容。分别记录手册来源仓库的 Git commit SHA（`git rev-parse HEAD`）、Git tree SHA（`git rev-parse "HEAD^{tree}"`）。进入实际读取的 Skill 目录后，记录每个文件的 SHA-256（`Get-FileHash -LiteralPath rule-routing.md -Algorithm SHA256`）。未提交改动另记工作区文件摘要。取不到时说明原因，不得用下游仓库的 HEAD、占位值或历史值代填。
+- [ ] 确认手册版本 `v2.4.5` 及 Skill 来源，核对 `SKILL.md`、`rule-routing.md` 和 `references/` 的实际内容。分别记录手册来源仓库的 Git commit SHA（`git rev-parse HEAD`）、Git tree SHA（`git rev-parse "HEAD^{tree}"`）。进入实际读取的 Skill 目录后，记录每个文件的 SHA-256（`Get-FileHash -LiteralPath rule-routing.md -Algorithm SHA256`）。未提交改动另记工作区文件摘要。取不到时说明原因，不得用下游仓库的 HEAD、占位值或历史值代填。
 - [ ] 冻结下游项目的支持范围、目标 JDK、Spring Boot/Jackson 代际、发布契约和不在本次升级范围内的模块。
 - [ ] 若项目存在 `docs/ai-governance.md`，在删除兼容入口、改变已发布契约、数据迁移或阶段验收前先读取并按其授权边界执行。
 
@@ -26,7 +26,7 @@
 
   | 字段 | 内容 |
   | --- | --- |
-  | 通用规则 ID | 例如 `[GATE-01]` |
+  | 通用规则 ID | 例如 `[NAM-05]` |
   | 项目规则路径与版本/摘要 | 可定位到文件和提交 |
   | 适用模块、环境与版本 | 明确范围 |
   | 覆盖内容与理由 | 说明项目特化原因 |

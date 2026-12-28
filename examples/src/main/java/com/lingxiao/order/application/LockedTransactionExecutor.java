@@ -59,7 +59,10 @@ public final class LockedTransactionExecutor {
         }
 
         try {
-            return transactionTemplate.execute(status -> databaseWork.get());
+            return transactionTemplate.execute(status -> {
+                assertActualTransactionActive();
+                return databaseWork.get();
+            });
         } finally {
             try {
                 lock.unlockIfOwned();
@@ -73,6 +76,12 @@ public final class LockedTransactionExecutor {
 
     public long unlockFailureCount() {
         return unlockFailureCount.sum();
+    }
+
+    private static void assertActualTransactionActive() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("TransactionTemplate must start an actual transaction");
+        }
     }
 
     private static void assertNoActiveTransaction() {

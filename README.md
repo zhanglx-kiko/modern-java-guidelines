@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/version-v2.4.4-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
+[![Version](https://img.shields.io/badge/version-v2.4.5-2563eb)](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#版本与维护)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E6%8F%92%E4%BB%B6%E6%A3%80%E6%9F%A5-ea580c)](#将-idea-配置用于业务项目)
@@ -20,7 +20,7 @@
 
 手册参考了阿里巴巴和华为的 Java 编程规范、OpenJDK 的局部变量类型推断（Stuart Marks）与面向数据编程指南（Brian Goetz），以及 JSpecify 和 SonarSource 的规则；代码格式使用项目指定版本的 `palantir-java-format`。针对存量规约工具在现代 JDK 与 AI 协作场景下的断层，本仓库提供从文档条款到本地编辑器、CI 流水线和 AI 上下文的全链路配置：
 
-| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.4.4 |
+| 维度 | 传统规约与插件痛点 | 《现代 Java 开发手册（凌霄版）》v2.4.5 |
 | --- | --- | --- |
 | **目标 JDK 代际** | 以 JDK 8 语法为主，缺少现代 LTS 原语边界 | 按 `[JDK 8]` / `[JDK 21]` / `[JDK 25]` 精确分级，覆盖 `record`、`sealed`、模式匹配、虚拟线程、`ScopedValue`、`Gatherers`，附 JDK 11 / 17 降级白名单 |
 | **IDEA 本地检查** | 传统 `p3c` 插件底层 AST 无法解析 `record`、`sealed`、模式匹配及 JDK 25 新语法 | 基于 IDEA 内置检查 + 结构化搜索替换（SSR）打包设置 ZIP，**无需安装第三方插件**，支持 `Alt+Enter` 自动修复与 `lx*` 代码模板 |
@@ -62,7 +62,7 @@ npx skills add zhanglx-kiko/modern-java-guidelines
 
 从 [SKILL.md](./skills/modern-java-guidelines/SKILL.md) 进入，先查 [rule-routing.md](./skills/modern-java-guidelines/rule-routing.md)，再按命中规则读取 references/ 对应原文小节。涉及支持范围或验收时，查包内 [references/ai-guardrails-and-gates.md](./skills/modern-java-guidelines/references/ai-guardrails-and-gates.md) 的 [AGT-03]、[AGT-06] 和 [GATE-01]。无需另外复制手册或 docs/ 目录。若业务仓库没有 docs/ai-governance.md，按 Skill 自带底线和上述治理条款继续，不能因为路径缺失停住或放宽约束。
 
-升级现有下游项目时，按 [v2.4.4 下游升级清单](./docs/upgrade-v2.4.4.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。高风险任务交付时记录实际读取文件、规则 ID、构建依据、扫描范围和未验证项。
+升级现有下游项目时，按 [v2.4.5 下游升级清单](./docs/upgrade-v2.4.5.md) 同步 Skill、AI 指引、路由、门禁、文档和测试证据。高风险任务交付时记录实际读取文件、规则 ID、构建依据、扫描范围和未验证项。
 
 ### 方式二　在业务仓库中使用项目指引
 
@@ -212,7 +212,7 @@ java -cp target/baselines com.lingxiao.baseline.Jdk17
 
 **核对 SonarQube 实际生效的检查。** 在 `Quality Profiles → Restore` 导入后绑定到分析项目，再用 `Back up` 导出为 `backup.xml`。在仓库根目录运行 `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml`。脚本会报告缺失的规则和不一致的优先级或显式参数。Community Build 26.12.0.136340（SonarJava 9.0）实测导入 38/41 项，未启用 `java:S2095`、`javasecurity:S5145` 和 `javasecurity:S2083`。缺项须另用 PMD `CloseResource`、日志和文件路径边界测试及评审补充。`S6212` 只提示候选位置，数字字面量等场景按 `[VAR-01]` 保留显式类型。首次扫描也要查问题清单，默认新代码门禁可能通过。
 
-Spotless 默认以 `origin/main` 为增量基准，CI 检出时须包含该引用及共同祖先提交（例如在 GitHub Actions `actions/checkout` 中设置 `fetch-depth: 0` 或显式执行 `git fetch origin main`）；使用其他主分支名称的项目请调整 `ratchetFrom`。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。
+Spotless 配置片段默认执行全量检查，避免主分支推送时 `origin/main` 已指向当前提交而形成空增量。PR 专用任务可取消片段中的注释并以 `origin/main` 作为增量基线，但 main push 或定期主干检查必须另跑一次不带 `ratchetFrom` 的全量检查。Maven 项目用 `./mvnw spotless:apply` 格式化、用 `./mvnw verify` 检查；Gradle 项目对应 `./gradlew spotlessApply` 和 `./gradlew check`。IDEA `Lingxiao` 代码样式提供缩进、列宽和大括号等日常编辑辅助，最终代码版式以构建脚本锁定的 Spotless 格式化器为准。
 
 ---
 

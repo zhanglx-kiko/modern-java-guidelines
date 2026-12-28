@@ -63,9 +63,12 @@ public class OrderCouponApplicationService {
         Optional<CouponQuote> quoteOpt =
                 couponQuoteGateway.queryUsableQuote(buyer.tenantId(), buyer.buyerId(), cmd.couponCode());
 
-        CouponApplyResult txResult = transactionTemplate.execute(status -> quoteOpt.isPresent()
-                ? executeRedeemTx(status, buyer, cmd, quoteOpt.get())
-                : executeUnavailableTx(status, buyer, cmd));
+        CouponApplyResult txResult = transactionTemplate.execute(status -> {
+            assertActualTransactionActive();
+            return quoteOpt.isPresent()
+                    ? executeRedeemTx(status, buyer, cmd, quoteOpt.get())
+                    : executeUnavailableTx(status, buyer, cmd);
+        });
         if (txResult == null) {
             // 并发同键竞争败方：跳出当前事务快照后读取胜方已提交结果（仍处理中则抛可重试繁忙异常）
             return idempotencyRepository.loadCommittedOrThrowBusy(
@@ -78,6 +81,12 @@ public class OrderCouponApplicationService {
                     applied.discountAmount().toPlainString());
         }
         return txResult;
+    }
+
+    private static void assertActualTransactionActive() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("TransactionTemplate must start an actual transaction");
+        }
     }
 
     private @Nullable CouponApplyResult executeUnavailableTx(

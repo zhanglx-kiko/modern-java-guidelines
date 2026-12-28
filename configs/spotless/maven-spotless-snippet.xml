@@ -1,18 +1,19 @@
 <!--
-  现代 Java 开发手册（凌霄版）v2.4.4 · Maven Spotless 配置片段
+  现代 Java 开发手册（凌霄版）v2.4.5 · Maven Spotless 配置片段
   适用规则为 [FMT-01] 至 [FMT-04] 和 [GATE-01]。
     - 格式化器为 palantir-java-format 2.103.0，使用 PALANTIR 风格。
     - spotless:apply 格式化生产与测试源码。verify 分别检查两类源码的导入。
     - 生产源码禁止通配符导入（目标 JDK 25 另启用 <forbidModuleImports/>）
     - 测试源码仅允许 [FMT-02] 指定的三个静态通配符导入，具体声明见下方 lintSuppressions。
-    - ratchetFrom 将检查范围限定为相对于 origin/main 有变更的文件 [AGT-03]。
+    - 默认执行全量检查。仅在 PR 专用任务中显式启用 ratchetFrom，并为 main push 保留一次全量检查 [AGT-03]。
 -->
 <plugin>
   <groupId>com.diffplug.spotless</groupId>
   <artifactId>spotless-maven-plugin</artifactId>
   <version>3.1.0</version>
   <configuration>
-    <ratchetFrom>origin/main</ratchetFrom>
+    <!-- PR 专用增量检查可取消注释。main push 不能只依赖该基线，必须另跑一次全量检查。 -->
+    <!-- <ratchetFrom>origin/main</ratchetFrom> -->
     <java>
       <includes>
         <include>src/main/java/**/*.java</include>

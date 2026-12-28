@@ -8,8 +8,9 @@ const DEFAULT_ROOTS = ['src', 'examples/src'];
 const CODE_EXTENSIONS = new Set([
   '.java', '.kt', '.groovy', '.scala', '.xml', '.properties', '.yaml', '.yml', '.json', '.sql'
 ]);
-// Match whole directories at any depth, including within a configured source root.
-// Keep the prefix list for consumers of the original JSON report.
+// Match known repository-relative artifact paths. Do not treat a directory name
+// such as `build` or `candidate` inside a controlled source root as an artifact
+// by itself, because it may be a legitimate Java package name.
 const EXCLUDED_PREFIXES = [
   '.codex/', 'target/', 'build/', 'out/', 'dist/', '.gradle/', 'node_modules/', '.vitepress/cache/',
   'site/.vitepress/dist/', 'site/node_modules/', 'site/guide/', 'site/public/', 'evals/ai-usage/runs/artifacts/',
@@ -19,11 +20,11 @@ const CANDIDATE_PREFIXES = ['candidate-', 'candidate_'];
 
 function isExcluded(rel) {
   const normalized = '/' + rel.toLowerCase();
-  if (EXCLUDED_PREFIXES.some((prefix) => normalized.includes('/' + prefix))) return true;
-  // Restrict generic candidate prefixes to directory names. A source file such as
-  // candidate-policy.json is legitimate outside the evaluation runs directory.
-  return normalized.split('/').slice(0, -1)
-    .some((part) => CANDIDATE_PREFIXES.some((prefix) => part.startsWith(prefix)));
+  if (EXCLUDED_PREFIXES.some((prefix) => normalized.startsWith('/' + prefix))) return true;
+  // Candidate directories are excluded only at the repository root. A source
+  // package such as `org.sample.candidate` must remain in the scan scope.
+  const firstDirectory = normalized.split('/')[1] ?? '';
+  return CANDIDATE_PREFIXES.some((prefix) => firstDirectory.startsWith(prefix));
 }
 
 function configuredRoots() {
@@ -73,7 +74,7 @@ export function buildQualityScope(rawPaths = trackedAndVisibleFiles()) {
     roots,
     excludedPrefixes: EXCLUDED_PREFIXES,
     excludedDirectoryPrefixes: CANDIDATE_PREFIXES,
-    exclusionScope: 'Case-insensitive at every directory depth',
+    exclusionScope: 'Case-insensitive repository-relative prefixes; candidate directory prefixes apply only at the repository root',
     files: files.sort(),
     counts: { files: files.length, bytes },
     secretAndLicenseScans: 'separate coverage required. This scope does not narrow secret, license or supply-chain scans.'
@@ -94,8 +95,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     } else {
       console.log('Quality scan scope: ' + result.counts.files + ' files, ' + result.counts.bytes + ' bytes');
       console.log('Roots: ' + result.roots.join(', '));
-      console.log('Excluded at every depth: ' + result.excludedPrefixes.join(', '));
-      console.log('Excluded directory prefixes: ' + result.excludedDirectoryPrefixes.join(', '));
+      console.log('Excluded repository-relative prefixes: ' + result.excludedPrefixes.join(', '));
+      console.log('Excluded root directory prefixes: ' + result.excludedDirectoryPrefixes.join(', '));
     }
   } catch (error) {
     console.error('[QualityScan] ' + error.message);

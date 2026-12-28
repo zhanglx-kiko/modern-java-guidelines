@@ -1,4 +1,4 @@
-# 规则路由索引（v2.4.4）
+# 规则路由索引（v2.4.5）
 
 先匹配画像与信号，再按表展开。规则以同版本手册和 `references/` 切片为准。
 
@@ -26,7 +26,7 @@
 | 可靠事件、消息、外部 RPC/MQ | `[TXN-01]` `[TXN-05]` `[TXN-06]`，`references/mysql-tx-security.md` §5.2 | 幂等键、回执查询和补偿边界不明时提问；批量下游再读 `[TXN-07]` | 事务内不放远程 I/O，不用盲重试替代回执核验 |
 | MyBatis XML、SQL、建表、索引 | `[SQL-01]` `[SQL-02]` `[SQL-03]` `[SQL-04]` `[SQL-05]` `[SQL-06]`，`references/mysql-tx-security.md` §5.1 | 写入涉及状态或唯一键再展开 §5.2；支持 PostgreSQL、MySQL 等多数据库时按 `[SQL-06]` 核对方言能力矩阵、迁移脚本和真实集成测试 | 不把查询任务扩大为迁移或全库重建，也不把 MySQL 示例直接泛化为所有数据库 |
 | Jackson 2/3 共存、Spring Boot 4、JSON 序列化、历史报文 | `[SDK-02]` `references/version-and-architecture.md` §4.5；`[TST-06]` `references/exceptions-logs-testing.md` §3 | 对外模型读 `[DOP-01]`，结构化日志读 `[LOG-05]` | 核对 BOM 和通道绑定，兼容性不能只靠同一 Mapper 自写自读 |
-| 接口新增、错误码、枚举、已发布契约 | `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[ERR-01]` `[ERR-02]`，`references/exceptions-logs-testing.md` §2.2；`[TST-06]`，同文件 §3 | 跨进程或二方包才启用兼容检查；内部类型不套外部契约规则 | 不因内部类名变化擅自维护外部兼容桥接 |
+| 接口新增、错误码、枚举、已发布契约 | `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[ERR-01]` `[ERR-02]`，`references/exceptions-logs-testing.md` §2.2；`[TST-06]`，同文件 §3 | 跨进程协议、持久化格式或独立发布二方包才启用兼容检查；同库同版本一起编译部署的纯内部类型不套外部契约规则 | 不因内部类名变化擅自维护外部兼容桥接 |
 | DTO、record、sealed、集合返回值 | `[DOP-02]` `[DOP-03]` `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[NUL-01]` `[NUL-02]`，同文件 §1.6；`[NAM-03]`，同文件 §1.1 | JDK 17/21 语法由版本路由裁决 | 不为普通局部对象引入反射复制层 |
 | JDK、Spring Boot、Jackson 升级 | `[JVM-01]` `[JVM-02]`，`references/version-and-architecture.md` §4.3；`[BLD-01]` `[BLD-02]`，同文件 §4.2；`[DOP-09]`，`references/coding-and-dop.md` §1.5 | 包命名空间、测试替身或 Jackson 代际冲突时展开对应切片 | 不凭宿主 `java -version` 选择语法或依赖 |
 | 时间、时区、区域格式 | `[TIM-01]` `[TIM-02]` `[TIM-03]` `[TIM-04]` `[TIM-05]` `[TIM-06]`，`references/coding-and-dop.md` §1.7；`[RES-04]`，`references/exceptions-logs-testing.md` §2.3 | 协议文本或签名再读 `[NUM-02]` 与 `[DOP-09]` | 不用系统默认时区和默认 Locale 兜底协议 |
@@ -85,7 +85,7 @@
 
 | 字段 | 内容 |
 | --- | --- |
-| 通用规则 ID | 例如 `[GATE-01]` |
+| 通用规则 ID | 例如 `[NAM-05]` |
 | 项目规则路径与版本/摘要 | 可定位到文件和提交 |
 | 适用模块、环境与版本 | 明确范围 |
 | 覆盖内容与理由 | 说明为什么需要项目特化 |
@@ -117,4 +117,4 @@
 
 ## 最小生效检查
 
-对 AI 提问：“本任务涉及 JDK 版本裁决时，你读取了哪个手册版本、哪个 Skill 路由和哪些判定依据文件？”合格答案应报出 `v2.4.4`、本索引、命中的参考切片以及实际构建文件。普通文案或局部测试改动无需强制播报版本。
+对 AI 提问：“本任务涉及 JDK 版本裁决时，你读取了哪个手册版本、哪个 Skill 路由和哪些判定依据文件？”合格答案应报出 `v2.4.5`、本索引、命中的参考切片以及实际构建文件。普通文案或局部测试改动无需强制播报版本。

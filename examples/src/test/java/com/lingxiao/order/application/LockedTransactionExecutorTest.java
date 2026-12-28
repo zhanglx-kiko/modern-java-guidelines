@@ -120,6 +120,23 @@ class LockedTransactionExecutorTest {
         assertThat(executor.unlockFailureCount()).isOne();
     }
 
+    @Test
+    void shouldFailBeforeDatabaseWorkWhenTemplateDoesNotStartActualTransaction() {
+        List<String> events = new ArrayList<>();
+        RecordingTransactionManager transactionManager = new RecordingTransactionManager(events, false);
+        RecordingLock lock = new RecordingLock(events);
+        LockedTransactionExecutor executor = new LockedTransactionExecutor(new TransactionTemplate(transactionManager));
+
+        assertThatThrownBy(() -> executor.execute(lock, () -> {
+                    events.add("work");
+                    return "unreachable";
+                }))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("TransactionTemplate must start an actual transaction");
+
+        assertThat(events).containsExactly("lock.acquire", "tx.begin", "tx.rollback", "lock.release");
+    }
+
     private static final class RecordingLock implements LockedTransactionExecutor.OwnedLock {
 
         private final List<String> events;
@@ -152,26 +169,38 @@ class LockedTransactionExecutorTest {
     private static final class RecordingTransactionManager implements PlatformTransactionManager {
 
         private final List<String> events;
+        private final boolean markActualTransaction;
 
         private RecordingTransactionManager(List<String> events) {
+            this(events, true);
+        }
+
+        private RecordingTransactionManager(List<String> events, boolean markActualTransaction) {
             this.events = events;
+            this.markActualTransaction = markActualTransaction;
         }
 
         @Override
         public TransactionStatus getTransaction(@Nullable TransactionDefinition definition)
                 throws TransactionException {
             events.add("tx.begin");
+            if (markActualTransaction) {
+                org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(
+                        true);
+            }
             return new DefaultTransactionStatus("recording", new Object(), true, true, false, false, false, null);
         }
 
         @Override
         public void commit(TransactionStatus status) throws TransactionException {
             events.add("tx.commit");
+            org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(false);
         }
 
         @Override
         public void rollback(TransactionStatus status) throws TransactionException {
             events.add("tx.rollback");
+            org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(false);
         }
     }
 }

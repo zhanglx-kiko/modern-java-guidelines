@@ -33,11 +33,13 @@ abstract class OrderCouponIntegrationFixture {
     static final ZoneId BIZ_ZONE = ZoneId.of("Asia/Shanghai");
 
     JdbcClient jdbcClient;
+    DataSource dataSource;
     TransactionTemplate transactionTemplate;
     LocalDateTime dbBaselineNow;
     OrderCouponDbSupport db;
     AtomicInteger quoteInvocationCount;
     AtomicReference<@Nullable Runnable> afterCouponRedeemHook;
+    CouponQuoteGateway quoteGateway;
     private JdbcUserCouponRepository delegateCouponRepository;
     JdbcOrderRepository orderRepository;
     OrderCouponApplicationService applicationService;
@@ -45,17 +47,17 @@ abstract class OrderCouponIntegrationFixture {
 
     @BeforeEach
     void setUp() throws IOException {
-        DataSource source = createDataSource();
-        this.jdbcClient = JdbcClient.create(source);
+        this.dataSource = createDataSource();
+        this.jdbcClient = JdbcClient.create(dataSource);
         OrderCouponDbSupport.executeSchemaScript(this.jdbcClient, "/schema-order-coupon.sql");
 
-        DataSourceTransactionManager txManager = new DataSourceTransactionManager(source);
+        DataSourceTransactionManager txManager = new DataSourceTransactionManager(dataSource);
         this.transactionTemplate = new TransactionTemplate(txManager);
         this.dbBaselineNow = this.jdbcClient
                 .sql("SELECT CURRENT_TIMESTAMP(3)")
                 .query(LocalDateTime.class)
                 .single();
-        this.db = new OrderCouponDbSupport(source, this.jdbcClient, TENANT_ID, BUYER_ID, this.dbBaselineNow);
+        this.db = new OrderCouponDbSupport(dataSource, this.jdbcClient, TENANT_ID, BUYER_ID, this.dbBaselineNow);
         this.quoteInvocationCount = new AtomicInteger(0);
         this.afterCouponRedeemHook = new AtomicReference<>(null);
 
@@ -69,6 +71,7 @@ abstract class OrderCouponIntegrationFixture {
 
         this.delegateCouponRepository = new JdbcUserCouponRepository(this.jdbcClient);
         this.orderRepository = new JdbcOrderRepository(this.jdbcClient);
+        this.quoteGateway = countingQuoteGateway;
         this.applicationService = new OrderCouponApplicationService(
                 authContext,
                 countingQuoteGateway,
@@ -117,6 +120,16 @@ abstract class OrderCouponIntegrationFixture {
                 this.delegateCouponRepository,
                 this.orderRepository,
                 this.transactionTemplate));
+    }
+
+    OrderCouponEndpoint buildEndpointWithTransactionTemplate(TransactionTemplate template) {
+        return new OrderCouponEndpoint(new OrderCouponApplicationService(
+                () -> new AuthenticatedBuyer(TENANT_ID, BUYER_ID),
+                this.quoteGateway,
+                new JdbcIdempotencyRepository(this.jdbcClient),
+                new JdbcUserCouponRepository(this.jdbcClient),
+                this.orderRepository,
+                template));
     }
 
     int redeemAndRunHook(Long tenantId, Long buyerId, String couponCode, Long orderId, CouponQuote quote) {

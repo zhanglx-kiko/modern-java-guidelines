@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-v2.4.4-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.4)
+[![Version](https://img.shields.io/badge/version-v2.4.5-2563eb)](https://github.com/zhanglx-kiko/modern-java-guidelines/releases/tag/v2.4.5)
 [![CI](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml/badge.svg)](https://github.com/zhanglx-kiko/modern-java-guidelines/actions/workflows/verify.yml)
 [![JDK](https://img.shields.io/badge/JDK-8%20%7C%2021%20%7C%2025-0f766e)](#versioning-and-maintenance)
 [![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ%20IDEA-Zero--Plugin%20Inspections-ea580c)](#configure-intellij-idea-for-projects)
@@ -20,7 +20,7 @@ Import a single settings archive into IntelliJ IDEA for real-time diagnostics an
 
 The manual synthesizes Java conventions from Alibaba and Huawei, OpenJDK guides on Local Variable Type Inference (Stuart Marks) and Data-Oriented Programming (Brian Goetz), JSpecify 1.0 nullness contracts, and SonarSource Java rules, paired with locked `palantir-java-format` formatting. It closes the gap between legacy JDK 8 style guides and modern LTS + AI-assisted workflows:
 
-| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.4) |
+| Dimension | Legacy Guidelines & Plugin Pain Points | Lingxiao Edition (v2.4.5) |
 | --- | --- | --- |
 | **Target JDK Generations** | Focused on JDK 8; lacks boundaries for modern LTS primitives | Scoped by `[JDK 8]`, `[JDK 21]`, and `[JDK 25]`, covering `record`, `sealed`, pattern matching, virtual threads, `ScopedValue`, and `Gatherers`, plus a JDK 11 / 17 transitional whitelist |
 | **Local IntelliJ Inspections** | Legacy `p3c` plugin AST parser fails on `record`, `sealed`, pattern matching, and JDK 25 syntax | Built on IntelliJ IDEA native inspections + Structural Search & Replace (SSR) in one settings ZIP (**no third-party plugins required**), with `Alt+Enter` quick-fixes and `lx*` live templates |
@@ -60,7 +60,7 @@ Choose one file per tool and language from the table. If the destination already
 
 Each English or Chinese file works on its own. For offline access to full clauses and examples, you can also place the matching edition of [现代 Java 开发手册（凌霄版）](./%E7%8E%B0%E4%BB%A3%20Java%20%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C%EF%BC%88%E5%87%8C%E9%9C%84%E7%89%88%EF%BC%89.md) at the repository root. The file chooses the smallest effective validation for the task instead of imposing a full acceptance run on every change. If a rule is missing, report the gap and preserve existing data, published contracts and approval requirements.
 
-For existing downstream projects, use the [v2.4.4 upgrade checklist](./docs/upgrade-v2.4.4.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence. High-risk deliveries should record the files actually read, rule IDs, build basis, scan scope, and unverified items.
+For existing downstream projects, use the [v2.4.5 upgrade checklist](./docs/upgrade-v2.4.5.md) to synchronize the Skill, AI instructions, routing, gates, documentation, and test evidence. High-risk deliveries should record the files actually read, rule IDs, build basis, scan scope, and unverified items.
 
 | Tool | Source File | Target Path (Relative to Repo Root) |
 | --- | --- | --- |
@@ -219,7 +219,7 @@ Configure build checks independently from editor inspections according to each m
 
 **Check the active SonarQube profile.** Bind the restored profile to the analysis project, export it with `Back up` as `backup.xml`, and run `pwsh -File ./scripts/verify-sonar-profile.ps1 -BackupPath ./backup.xml` from the repository root. It flags missing rules and differences in priorities or explicit parameters. Community Build 26.12.0.136340 (SonarJava 9.0) activated 38 of 41 rules. It skipped `java:S2095`, `javasecurity:S5145` and `javasecurity:S2083`. Cover gaps with PMD `CloseResource`, tests for logging and file path boundaries, and review. Treat `S6212` as a suggestion and keep explicit types where `[VAR-01]` requires them, including numeric literals. Inspect the issue list even when the first scan passes the default new-code gate.
 
-Spotless uses `origin/main` as its default incremental baseline (`ratchetFrom`). Ensure CI checkouts include `origin/main` and merge-base history (for example, `fetch-depth: 0` in GitHub Actions `actions/checkout` or an explicit `git fetch origin main`), or update `ratchetFrom` if your default branch differs. Format with `./mvnw spotless:apply` (Gradle: `./gradlew spotlessApply`) and check with `./mvnw verify` (Gradle: `./gradlew check`). The IDEA `Lingxiao` code style aligns indentation, 120-column width, and braces during editing, while the locked Spotless formatter serves as the authoritative layout gate.
+The Spotless snippets run a full check by default, avoiding an empty diff when `origin/main` already points to the current commit on a main-branch push. A PR-only job may uncomment `ratchetFrom("origin/main")`, but main pushes and scheduled main-branch checks must also run one full check without `ratchetFrom`. Format with `./mvnw spotless:apply` (Gradle: `./gradlew spotlessApply`) and check with `./mvnw verify` (Gradle: `./gradlew check`). The IDEA `Lingxiao` code style aligns indentation, 120-column width, and braces during editing, while the locked Spotless formatter serves as the authoritative layout gate.
 
 ---
 

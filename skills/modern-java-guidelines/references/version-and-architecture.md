@@ -1,6 +1,6 @@
 # 现代 Java 开发手册（凌霄版）
 
-* **文档版本**：v2.4.4（2026 LTS 基准）
+* **文档版本**：v2.4.5（2026 LTS 基准）
 * **适用范围**：JDK 8（存量维护） / JDK 21 LTS（主力生产） / JDK 25 LTS（新一代基线）
 * **目标读者**：服务端研发工程师、架构师、静态代码门禁维护者、以及 **AI Coding Agent（Claude Code / Codex / Antigravity / Cursor 等）**
 * **规范融合底座**：
@@ -43,7 +43,7 @@
 任何 AI 智能体在受本手册约束的仓库中编写、重构或审查代码前，**必须按以下四步建立精确上下文，严禁盲猜环境**：
 
 1. **核对模块构建基线（Probe Baseline）**：优先读取目标模块与父工程的 `pom.xml`、`build.gradle(.kts)`、`gradle-wrapper.properties` 与 `.java-version`，按 `[BLD-01]` 确认 **Wrapper 版本、构建器运行 JVM、编译器 Toolchain、目标字节码版本（Maven `<release>` / Gradle `options.release`）及测试 JVM**，再核对 Spring Boot BOM 代际与模块已有依赖，严禁仅凭宿主机 `java -version` 或编译工具链推断目标运行语法版本。
-2. **识别架构分层与契约边界（Locate Layer & Contract）**：确认待修改类归属的分层（`adapter` / `application` / `domain` / `infrastructure`）及是否属于**已对外发布的跨进程/二方包契约**；新建模型按 `[ARC-02]` 双轨制选型，存量已发布契约优先遵守 `[DOP-09]` 兼容演进原则。
+2. **识别架构分层与契约边界（Locate Layer & Contract）**：确认待修改类归属的分层（`adapter` / `application` / `domain` / `infrastructure`）及是否属于**已对外发布的跨进程、持久化格式或二方包契约**；新建模型按 `[ARC-02]` 双轨制选型，存量已发布契约优先遵守 `[DOP-09]` 兼容演进原则。
 3. **严守量化复杂度护栏（Cognitive Budget）**：所有代码规模、形参、嵌套与复杂度上限统一以 **`[AGT-09]` 为唯一权威阈值源**。方法与文件行数超限按该条评审，严禁为过门禁机械拆分。
 4. **交付前闭环验证（Verify Before Completion）**：完成编码后，必须按 `[AGT-06]` 运行模块实际配置的增量格式化、静态检查与测试门禁，对无法自动检测的人工类【强制】红线逐条核验，未执行的检查项必须如实声明为“未验证”。
 

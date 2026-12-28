@@ -1,4 +1,4 @@
-// 现代 Java 开发手册（凌霄版）v2.4.4 · Gradle Kotlin DSL Spotless 配置片段
+// 现代 Java 开发手册（凌霄版）v2.4.5 · Gradle Kotlin DSL Spotless 配置片段
 // 适用于 [FMT-01] 至 [FMT-04] 和 [GATE-01]。运行 ./gradlew check 会执行格式检查。
 //
 // plugins {
@@ -6,7 +6,8 @@
 // }
 
 spotless {
-    ratchetFrom("origin/main")
+    // PR 专用增量检查可取消注释。main push 不能只依赖该基线，必须另跑一次全量检查。
+    // ratchetFrom("origin/main")
 
     java {
         target("src/main/java/**/*.java")

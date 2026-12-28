@@ -26,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 手册 §7.3「订单用券」端到端持久化集成测试 [TXN-01][TXN-04][TXN-05][SEC-06][TIM-03][TIM-06][TST-01][TST-05]。
@@ -34,6 +36,45 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
  * 验证首次核销、数据库权威时间裁决、超额面额前置业务拒绝、同键同参重放、同键并发竞争、核销后订单乐观锁冲突整笔回滚及原键重试的最终持久化状态。
  */
 class OrderCouponApplicationServiceIntegrationTest extends OrderCouponIntegrationFixture {
+
+    @Test
+    void shouldRejectTemplateWithoutActualTransactionBeforeAnyWrite() {
+        db.seedUnpaidOrder(1099L, BUYER_ID, "100.00");
+        db.seedUsableCoupon(5099L, "CPN-NO-TX", 9099L, "20.00");
+
+        TransactionTemplate noTransactionTemplate =
+                new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        noTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
+        OrderCouponEndpoint invalidEndpoint = buildEndpointWithTransactionTemplate(noTransactionTemplate);
+
+        assertThatThrownBy(() -> invalidEndpoint.applyCoupon(new ApplyCouponCmd(1099L, "CPN-NO-TX", "idem-no-tx-01")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("TransactionTemplate must start an actual transaction");
+
+        assertThat(db.loadCoupon(5099L).status()).isEqualTo("UNUSED");
+        assertThat(db.loadOrder(1099L).payableAmount()).isEqualByComparingTo("100.00");
+        assertThat(db.loadIdempotency("idem-no-tx-01")).isEmpty();
+    }
+
+    @Test
+    void shouldRejectSupportsTemplateWithoutActualTransactionBeforeAnyWrite() {
+        db.seedUnpaidOrder(1098L, BUYER_ID, "100.00");
+        db.seedUsableCoupon(5098L, "CPN-SUPPORTS", 9098L, "20.00");
+
+        TransactionTemplate noTransactionTemplate =
+                new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        noTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_SUPPORTS);
+        OrderCouponEndpoint invalidEndpoint = buildEndpointWithTransactionTemplate(noTransactionTemplate);
+
+        assertThatThrownBy(() ->
+                        invalidEndpoint.applyCoupon(new ApplyCouponCmd(1098L, "CPN-SUPPORTS", "idem-supports-01")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("TransactionTemplate must start an actual transaction");
+
+        assertThat(db.loadCoupon(5098L).status()).isEqualTo("UNUSED");
+        assertThat(db.loadOrder(1098L).payableAmount()).isEqualByComparingTo("100.00");
+        assertThat(db.loadIdempotency("idem-supports-01")).isEmpty();
+    }
 
     @Test
     void shouldRedeemCouponAndPersistOrderDiscountAndIdempotencyReceiptOnFirstApply() {

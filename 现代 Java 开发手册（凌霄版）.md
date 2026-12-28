@@ -1,6 +1,6 @@
 # 现代 Java 开发手册（凌霄版）
 
-* **文档版本**：v2.4.4（2026 LTS 基准）
+* **文档版本**：v2.4.5（2026 LTS 基准）
 * **适用范围**：JDK 8（存量维护） / JDK 21 LTS（主力生产） / JDK 25 LTS（新一代基线）
 * **目标读者**：服务端研发工程师、架构师、静态代码门禁维护者、以及 **AI Coding Agent（Claude Code / Codex / Antigravity / Cursor 等）**
 * **规范融合底座**：
@@ -45,7 +45,7 @@
 任何 AI 智能体在受本手册约束的仓库中编写、重构或审查代码前，**必须按以下四步建立精确上下文，严禁盲猜环境**：
 
 1. **核对模块构建基线（Probe Baseline）**：优先读取目标模块与父工程的 `pom.xml`、`build.gradle(.kts)`、`gradle-wrapper.properties` 与 `.java-version`，按 `[BLD-01]` 确认 **Wrapper 版本、构建器运行 JVM、编译器 Toolchain、目标字节码版本（Maven `<release>` / Gradle `options.release`）及测试 JVM**，再核对 Spring Boot BOM 代际与模块已有依赖，严禁仅凭宿主机 `java -version` 或编译工具链推断目标运行语法版本。
-2. **识别架构分层与契约边界（Locate Layer & Contract）**：确认待修改类归属的分层（`adapter` / `application` / `domain` / `infrastructure`）及是否属于**已对外发布的跨进程/二方包契约**；新建模型按 `[ARC-02]` 双轨制选型，存量已发布契约优先遵守 `[DOP-09]` 兼容演进原则。
+2. **识别架构分层与契约边界（Locate Layer & Contract）**：确认待修改类归属的分层（`adapter` / `application` / `domain` / `infrastructure`）及是否属于**已对外发布的跨进程、持久化格式或二方包契约**；新建模型按 `[ARC-02]` 双轨制选型，存量已发布契约优先遵守 `[DOP-09]` 兼容演进原则。
 3. **严守量化复杂度护栏（Cognitive Budget）**：所有代码规模、形参、嵌套与复杂度上限统一以 **`[AGT-09]` 为唯一权威阈值源**。方法与文件行数超限按该条评审，严禁为过门禁机械拆分。
 4. **交付前闭环验证（Verify Before Completion）**：完成编码后，必须按 `[AGT-06]` 运行模块实际配置的增量格式化、静态检查与测试门禁，对无法自动检测的人工类【强制】红线逐条核验，未执行的检查项必须如实声明为“未验证”。
 
@@ -94,6 +94,7 @@
   * [4.2 构建工具链隔离规范](#42-构建工具链隔离规范)
   * [4.3 跨版本生态矩阵与 JVM 参数基线](#43-跨版本生态矩阵与-jvm-参数基线)
   * [4.4 内部公共二方库（Common SDK）拆分铁律](#44-内部公共二方库common-sdk拆分铁律)
+  * [4.5 Spring Boot 3/4 与 Jackson 2/3 适配层](#45-spring-boot-34-与-jackson-23-适配层)
 * [第五章 MySQL 数据库、事务与缓存规约](#第五章-mysql-数据库事务与缓存规约)
   * [5.1 建表、索引与 SQL 编写规约](#51-建表索引与-sql-编写规约)
   * [5.2 事务管理、原子核销与幂等一致性规约](#52-事务管理原子核销与幂等一致性规约)
@@ -1150,7 +1151,7 @@
    * 严禁为满足行数、方法数量或评分机械拆类、按序号分文件、制造无业务语义的中间层或不必要的接口与实现类，也不得把内聚流程切成大量没有独立语义的方法。
 
 3. **[AGT-03]【强制】** `[全版本]` **外科手术式最小变更与歧义追问原则**：
-   * **修改存量仓库最小 Diff 铁律**：严禁对未触及代码做无故重排（Spotless 配置 `<ratchetFrom>` 按变更文件筛选范围，提交前仍须审阅文件 Diff 避免污染无关历史段落），严禁擅自修改已对外发布的接口路径、字段名、错误码或公共方法签名；
+   * **修改存量仓库最小 Diff 铁律**：严禁对未触及代码做无故重排（PR 增量任务中的 Spotless 配置可用 `<ratchetFrom>` 按变更文件筛选范围，主分支推送和定期主干检查必须另跑全量检查；提交前仍须审阅文件 Diff 避免污染无关历史段落），严禁擅自修改已对外发布的接口路径、字段名、错误码或公共方法签名；
    * 存量超限代码按本次改动范围分批治理。AI 不得自行批准、沿用已失效的例外、扩大例外范围或借机重写无关代码。
    * 当业务需求存在关键规则空白（如金额舍入模式、并发冲突策略、幂等键范围、优惠叠加顺序未定义）时，**必须主动列出选项向用户确认，严禁静默猜测硬编码**。
    * **未投用项目只维护当前基线。** 仅当用户明确确认尚未正式投用、原有数据可舍弃且无需支持旧版本时启用。未确认时遵守已有的数据保护、升级和对外支持承诺。正式投用、数据须保留或新增外部承诺时重新确认支持和保护范围。在确认前保护数据，不自行增加兼容。
@@ -1338,9 +1339,12 @@ public class OrderCouponApplicationService {
         Optional<CouponQuote> quoteOpt =
                 couponQuoteGateway.queryUsableQuote(buyer.tenantId(), buyer.buyerId(), cmd.couponCode());
 
-        CouponApplyResult txResult = transactionTemplate.execute(status -> quoteOpt.isPresent()
-                ? executeRedeemTx(status, buyer, cmd, quoteOpt.get())
-                : executeUnavailableTx(status, buyer, cmd));
+        CouponApplyResult txResult = transactionTemplate.execute(status -> {
+            assertActualTransactionActive();
+            return quoteOpt.isPresent()
+                    ? executeRedeemTx(status, buyer, cmd, quoteOpt.get())
+                    : executeUnavailableTx(status, buyer, cmd);
+        });
         if (txResult == null) {
             // 并发同键竞争败方：跳出当前事务快照后读取胜方已提交结果（仍处理中则抛可重试繁忙异常）
             return idempotencyRepository.loadCommittedOrThrowBusy(
@@ -1353,6 +1357,12 @@ public class OrderCouponApplicationService {
                     applied.discountAmount().toPlainString());
         }
         return txResult;
+    }
+
+    private static void assertActualTransactionActive() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("TransactionTemplate must start an actual transaction");
+        }
     }
 
     private @Nullable CouponApplyResult executeUnavailableTx(
@@ -1423,7 +1433,7 @@ public class OrderCouponApplicationService {
    5. **安全与日志红线**：从可信上下文取身份防 IDOR；全网段（含 `0.0.0.0/8`、`100.64.0.0/10`）防 SSRF；上传/解压防软链接与压缩炸弹；敏感对象覆写 `toString()` 脱敏；预期业务拒绝记 `WARN` 且底层无重复记录后重抛。周期任务在最外层按 `[CON-10]` 处理；
    6. **代码美感与最小变更**：导入语句符合 `[FMT-02]`（生产代码零通配符导入，测试静态通配导入按该条白名单检查），无注释掉的废弃代码，核对 `[AGT-09]` 阈值及行数例外审批证据，无机械拆分，未顺手重排无关存量代码；
    7. **单测与契约测试覆盖**：新增逻辑、边界/异常/越权/并发重放分支已补齐对应代际 JUnit Jupiter + AssertJ 测试。按 `[TST-07]` 报告时序或故障命中证据、独立预期和最终数据及外部结果。可复现缺陷须给出修复前后回归结果，未验证的场景单列。
-   8. **工程门禁实跑验证**：使用项目自带 Wrapper 执行校验与测试生命周期 `./mvnw verify`（或 `./gradlew check`；使用 Spotless `apply` 时须配 `<ratchetFrom>` 按变更文件筛选并在提交前审阅整文件 Diff；存量未配齐插件的模块执行 `./mvnw test`），区分“实跑通过”与“环境受限未验证”，严禁将未运行的检查谎报为通过。
+   8. **工程门禁实跑验证**：使用项目自带 Wrapper 执行校验与测试生命周期 `./mvnw verify`（或 `./gradlew check`；使用 Spotless `apply` 时，PR 增量任务可配 `<ratchetFrom>` 按变更文件筛选；主分支推送和定期主干检查另跑全量检查，并在提交前审阅整文件 Diff；存量未配齐插件的模块执行 `./mvnw test`），区分“实跑通过”与“环境受限未验证”，严禁将未运行的检查谎报为通过。
 
    **读取证据。** 高风险、版本升级、公共契约、门禁、事务、安全或用户要求留证时，记录实际读取的手册版本、Skill、路由、切片小节、规则 ID、治理依据、构建文件、实际命令与结果、扫描范围及未验证项。提交和 SHA 只填工具或脚本实测值，取不到写“宿主未提供”，禁止推测。模板见 `docs/ai-governance.md`。
 
@@ -1518,7 +1528,7 @@ public class OrderCouponApplicationService {
 
 | 关联规约 ID | 检查内容摘要 | 版本基线 | 对应规则键 / 工具配置与真实覆盖边界 | 门禁类型 |
 | :--- | :--- | :--- | :--- | :--- |
-| **`[FMT-01]` ~ `[FMT-04]`** | 缩进、折行、导入、文本块与增量排版 | `[全版本]` / `[JDK 21+]` / `[JDK 25]` | Spotless 锁定 `palantir-java-format` 及 `PALANTIR` 风格（本文样例使用 2.103.0），按变更文件应用 `ratchetFrom`。生产源码启用 `forbidWildcardImports`，目标 25 另启用 `forbidModuleImports`。Maven 将主源码和测试源码分别配置 Spotless `check`，都绑定到 Maven 的 `verify` 阶段。仅在限定为测试源码的执行中设置 `path=*`、`step=forbidWildcardImports`，`shortCode` 精确匹配 `[FMT-02]` 允许的每条完整静态导入语句。120 列硬上限及文本块适用性另行检查 | 静态 + 人工 |
+| **`[FMT-01]` ~ `[FMT-04]`** | 缩进、折行、导入、文本块与增量排版 | `[全版本]` / `[JDK 21+]` / `[JDK 25]` | Spotless 锁定 `palantir-java-format` 及 `PALANTIR` 风格（本文样例使用 2.103.0），PR 增量任务可按变更文件应用 `ratchetFrom`，主分支推送和定期主干检查执行全量检查。生产源码启用 `forbidWildcardImports`，目标 25 另启用 `forbidModuleImports`。Maven 将主源码和测试源码分别配置 Spotless `check`，都绑定到 Maven 的 `verify` 阶段。仅在限定为测试源码的执行中设置 `path=*`、`step=forbidWildcardImports`，`shortCode` 精确匹配 `[FMT-02]` 允许的每条完整静态导入语句。120 列硬上限及文本块适用性另行检查 | 静态 + 人工 |
 | **`[SDK-02]`** | Spring Boot 3/Jackson 2 与 Boot 4/Jackson 3 适配层隔离、通道绑定唯一并以历史报文验证迁移 | `[全版本]` | 独立 starter/adapter 与 BOM 核对；Mapper 唯一性、历史样本兼容性和失败即显式由启动检查、集成测试与审查覆盖 | 启动 + 集成 + 人工 |
 | **`[NUM-02]`** | 严禁 `new BigDecimal(double)`；协议精度与舍入校验 | `[全版本]` | `java:S2111`（拦截 `double` 构造；舍入时点与 `toPlainString` 靠单测与审查） | 静态 + 人工 |
 | **`[NUM-06]`** | 使用 `Math.clamp` 替代手工嵌套 `Math.min/max` 及区间校验 | `[JDK 21+]` | `java:S6885`（替换建议）、`java:S6913`（区间上下界翻转检测） | 静态 |
@@ -1554,6 +1564,6 @@ public class OrderCouponApplicationService {
 1. **[GATE-01]【强制】** `[全版本]` **门禁真实性与闭环登记原则**：
    * **核对源码版本和实际生效的 Quality Profile**。构建时按模块声明目标源码版本（`8`、`11`、`17`、`21` 或 `25`）。SonarQube 按项目和语言绑定方案，同一项目下的 Java 模块共用一份方案。需要不同方案时拆为独立分析项目。`sonar.java.source` 不会激活规则。
    * **导入后核对导出的规则键、优先级与阈值**。即使 Restore 报告零失败，分析器仍可能跳过不支持的规则。缺项须登记并补充相应检查，如资源关闭检查、日志与文件路径的边界测试和评审。首次扫描应同时检查实际问题清单和 Quality Gate，默认新代码门禁通过不能证明存量代码没有问题。
-   * **本地与 AI 增量门禁执行**：Spotless 统一配置 `<ratchetFrom>origin/main</ratchetFrom>` 按变更文件控制格式化范围（应用后仍须核对文件 Diff）；PMD、NullAway、ArchUnit 与单测统一绑定至构建验证阶段（Maven `./mvnw verify` / Gradle `./gradlew check`），防止 `pmd:check` 先于编译执行缺失类型字节码；
+   * **本地与 AI 增量门禁执行**：Spotless 在 PR 增量任务中可用 `<ratchetFrom>origin/main</ratchetFrom>` 按变更文件控制格式化范围，主分支推送和定期主干检查必须另跑全量检查（应用后仍须核对文件 Diff）；PMD、NullAway、ArchUnit 与单测统一绑定至构建验证阶段（Maven `./mvnw verify` / Gradle `./gradlew check`），防止 `pmd:check` 先于编译执行缺失类型字节码；
    * **行数例外处理**。保留 `java:S138` 与 `java:S104` 原阈值和扫描结果。仅对 `[AGT-09]` 审批记录覆盖的具体命中按项目流程处置并复跑门禁。禁止用全局排除或关闭规则替代审批，审批不替代 CI 通过。
    * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置并确认违反【强制】条款的新增问题也必须阻断，包括低于上述级别的命中（如 `java:S107` 超出团队形参上限）。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。

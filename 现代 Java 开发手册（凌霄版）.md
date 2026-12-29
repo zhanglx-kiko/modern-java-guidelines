@@ -335,6 +335,10 @@
    * **跨单元演进边界**：“不写 `default`”**仅限于与消费侧同库同版本编译部署的内部 `sealed` / `enum` 类型**！若被匹配类型来自独立发版的外部二方包或远程协议，提供方新增子类型后未重编的旧消费方会在运行期抛出 `MatchException`——跨单元契约必须按 `[DOP-09]` 在防腐层显式保留 `default` 兜底映射；此外若待匹配引用可空，须显式处理 `null`。
    * **正例（100% 兼容 `[JDK 21+]`）**：
      ```java
+     import java.math.BigDecimal;
+     import java.math.RoundingMode;
+     import java.util.Objects;
+
      /** 退款裁决结果格式化器。 */
      public final class RefundDecisionFormatter {
          /** 退款驳回原因枚举。 */
@@ -369,6 +373,7 @@
                  public Approved {
                      Objects.requireNonNull(refundNo);
                      Objects.requireNonNull(amount);
+                     amount = amount.setScale(2, RoundingMode.UNNECESSARY);
                  }
              }
 
@@ -380,7 +385,11 @@
              }
 
              /** 退款已转人工审核，以工单号跟踪。 */
-             record ManualReview(String ticketId) implements RefundDecision {}
+             record ManualReview(String ticketId) implements RefundDecision {
+                 public ManualReview {
+                     Objects.requireNonNull(ticketId);
+                 }
+             }
          }
 
          public String formatDecision(RefundDecision decision) {
@@ -436,7 +445,7 @@
    * **命名映射**：确需保留外部旧字段名时，在适配层显式声明序列化名、数据库列名或映射别名，内部模型可使用符合 `[NAM-03]` 的名称。是否采用过渡期双写或别名，须按调用方迁移证据和支持期限决定，不能为了摘要完整而默认双写。
    1. **二方包返回值与消息体禁裸传 `enum`**（阿里黄山版核心红线）：RPC 二方包出参 DTO 及 MQ 消息体中禁止直接使用 `enum` 类型字段（提供方新增枚举值会导致未升级消费方反序列化直接报错），应传输稳定的 `String` 编码并在消费方防腐层映射为本地枚举（未知编码显式降级为 `UNKNOWN` 或按协议拒绝）；
    2. **数据库严禁存枚举 `ordinal()`**：持久化枚举必须存储显式业务编码（配合 MyBatis `TypeHandler` 或 JPA `AttributeConverter`），**严禁使用 `EnumOrdinalTypeHandler` 或 JPA 默认的 `@Enumerated(EnumType.ORDINAL)`**（调整枚举声明顺序即造成历史数据全部错位）；
-   3. **已发布模型演进保护**：已上线的 HTTP / MQ / SDK 模型只允许新增可选字段，严禁删除、重命名字段或将外部仍通过 `getXxx()` 二进制调用的存量 JavaBean 擅自替换为 `record`；**公开二方包中的 `record` 若确需新增可选组件，必须同时保留旧签名的重载构造器委托调用新构造器**（否则未重新编译的消费方在运行期会直接抛出 `NoSuchMethodError`）；JSON Mapper 保持忽略未知属性（严禁全局开启 `FAIL_ON_UNKNOWN_PROPERTIES`）；
+   3. **已发布模型演进保护**：已上线的 HTTP / MQ / SDK 模型只允许新增可选字段，严禁删除、重命名字段或将外部仍通过 `getXxx()` 二进制调用的存量 JavaBean 擅自替换为 `record`。公开二方包中的 `record` 若确需新增可选组件，保留旧签名的重载构造器只能维持旧构造调用点的链接；新增组件仍会改变规范构造器、`getRecordComponents()` 反射结果、序列化形状及生成的 `equals` / `hashCode` / `toString` 行为。旧构造器若以 `null` 填充新组件，在 `@NullMarked` 下须将该组件标注为 `@Nullable`。JSON Mapper 保持忽略未知属性（严禁全局开启 `FAIL_ON_UNKNOWN_PROPERTIES`）；
    4. **缓存与消息禁带全限定类名**：Redis 缓存与 MQ 严禁使用 JDK 原生序列化，严禁写入 `@class` / `activateDefaultTyping` 多态类名（重构包名即引发全量反序列化雪崩且构成安全漏洞）。
 
 10. **[DOP-10]【强制】** `[全版本]` **依赖注入与 Lombok 受控白名单规范**：
@@ -555,7 +564,7 @@
 
 1. **[CON-01]【强制】** `[版本分级]` 线程与执行器创建双轨铁律：
    * **平台线程池（`[全版本]`）**：**严禁使用 `Executors` 创建 `FixedThreadPool`、`SingleThreadExecutor`（无界队列 `Integer.MAX_VALUE`）、`CachedThreadPool`（最大线程数 `Integer.MAX_VALUE`）或 `ScheduledThreadPool`（底层 `DelayedWorkQueue` 无界堆积导致 OOM）**；必须通过 `ThreadPoolExecutor`（或 Spring `ThreadPoolTaskExecutor`）显式指定核心/最大线程数、有界队列、明确拒绝策略及带业务域前缀的 `ThreadFactory`。
-   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守<strong>“三禁一限”</strong>：
+   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`，或通过 `Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("order-vt-", 0).factory())` 创建带前缀的虚拟线程执行器（参考 Sonar `java:S6881`）。本条对 `Executors` 的受控白名单仅包括这两个方法。虚拟线程严守<strong>“三禁一限”</strong>：
      1. **严禁池化复用虚拟线程**（虚拟线程是一次性轻量任务载体，用完即弃）；
      2. **严禁用于纯 CPU 密集型长计算**（加解密、音视频转码、内存大排序仍使用定长平台线程池，防占满 Carrier 载体线程）；
      3. **严禁调用 `setDaemon(false)`、`setPriority()` 或依赖 `getThreadGroup()`**（恒为守护线程且固定 `NORM_PRIORITY`，调 `setDaemon(false)` 直接抛 `IllegalArgumentException`，Sonar `java:S6901`）；
@@ -850,18 +859,49 @@
 3. **[RES-03]【强制】** `[全版本]` **外部网络调用双超时、显式执行器与响应体读取期限红线**：
    * 所有 HTTP、RPC、对象存储与外部网关调用必须显式配置**连接超时（Connect Timeout）**与**请求/读取超时（Request / Read Timeout）**。写请求超时不能证明对端未执行，须按 `[TXN-06]` 核验。
    * `[JDK 21+]` 使用标准库 `java.net.http.HttpClient` 时，必须作为**全局单例组件复用**，且**必须显式配置 `.executor(...)`**（使用有界平台线程池，或使用虚拟线程执行器配合 `[CON-01]` `Semaphore` 下游并发闸门，严禁缺省落入内置无界平台缓存线程池！）；**特别注意：JDK 21 与 JDK 25 内置 `HttpRequest.timeout(...)` 仅计时至收到响应头为止（不含响应体读取耗时，无论 `ofString()` 还是 `ofInputStream()`）**——对接不可信或慢速下游时，优先选用底层具备完整 Socket Read Timeout 的客户端（如基于 Apache HttpClient 5 / Reactor Netty 的 Spring `RestClient`），或对响应体读取施加独立的总期限取消与最大字节数限制并在 `try-with-resources` 中关闭 `response.body()`。
-   * **正例（`[JDK 21+]`）**：
+   * **配置与调用形状示例（片段，`[JDK 21+]`）**：
      ```java
-     HttpClient httpClient = HttpClient.newBuilder()
-             .connectTimeout(Duration.ofSeconds(2))
-             .executor(Executors.newVirtualThreadPerTaskExecutor())
-             .build();
+     @Configuration
+     class PartnerHttpConfiguration {
+         @Bean(destroyMethod = "close")
+         ExecutorService partnerHttpExecutor() {
+             return Executors.newVirtualThreadPerTaskExecutor();
+         }
 
-     HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
-             .timeout(Duration.ofSeconds(5))
-             .GET()
-             .build();
+         @Bean
+         HttpClient partnerHttpClient(ExecutorService partnerHttpExecutor) {
+             return HttpClient.newBuilder()
+                     .connectTimeout(Duration.ofSeconds(2))
+                     .executor(partnerHttpExecutor)
+                     .build();
+         }
+     }
+
+     private static final int MAX_RESPONSE_BYTES = 1_048_576;
+     private final Semaphore partnerGate = new Semaphore(32);
+     private final HttpClient httpClient; // 注入上面的单例 Bean
+
+     byte[] fetch(URI endpoint) throws IOException, InterruptedException, TimeoutException {
+         if (!partnerGate.tryAcquire(100, MILLISECONDS)) {
+             throw new TimeoutException("Partner concurrency limit reached");
+         }
+         try {
+             HttpRequest request = HttpRequest.newBuilder(endpoint)
+                     .timeout(Duration.ofSeconds(5)) // 只覆盖到响应头
+                     .GET()
+                     .build();
+             HttpResponse<InputStream> response = httpClient.send(request, BodyHandlers.ofInputStream());
+             try (InputStream body = response.body()) {
+                 // 应用辅助器须在可取消的读取任务中执行，限制总读取期限与实际读取字节数。
+                 // 超时或超限时取消读取并关闭响应体，不能只检查归档头或 Content-Length。
+                 return readBodyWithDeadlineAndByteLimit(body, Duration.ofSeconds(5), MAX_RESPONSE_BYTES);
+             }
+         } finally {
+             partnerGate.release();
+         }
+     }
      ```
+     该片段展示客户端单例、虚拟线程执行器、并发闸门和响应流关闭。`readBodyWithDeadlineAndByteLimit(...)` 是应用必须实现并测试的辅助组件。它须按实际读取字节数执行上限，限制整次读取的总期限，并在超时或超限时取消读取、关闭响应流。此处没有提供该组件的实现，也没有实机行为验证。
 
 4. **[RES-04]【强制】** `[全版本]` 机器可读文本的区域敏感操作必须显式指定 `Locale`。遵循协议指定的区域或语言，如英文月份、星期使用 `Locale.ENGLISH`（`[TIM-02]`）。区域中立的数字格式与大小写转换使用 `Locale.ROOT`，如 `String.format(Locale.ROOT, "%.4f", ratio)` 和 `str.toUpperCase(Locale.ROOT)`。要求原样比较的标识符禁止擅自转换大小写。严禁用依赖默认区域的 `"%.2f".formatted(val)` 格式化协议数字，在 `de_DE` 下小数点可能变为逗号。金额按 `[NUM-02]` 用 `toPlainString()`，禁用 `%f`。
 
@@ -1103,7 +1143,7 @@
 3. **[SEC-03]【强制】** `[全版本]`（文件上传、下载与解压安全红线）不可信文件的最终磁盘落点必须由服务端全权受控：
    * **私有目录、服务端命名与排他创建**：文件落点使用服务端控制的私有根目录，根目录和操作涉及的祖先路径不得由不可信主体改写或替换。上传文件优先用服务端生成的无路径分隔符唯一键（如 UUID），以 `StandardOpenOption.CREATE_NEW` 排他写入，客户端原始文件名校验无控制字符后仅作元数据存储；
    * **防路径穿越与符号链接逃逸**：凡涉及路径解析，基准目录必须先转为绝对真实路径 `Path realRoot = baseDir.toAbsolutePath().normalize().toRealPath()`，目标路径 `target = realRoot.resolve(input).normalize()` 必须断言 `target.startsWith(realRoot) && !target.equals(realRoot)`，**拒绝任何符号链接（逐级检查已存在路径段 `Files.isSymbolicLink` 为真即拒绝），并在创建任何中间子目录之前，向上回溯至最近一级已存在的祖先目录（以及已存在的目标本身）执行 `toRealPath().startsWith(realRoot)` 复核**。不能保证上述目录在校验与使用期间持续受控时，拒绝该落点；
-   * **防压缩炸弹（Zip Bomb）**：解压归档流时严禁采信归档头自报的未压缩大小，必须拒绝归档内软硬链接条目，并按**实际写出的字节流**硬性限制**最大条目数**、**单条目最大字节数**与**累计总写出字节数**，超限立即中断并清理残余文件（注：Sonar `java:S5042` 仅作基础启发式提示且在新版规则库中已调整或标弃用，无法覆盖流式解压与软硬链接校验，必须以单测验证三项硬限额为准）。
+   * **防压缩炸弹（Zip Bomb）**：解压归档流时严禁采信归档头自报的未压缩大小，必须拒绝归档内软硬链接条目，并按**实际写出的字节流**硬性限制**最大条目数**、**单条目最大字节数**与**累计总写出字节数**，超限立即中断并清理残余文件（注：SonarJava 8.30 已弃用 Java 规则 `java:S5042`。该规则不能覆盖流式解压与软硬链接校验，必须以单测验证三项硬限额为准）。
 
 4. **[SEC-04]【强制】** `[全版本]` **密码学与随机数安全基线**：
    * 验证码、会话凭证、幂等随机串、盐值（Salt）、IV 与密钥生成**必须使用 `java.security.SecureRandom`**（Sonar `java:S2245`），严禁用 `Random` 或 `ThreadLocalRandom`；
@@ -1249,6 +1289,7 @@ package com.lingxiao.order.application;
 
 import com.lingxiao.order.domain.OrderErrorCode;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 /** 用券业务裁决结果。适配层负责将 Rejected#reason 转为对外响应码字符串 [DOP-09]。 */
@@ -1258,8 +1299,8 @@ public sealed interface CouponApplyResult permits CouponApplyResult.Applied, Cou
     record Applied(Long orderId, BigDecimal discountAmount, BigDecimal payableAmount) implements CouponApplyResult {
         public Applied {
             Objects.requireNonNull(orderId);
-            Objects.requireNonNull(discountAmount);
-            Objects.requireNonNull(payableAmount);
+            discountAmount = Objects.requireNonNull(discountAmount).setScale(2, RoundingMode.UNNECESSARY);
+            payableAmount = Objects.requireNonNull(payableAmount).setScale(2, RoundingMode.UNNECESSARY);
         }
     }
 
@@ -1355,6 +1396,12 @@ public class OrderCouponApplicationService {
                     "Coupon applied after commit, orderId={}, discount={}",
                     applied.orderId(),
                     applied.discountAmount().toPlainString());
+        } else if (txResult instanceof CouponApplyResult.Rejected rejected) {
+            log.warn(
+                    "Coupon apply rejected after commit, code={}, buyerId={}, orderId={}",
+                    rejected.reason().code(),
+                    buyer.buyerId(),
+                    cmd.orderId());
         }
         return txResult;
     }
@@ -1410,11 +1457,6 @@ public class OrderCouponApplicationService {
     }
 
     private CouponApplyResult persistRejection(AuthenticatedBuyer buyer, ApplyCouponCmd cmd, OrderErrorCode errorCode) {
-        log.warn(
-                "Coupon apply rejected, code={}, buyerId={}, orderId={}",
-                errorCode.code(),
-                buyer.buyerId(),
-                cmd.orderId());
         CouponApplyResult.Rejected rejected = new CouponApplyResult.Rejected(errorCode);
         idempotencyRepository.completeKey(buyer.tenantId(), buyer.buyerId(), cmd.idempotencyKey(), cmd, rejected);
         return rejected;
@@ -1544,7 +1586,7 @@ public class OrderCouponApplicationService {
 | **`[CON-01]` / `[CON-02]`** | 阻塞任务迁移虚拟线程；禁设虚拟线程守护/优先级；JDK 21 防 `synchronized` 钉死 | `[版本分级]` | `java:S6881`、`java:S6901`；`[JDK 21]` 启用 `java:S6906`（不覆盖 JDK 25 `native` 阻塞） | 静态 + 人工 |
 | **`[CON-10]` / `[EXC-01]`** | 周期任务按异常类型处理，禁捕 `Throwable` | `[全版本]` | PMD `AvoidCatchingThrowable` 检查捕获类型，`PreserveStackTrace` 辅助检查异常链。`Error` 捕获位置、可恢复性和异常完成由评审及 `PeriodicTaskTest` 确认 | 静态 + 测试 + 人工 |
 | **`[CON-11]` / `[TST-07]`** | 失权拒写、接管恢复及测试时序证据 | `[全版本]` | 让旧执行者在新代提交后恢复，核验受影响行数和持久结果。另测到期、重启和故障注入 | 测试 + 人工 |
-| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[JDK 25]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
+| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[版本分级]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
 | **`[CTL-01]` ~ `[CTL-03]`** | 认知复杂度 ≤ 15、嵌套 ≤ 3 层、箭头 `switch ->`、防穿透、防正则 ReDoS | `[全版本]` / `[JDK 21+]` | `java:S3776`、`java:S134`、`java:S6880`、`java:S6208`、`java:S128`、`java:S5852`；箭头语法偏好、输入长度上限及正则在具体输入下的耗时由评审或专项测试核验 | 静态 + 人工 |
 | **`[CMT-04]`** | 严禁提交被注释掉的大段废弃代码 | `[全版本]` | `java:S125` | 静态 |
 | **`[EXC-02]` / `[EXC-04]`** | 严禁创建异常不抛出；严禁吞没 `InterruptedException` | `[全版本]` | `java:S3984`、`java:S2142` | 静态 |
@@ -1566,4 +1608,4 @@ public class OrderCouponApplicationService {
    * **导入后核对导出的规则键、优先级与阈值**。即使 Restore 报告零失败，分析器仍可能跳过不支持的规则。缺项须登记并补充相应检查，如资源关闭检查、日志与文件路径的边界测试和评审。首次扫描应同时检查实际问题清单和 Quality Gate，默认新代码门禁通过不能证明存量代码没有问题。
    * **本地与 AI 增量门禁执行**：Spotless 在 PR 增量任务中可用 `<ratchetFrom>origin/main</ratchetFrom>` 按变更文件控制格式化范围，主分支推送和定期主干检查必须另跑全量检查（应用后仍须核对文件 Diff）；PMD、NullAway、ArchUnit 与单测统一绑定至构建验证阶段（Maven `./mvnw verify` / Gradle `./gradlew check`），防止 `pmd:check` 先于编译执行缺失类型字节码；
    * **行数例外处理**。保留 `java:S138` 与 `java:S104` 原阈值和扫描结果。仅对 `[AGT-09]` 审批记录覆盖的具体命中按项目流程处置并复跑门禁。禁止用全局排除或关闭规则替代审批，审批不替代 CI 通过。
-   * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置并确认违反【强制】条款的新增问题也必须阻断，包括低于上述级别的命中（如 `java:S107` 超出团队形参上限）。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。
+   * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置且确认违反【强制】条款的新增问题也必须阻断，不因其低于质量门禁级别而豁免。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。

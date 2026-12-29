@@ -95,18 +95,49 @@
 3. **[RES-03]【强制】** `[全版本]` **外部网络调用双超时、显式执行器与响应体读取期限红线**：
    * 所有 HTTP、RPC、对象存储与外部网关调用必须显式配置**连接超时（Connect Timeout）**与**请求/读取超时（Request / Read Timeout）**。写请求超时不能证明对端未执行，须按 `[TXN-06]` 核验。
    * `[JDK 21+]` 使用标准库 `java.net.http.HttpClient` 时，必须作为**全局单例组件复用**，且**必须显式配置 `.executor(...)`**（使用有界平台线程池，或使用虚拟线程执行器配合 `[CON-01]` `Semaphore` 下游并发闸门，严禁缺省落入内置无界平台缓存线程池！）；**特别注意：JDK 21 与 JDK 25 内置 `HttpRequest.timeout(...)` 仅计时至收到响应头为止（不含响应体读取耗时，无论 `ofString()` 还是 `ofInputStream()`）**——对接不可信或慢速下游时，优先选用底层具备完整 Socket Read Timeout 的客户端（如基于 Apache HttpClient 5 / Reactor Netty 的 Spring `RestClient`），或对响应体读取施加独立的总期限取消与最大字节数限制并在 `try-with-resources` 中关闭 `response.body()`。
-   * **正例（`[JDK 21+]`）**：
+   * **配置与调用形状示例（片段，`[JDK 21+]`）**：
      ```java
-     HttpClient httpClient = HttpClient.newBuilder()
-             .connectTimeout(Duration.ofSeconds(2))
-             .executor(Executors.newVirtualThreadPerTaskExecutor())
-             .build();
+     @Configuration
+     class PartnerHttpConfiguration {
+         @Bean(destroyMethod = "close")
+         ExecutorService partnerHttpExecutor() {
+             return Executors.newVirtualThreadPerTaskExecutor();
+         }
 
-     HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
-             .timeout(Duration.ofSeconds(5))
-             .GET()
-             .build();
+         @Bean
+         HttpClient partnerHttpClient(ExecutorService partnerHttpExecutor) {
+             return HttpClient.newBuilder()
+                     .connectTimeout(Duration.ofSeconds(2))
+                     .executor(partnerHttpExecutor)
+                     .build();
+         }
+     }
+
+     private static final int MAX_RESPONSE_BYTES = 1_048_576;
+     private final Semaphore partnerGate = new Semaphore(32);
+     private final HttpClient httpClient; // 注入上面的单例 Bean
+
+     byte[] fetch(URI endpoint) throws IOException, InterruptedException, TimeoutException {
+         if (!partnerGate.tryAcquire(100, MILLISECONDS)) {
+             throw new TimeoutException("Partner concurrency limit reached");
+         }
+         try {
+             HttpRequest request = HttpRequest.newBuilder(endpoint)
+                     .timeout(Duration.ofSeconds(5)) // 只覆盖到响应头
+                     .GET()
+                     .build();
+             HttpResponse<InputStream> response = httpClient.send(request, BodyHandlers.ofInputStream());
+             try (InputStream body = response.body()) {
+                 // 应用辅助器须在可取消的读取任务中执行，限制总读取期限与实际读取字节数。
+                 // 超时或超限时取消读取并关闭响应体，不能只检查归档头或 Content-Length。
+                 return readBodyWithDeadlineAndByteLimit(body, Duration.ofSeconds(5), MAX_RESPONSE_BYTES);
+             }
+         } finally {
+             partnerGate.release();
+         }
+     }
      ```
+     该片段展示客户端单例、虚拟线程执行器、并发闸门和响应流关闭。`readBodyWithDeadlineAndByteLimit(...)` 是应用必须实现并测试的辅助组件。它须按实际读取字节数执行上限，限制整次读取的总期限，并在超时或超限时取消读取、关闭响应流。此处没有提供该组件的实现，也没有实机行为验证。
 
 4. **[RES-04]【强制】** `[全版本]` 机器可读文本的区域敏感操作必须显式指定 `Locale`。遵循协议指定的区域或语言，如英文月份、星期使用 `Locale.ENGLISH`（`[TIM-02]`）。区域中立的数字格式与大小写转换使用 `Locale.ROOT`，如 `String.format(Locale.ROOT, "%.4f", ratio)` 和 `str.toUpperCase(Locale.ROOT)`。要求原样比较的标识符禁止擅自转换大小写。严禁用依赖默认区域的 `"%.2f".formatted(val)` 格式化协议数字，在 `de_DE` 下小数点可能变为逗号。金额按 `[NUM-02]` 用 `toPlainString()`，禁用 `%f`。
 

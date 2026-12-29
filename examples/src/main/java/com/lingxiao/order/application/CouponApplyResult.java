@@ -2,6 +2,7 @@ package com.lingxiao.order.application;
 
 import com.lingxiao.order.domain.OrderErrorCode;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 /** 用券业务裁决结果。适配层负责将 Rejected#reason 转为对外响应码字符串 [DOP-09]。 */
@@ -11,8 +12,8 @@ public sealed interface CouponApplyResult permits CouponApplyResult.Applied, Cou
     record Applied(Long orderId, BigDecimal discountAmount, BigDecimal payableAmount) implements CouponApplyResult {
         public Applied {
             Objects.requireNonNull(orderId);
-            Objects.requireNonNull(discountAmount);
-            Objects.requireNonNull(payableAmount);
+            discountAmount = Objects.requireNonNull(discountAmount).setScale(2, RoundingMode.UNNECESSARY);
+            payableAmount = Objects.requireNonNull(payableAmount).setScale(2, RoundingMode.UNNECESSARY);
         }
     }
 

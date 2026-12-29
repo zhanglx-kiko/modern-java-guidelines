@@ -48,7 +48,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S6201</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters />
     </rule>
     <rule>
@@ -78,7 +78,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S6204</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters />
     </rule>
     <rule>
@@ -98,7 +98,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S6881</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters />
     </rule>
     <rule>
@@ -200,7 +200,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S5612</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters>
         <parameter>
           <key>Max</key>
@@ -230,7 +230,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S125</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters />
     </rule>
 
@@ -252,7 +252,7 @@
     <rule>
       <repositoryKey>java</repositoryKey>
       <key>S2093</key>
-      <priority>MAJOR</priority>
+      <priority>CRITICAL</priority>
       <parameters />
     </rule>
     <rule>

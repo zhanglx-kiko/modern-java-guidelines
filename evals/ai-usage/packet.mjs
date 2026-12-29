@@ -12,6 +12,12 @@ const ref = 'fe0910fdf717399a345476f469146e82bfb551f2';
 const PACKET_PROTOCOL_VERSION = '2.0';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const [action, group, ...args] = process.argv.slice(2);
+if (action === 'read' && (!group || !group.trim())) {
+  throw Error('Use read <group:selection> [group:selection ...]');
+}
+if (action === 'read' && args.some(request => !request.trim())) {
+  throw Error('Use read <group:selection> [group:selection ...]');
+}
 const read = file => fs.readFileSync(file, 'utf8');
 const save = (file, obj) => fs.writeFileSync(file, JSON.stringify(obj, null, 2) + '\n', {flag:'wx'});
 const packetScriptPath = fileURLToPath(import.meta.url);
@@ -178,10 +184,20 @@ if (action === 'prepare') {
     emit('*', 'SKILL.md', material('SKILL.md'));
   } else if (action === 'read') {
     for (const request of [group, ...args]) {
-      const [task, ...selectors] = request.split(':');
+      const separator = request.indexOf(':');
+      if (separator <= 0 || separator === request.length - 1) {
+        throw Error('Use read <group:selection> [group:selection ...]');
+      }
+      const task = request.slice(0, separator);
+      const selectors = request.slice(separator + 1);
       if (task !== '*' && !ids.includes(task)) throw Error(task);
-      for (const part of selectors.join(':').split(',')) {
-        const [name, section] = part.split('#');
+      for (const part of selectors.split(',')) {
+        const sectionStart = part.indexOf('#');
+        const name = sectionStart < 0 ? part : part.slice(0, sectionStart);
+        const section = sectionStart < 0 ? undefined : part.slice(sectionStart + 1);
+        if (!name.trim() || (section !== undefined && !section.trim())) {
+          throw Error('Use read <group:selection> [group:selection ...]');
+        }
         const routeWasRead = events.some(event => event.file === 'rule-routing.md') ||
           readHistory(here).some(event => event.file === 'rule-routing.md');
         if (manifest.routeRequired && (name.startsWith('references/') || name.match(/^[A-Z]+-\d+$/)) &&
@@ -202,7 +218,7 @@ if (action === 'prepare') {
             const tick = line.match(/^\s*(`{3,}|~{3,})/);
             if (tick) {
               if (!fence) fence = tick[1];
-              else if (line.trim() === fence) fence = null;
+              else if (tick[1][0] === fence[0] && tick[1].length >= fence.length && line.trim() === tick[1]) fence = null;
               continue;
             }
             if (fence) continue;

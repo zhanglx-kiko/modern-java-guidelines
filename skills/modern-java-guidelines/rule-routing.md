@@ -14,28 +14,28 @@
 
 画像无法判断时先看构建文件、入口类和依赖。只有画像会改变架构选择时才提问，局部改动不因画像暂缺而阻塞。
 
-[版本 §2](references/version-and-architecture.md#2-版本作用域标签集合语义与优先级裁决) · [数值 §1.3](references/coding-and-dop.md#13-常量定义与数值安全) · [异常 §2.1](references/exceptions-logs-testing.md#21-异常处理规约) · [SQL §5.1](references/mysql-tx-security.md#51-建表索引与-sql-编写规约) · [护栏 §7.5](references/ai-guardrails-and-gates.md#75-ai-反模式黑名单量化护栏生成前决策表与交付模板)
+各规则的完整落点见路由表和条件展开表。
 
 ## 路由表
 
 | 触发信号 | 必读规则与落点 | 条件展开 | 负向路由 |
 | --- | --- | --- | --- |
-| 金额、费率、税率、分摊、舍入 | `[NUM-02]` `[NUM-03]` `[NUM-04]` `[NUM-05]` `[NUM-07]`，`references/coding-and-dop.md` §1.3 | 协议标度不明时展开 `[AGT-03]` 追问；金额出入库再读 `[RES-04]` | 普通字符串或计数器不引入金额舍入框架 |
-| 事务边界、状态写入、条件更新 | `[TXN-01]` `[TXN-04]` `[TXN-05]`，`references/mysql-tx-security.md` §5.2 | 外部写入、结果不明或补偿再读 `[TXN-06]`；持久任务再读 `[CON-11]` | 纯查询不默认引入 Outbox、幂等槽或新事务 |
-| 分布式锁、并发、异步、PostgreSQL advisory lock | `[CON-01]` `[CON-02]` `[CON-08]` `[CON-09]`，`references/coding-and-dop.md` §1.9 | 定时任务读 `[CON-10]`，接管读 `[CON-11]`，等待测试读 `[TST-03]` | Redis 锁和外部租约锁包事务。Redis 原子核验 owner，外部租约失权拒写。PostgreSQL transaction-level 锁与写入同事务同连接，事务结束自动释放。session-level 锁回滚不释放，归池前在原连接配对解锁。普通 CRUD 不加锁，锁不承担最终正确性 |
-| 可靠事件、消息、外部 RPC/MQ | `[TXN-01]` `[TXN-05]` `[TXN-06]`，`references/mysql-tx-security.md` §5.2 | 幂等键、回执查询和补偿边界不明时提问；批量下游再读 `[TXN-07]` | 事务内不放远程 I/O，不用盲重试替代回执核验 |
-| MyBatis XML、SQL、建表、索引 | `[SQL-01]` `[SQL-02]` `[SQL-03]` `[SQL-04]` `[SQL-05]` `[SQL-06]`，`references/mysql-tx-security.md` §5.1 | 写入涉及状态或唯一键再展开 §5.2；支持 PostgreSQL、MySQL 等多数据库时按 `[SQL-06]` 核对方言能力矩阵、迁移脚本和真实集成测试 | 不把查询任务扩大为迁移或全库重建，也不把 MySQL 示例直接泛化为所有数据库 |
-| Jackson 2/3 共存、Spring Boot 4、JSON 序列化、历史报文 | `[SDK-02]` `references/version-and-architecture.md` §4.5；`[TST-06]` `references/exceptions-logs-testing.md` §3 | 对外模型读 `[DOP-01]`，结构化日志读 `[LOG-05]` | 核对 BOM 和通道绑定，兼容性不能只靠同一 Mapper 自写自读 |
-| 接口新增、错误码、枚举、已发布契约 | `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[ERR-01]` `[ERR-02]`，`references/exceptions-logs-testing.md` §2.2；`[TST-06]`，同文件 §3 | 跨进程协议、持久化格式或独立发布二方包才启用兼容检查；同库同版本一起编译部署的纯内部类型不套外部契约规则 | 不因内部类名变化擅自维护外部兼容桥接 |
-| DTO、record、sealed、集合返回值 | `[DOP-02]` `[DOP-03]` `[DOP-09]`，`references/coding-and-dop.md` §1.5；`[NUL-01]` `[NUL-02]`，同文件 §1.6；`[NAM-03]`，同文件 §1.1 | JDK 17/21 语法由版本路由裁决 | 不为普通局部对象引入反射复制层 |
-| JDK、Spring Boot、Jackson 升级 | `[JVM-01]` `[JVM-02]`，`references/version-and-architecture.md` §4.3；`[BLD-01]` `[BLD-02]`，同文件 §4.2；`[DOP-09]`，`references/coding-and-dop.md` §1.5 | 包命名空间、测试替身或 Jackson 代际冲突时展开对应切片 | 不凭宿主 `java -version` 选择语法或依赖 |
-| 时间、时区、区域格式 | `[TIM-01]` `[TIM-02]` `[TIM-03]` `[TIM-04]` `[TIM-05]` `[TIM-06]`，`references/coding-and-dop.md` §1.7；`[RES-04]`，`references/exceptions-logs-testing.md` §2.3 | 协议文本或签名再读 `[NUM-02]` 与 `[DOP-09]` | 不用系统默认时区和默认 Locale 兜底协议 |
-| 异常、日志、资源关闭 | `[EXC-01]` `[EXC-02]` `[EXC-03]` `[EXC-04]`，`references/exceptions-logs-testing.md` §2.1；`[LOG-01]` `[LOG-02]`，同文件 §2.4；`[RES-01]`，同文件 §2.3 | 中断、周期任务和外部调用失败再展开 `[CON-10]` `[TXN-06]` | 不空 catch、重复记录或用 finally return 掩盖结果 |
-| 安全、身份、越权、SSRF、文件 | `[SEC-01]` `[SEC-02]` `[SEC-03]` `[SEC-04]` `[SEC-05]` `[SEC-06]`，`references/mysql-tx-security.md` §6；`[SQL-05]`，同文件 §5.1 | 文件路径、URL、上传和租户隔离按实际信号展开 | 不采信客户端身份，不把安全规则降为日志检查 |
-| 单元、集成、契约、并发测试 | `[TST-01]` `[TST-02]` `[TST-03]` `[TST-04]` `[TST-05]` `[TST-06]` `[TST-07]`，`references/exceptions-logs-testing.md` §3；`[AGT-06]`，`references/ai-guardrails-and-gates.md` §7.4；`[AGT-08]`，同文件 §7.5 | 事务、接管、恢复和外部效果再读 `[AGT-06]` | 只改单测不展开生产架构或无关全量验收 |
-| 构建、门禁、格式化、无 Wrapper | `[BLD-01]` `[BLD-02]` `[BLD-03]`，`references/version-and-architecture.md` §4.2；`[FMT-01]`，`references/coding-and-dop.md` §1.2；`[GATE-01]`，`references/ai-guardrails-and-gates.md` §工程接入执行标准 | 先查项目已有入口，再选择最小有效验证 | 不自行安装 Wrapper 或虚构构建命令 |
-| 纯 Java、CLI、批处理、非 Spring | `[ARC-01]`，`references/version-and-architecture.md` §4.1；`[AGT-03]`，`references/ai-guardrails-and-gates.md` §7.1；`[TST-01]`，`references/exceptions-logs-testing.md` §3；`[RES-01]`，同文件 §2.3 | 批处理接管、游标或有界并发再读 `[TXN-07]` `[CON-11]` | 不套 Spring、MyBatis、Web 事务到纯 Java 工程 |
-
+| JDK、框架或构建基线 | `[JVM-01]` `[JVM-02]`，`references/version-and-architecture.md` §4.3；`[BLD-01]` `[BLD-02]` `[BLD-03]`，同文件 §4.2 | 语言白名单按 `[AGT-04]` `[AGT-05]` 展开 `references/ai-guardrails-and-gates.md` §7.2 | 不凭宿主 `java -version` 决定目标语法或依赖 |
+| 局部变量、格式、控制流、注释 | `[VAR-01]`，`references/coding-and-dop.md` §1.4；`[FMT-01]` `[FMT-02]`，同文件 §1.2；`[CTL-01]` `[CTL-03]` `[CTL-04]`，同文件 §1.10；`[CMT-01]` `[CMT-03]` `[CMT-04]`，同文件 §1.11 | 版本专属语法按 JDK 路由裁决 | 不为局部格式修订扩成全仓风格重写 |
+| 命名、模型、架构与依赖注入 | `[NAM-01]` `[NAM-02]` `[NAM-03]` `[NAM-04]`，`references/coding-and-dop.md` §1.1；`[DOP-01]` `[DOP-02]` `[DOP-03]` `[DOP-05]` `[DOP-07]` `[DOP-08]` `[DOP-09]` `[DOP-10]`，同文件 §1.5；`[NUL-01]` `[NUL-02]` `[NUL-03]` `[NUL-04]`，同文件 §1.6；`[ARC-01]` `[ARC-02]`，`references/version-and-architecture.md` §4.1 | 已发布契约按 `[TST-06]` 展开 `references/exceptions-logs-testing.md` §3 | 不把外部兼容要求套到同库同版本编译部署的内部类型 |
+| 金额、精度、分摊 | `[NUM-01]` `[NUM-02]` `[NUM-03]` `[NUM-04]` `[NUM-05]` `[NUM-07]`，`references/coding-and-dop.md` §1.3 | 协议标度或舍入不明时按 `[AGT-03]` 澄清；出入库展开 `[RES-04]` | 普通字符串、计数器不引入金额舍入框架 |
+| 日期、时间、区域与时钟 | `[TIM-01]` `[TIM-02]` `[TIM-03]` `[TIM-04]` `[TIM-05]` `[TIM-06]`，`references/coding-and-dop.md` §1.7；`[RES-04]`，`references/exceptions-logs-testing.md` §2.3 | 多节点有效期和状态裁决展开 `[TIM-06]` | 不用默认时区或宿主墙上时间裁决业务状态 |
+| 集合、流、哈希容器 | `[COL-01]` `[COL-02]` `[COL-03]` `[COL-04]` `[COL-05]` `[COL-06]` `[COL-09]`，`references/coding-and-dop.md` §1.8 | 并发容器再展开 §1.9 | 不在遍历中直接改集合，不为未知规模预分配 |
+| 并发、锁、上下文、异步 | `[CON-01]` `[CON-02]` `[CON-03]` `[CON-04]` `[CON-05]` `[CON-06]` `[CON-07]` `[CON-08]` `[CON-09]` `[CON-10]`，`references/coding-and-dop.md` §1.9 | 接管或租约代次展开 `[CON-11]`，同文件 §1.9；等待测试展开 `[TST-03]`，`references/exceptions-logs-testing.md` §3 | 普通 CRUD 不加锁；锁不替代唯一约束、条件写入或执行权校验 |
+| 事务、重试、Outbox、持久任务 | `[TXN-01]` `[TXN-02]` `[TXN-03]` `[TXN-04]` `[TXN-05]` `[TXN-06]` `[TXN-07]`，`references/mysql-tx-security.md` §5.2 | 结果不明、外部写入或补偿按原身份核验；定时恢复展开 `[CON-11]` | 纯查询不引入 Outbox、幂等槽或新事务 |
+| SQL、索引、MyBatis | `[SQL-01]` `[SQL-02]` `[SQL-03]` `[SQL-04]` `[SQL-05]` `[SQL-06]`，`references/mysql-tx-security.md` §5.1 | 写入状态或唯一键时再展开 §5.2 | 不把查询改动扩大为迁移或全库重建，不泛化 MySQL 示例 |
+| 异常与错误响应 | `[EXC-01]` `[EXC-02]` `[EXC-03]` `[EXC-04]`，`references/exceptions-logs-testing.md` §2.1；`[ERR-01]` `[ERR-02]` `[ERR-03]`，同文件 §2.2 | 周期任务和外部故障展开 `[CON-10]` `[TXN-06]` | 不空 catch、不泄露内部细节、不重复记录异常 |
+| 资源、外部调用、日志 | `[RES-01]` `[RES-02]` `[RES-03]` `[RES-04]`，`references/exceptions-logs-testing.md` §2.3；`[LOG-01]` `[LOG-02]` `[LOG-03]` `[LOG-04]` `[LOG-05]`，同文件 §2.4 | 外部写入按 `[TXN-06]` 核对结果不明 | 不让回调或提交前日志充当持久完成证据 |
+| 身份、文件、序列化、SSRF | `[SEC-01]` `[SEC-02]` `[SEC-03]` `[SEC-04]` `[SEC-05]` `[SEC-06]`，`references/mysql-tx-security.md` §6 | 身份链路另读 `[CON-04]`，`references/coding-and-dop.md` §1.9 | 不信任客户端身份，不在配置失败时静默放宽解析器或路径限制 |
+| 测试、升级、历史协议 | `[TST-01]` `[TST-02]` `[TST-03]` `[TST-04]` `[TST-05]` `[TST-06]` `[TST-07]`，`references/exceptions-logs-testing.md` §3 | 数据库和事务终态核对 `[TXN-04]` `[TXN-05]`；交付类别按 `[AGT-06]` 展开 `references/ai-guardrails-and-gates.md` §7.4 | 不用同一 Mapper 自写自读代替历史样本，也不以测试数量代替业务终态 |
+| 内部 SDK、Jackson 代际 | `[SDK-01]`，`references/version-and-architecture.md` §4.4；`[SDK-02]`，同文件 §4.5 | `[TST-05]` `[TST-06]`，`references/exceptions-logs-testing.md` §3 | 只在模块包含相应 SDK 或序列化边界时展开，不因 Boot 版本添加新依赖 |
+| AI 生成、反模式与工程门禁 | `[AGT-01]` `[AGT-02]` `[AGT-03]`，`references/ai-guardrails-and-gates.md` §7.1；`[AGT-06]`，同文件 §7.4；`[AGT-08]` `[AGT-09]` `[AGT-10]`，同文件 §7.5；`[GATE-01]`，同文件 §工程接入执行标准 | 只检查受影响类别；项目无 Wrapper 时使用已有构建入口 | 不按行数机械拆分，不虚构工具或验收结果 |
+| 纯 Java、CLI、批处理 | `[ARC-01]`，`references/version-and-architecture.md` §4.1；`[AGT-03]`，`references/ai-guardrails-and-gates.md` §7.1；`[TST-01]`，`references/exceptions-logs-testing.md` §3 | 批处理游标或接管展开 `[TXN-07]` `[CON-11]` | 不套用 Spring、MyBatis 或 Web 专属事务约束 |
 ## 条件展开落点
 
 按此表定位条件规则，缺项不得扩读整章。新增时同步本表和 `verify-repo.mjs` 校验。
@@ -43,14 +43,17 @@
 | 规则 ID | 切片与小节 |
 | --- | --- |
 | `[AGT-03]` | `references/ai-guardrails-and-gates.md` §7.1 |
+| `[AGT-04]` `[AGT-05]` | `references/ai-guardrails-and-gates.md` §7.2 |
 | `[AGT-06]` | `references/ai-guardrails-and-gates.md` §7.4 |
-| `[CON-10]` `[CON-11]` | `references/coding-and-dop.md` §1.9 |
+| `[CON-04]` `[CON-10]` `[CON-11]` | `references/coding-and-dop.md` §1.9 |
 | `[DOP-01]` `[DOP-09]` | `references/coding-and-dop.md` §1.5 |
 | `[NUM-02]` | `references/coding-and-dop.md` §1.3 |
+| `[TIM-06]` | `references/coding-and-dop.md` §1.7 |
 | `[RES-04]` | `references/exceptions-logs-testing.md` §2.3 |
 | `[LOG-05]` | `references/exceptions-logs-testing.md` §2.4 |
 | `[TST-03]` | `references/exceptions-logs-testing.md` §3 |
-| `[TXN-06]` `[TXN-07]` | `references/mysql-tx-security.md` §5.2 |
+| `[TST-05]` `[TST-06]` | `references/exceptions-logs-testing.md` §3 |
+| `[TXN-04]` `[TXN-05]` `[TXN-06]` `[TXN-07]` | `references/mysql-tx-security.md` §5.2 |
 | `[SQL-06]` | `references/mysql-tx-security.md` §5.1 |
 
 ## 取用顺序

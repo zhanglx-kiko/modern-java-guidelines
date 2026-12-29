@@ -192,6 +192,9 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
                     Objects.requireNonNull(payload.discountAmount()),
                     Objects.requireNonNull(payload.payableAmount()));
         }
+        if (!"REJECTED".equals(receipt.outcomeType())) {
+            throw new IllegalStateException("Unknown persisted outcomeType: " + receipt.outcomeType());
+        }
         String code = Objects.requireNonNull(payload.errorCode(), "errorCode must not be null for REJECTED outcome");
         for (OrderErrorCode candidate : OrderErrorCode.values()) {
             if (candidate.code().equals(code)) {

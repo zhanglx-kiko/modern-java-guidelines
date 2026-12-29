@@ -39,6 +39,19 @@ function Read-JavaProfile([string]$Path) {
 
 $source = Read-JavaProfile (Join-Path $PSScriptRoot '../configs/sonar/lingxiao-sonar-profile-jdk21.xml')
 if ($source.Count -ne 41) { throw "Expected 41 rules, found $($source.Count)" }
+$mandatoryRulePriorities = @{
+    'java:S125' = 'CRITICAL'
+    'java:S2093' = 'CRITICAL'
+    'java:S5612' = 'CRITICAL'
+    'java:S6201' = 'CRITICAL'
+    'java:S6204' = 'CRITICAL'
+    'java:S6881' = 'CRITICAL'
+}
+foreach ($id in $mandatoryRulePriorities.Keys) {
+    if ($source[$id].Priority -cne $mandatoryRulePriorities[$id]) {
+        throw "Unexpected mandatory-rule priority for $id. Expected $($mandatoryRulePriorities[$id]), found $($source[$id].Priority)."
+    }
+}
 $limits = @{
     'java:S104' = @{ Max = '500' }
     'java:S107' = @{ max = '5'; constructorMax = '255' }
@@ -62,6 +75,9 @@ if ($PSBoundParameters.ContainsKey('BackupPath')) {
         foreach ($key in $source[$id].Params.Keys) {
             if ($source[$id].Params[$key] -cne $backup[$id].Params[$key]) { "Parameter mismatch $id/$key" }
         }
+    }
+    foreach ($id in ($backup.Keys | Where-Object { !$source.ContainsKey($_) } | Sort-Object)) {
+        $diff += "Unexpected rule $id"
     }
     if ($diff) { throw ($diff -join ', ') }
     Write-Host 'Verified that the backup includes all source rules, priorities and explicit parameters.'

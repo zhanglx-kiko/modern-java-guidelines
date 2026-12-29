@@ -19,7 +19,11 @@ class RefundDecisionShowcaseTest {
     void shouldShowPlainAmountWhenRefundIsApproved() {
         var decision = new RefundDecision.Approved("refund-example", new BigDecimal("1E+2"));
 
-        assertEquals("退款通过[refund-example]，金额：100", showcase.formatDecision(decision));
+        assertEquals(2, decision.amount().scale());
+        assertEquals("退款通过[refund-example]，金额：100.00", showcase.formatDecision(decision));
+        assertThrows(
+                ArithmeticException.class,
+                () -> new RefundDecision.Approved("refund-too-precise", new BigDecimal("1.001")));
     }
 
     @Test
@@ -36,6 +40,13 @@ class RefundDecisionShowcaseTest {
         var decision = new RefundDecision.ManualReview("ticket-example");
 
         assertEquals("转人工审核，工单号：ticket-example", showcase.formatDecision(decision));
+    }
+
+    @SuppressWarnings("NullAway")
+    @Test
+    void shouldRejectNullTicketId() {
+        // Deliberate invalid input to verify the record constructor's runtime guard.
+        assertThrows(NullPointerException.class, () -> new RefundDecision.ManualReview(null));
     }
 
     @Test

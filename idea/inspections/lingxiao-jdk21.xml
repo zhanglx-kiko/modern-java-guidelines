@@ -292,7 +292,7 @@
 
     <replaceConfiguration name="[COL-05] 用 HashMap.newHashMap 替换容量计算公式"
                           uuid="0f5d42a1-1014-4e7a-9b01-7e5c30010014"
-                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于按源集合或映射的 size() 和默认负载因子计算容量、且能保留显式键值类型的构造器调用。"
+                          description="JDK 21 及以上项目可直接传入预期元素数。此修复适用于按源集合或映射的 size() 和默认负载因子计算容量、且能保留含数组或嵌套泛型的显式键值类型的构造器调用。"
                           suppressId="LingxiaoCol05NewHashMap"
                           problemDescriptor="[COL-05] 将源集合或映射的 size() 传给 HashMap.newHashMap，省略负载因子计算"
                           text="new java.util.HashMap&lt;$key$, $value$&gt;((int) ($items$.size() / 0.75F + 1.0F))"
@@ -305,8 +305,8 @@
                           shortenFQN="true"
                           replacement="java.util.HashMap.&lt;$key$, $value$&gt;newHashMap($items$.size())">
       <constraint name="__context__" script="&quot;__context__ instanceof com.intellij.psi.PsiNewExpression &amp;&amp; __context__.anonymousClass == null &amp;&amp; __context__.classReference?.parameterList?.typeParameterElements?.length == 2&quot;" within="" contains="" />
-      <constraint name="key" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
-      <constraint name="value" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.]*" within="" contains="" />
+      <constraint name="key" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.&lt;&gt;\[\], ?]*" within="" contains="" />
+      <constraint name="value" regexp="[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}$.&lt;&gt;\[\], ?]*" within="" contains="" />
       <constraint name="items" within="" contains=""
                   script="&quot;items instanceof com.intellij.psi.PsiExpression
                           &amp;&amp; items.type != null

@@ -32,6 +32,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 final class OrderCouponDbSupport {
 
+    private static final String BIZ_OP = "ORDER_APPLY_COUPON";
+
     private final DataSource dataSource;
     private final JdbcClient jdbcClient;
     private final Long tenantId;
@@ -125,7 +127,14 @@ final class OrderCouponDbSupport {
                 .query(String.class)
                 .single();
         String inTxIdemStatus = jdbcClient
-                .sql("SELECT record_status FROM t_idempotency_record WHERE idempotency_key = :key")
+                .sql("""
+                        SELECT record_status FROM t_idempotency_record
+                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId AND biz_op = :bizOp
+                          AND idempotency_key = :key
+                        """)
+                .param("tenantId", tenantId)
+                .param("buyerId", buyerId)
+                .param("bizOp", BIZ_OP)
                 .param("key", idempotencyKey)
                 .query(String.class)
                 .single();
@@ -171,10 +180,12 @@ final class OrderCouponDbSupport {
                 .sql("""
                         SELECT record_status, outcome_type, discount_amount, payable_amount, error_code
                         FROM t_idempotency_record
-                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId AND idempotency_key = :key
+                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId AND biz_op = :bizOp
+                          AND idempotency_key = :key
                         """)
                 .param("tenantId", tenantId)
                 .param("buyerId", buyerId)
+                .param("bizOp", BIZ_OP)
                 .param("key", idempotencyKey)
                 .query((rs, rowNum) -> mapPersistedIdempotency(rs))
                 .optional();
@@ -185,10 +196,12 @@ final class OrderCouponDbSupport {
                 .sql("""
                         SELECT COUNT(*)
                         FROM t_idempotency_record
-                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId AND idempotency_key = :key
+                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId AND biz_op = :bizOp
+                          AND idempotency_key = :key
                         """)
                 .param("tenantId", tenantId)
                 .param("buyerId", buyerId)
+                .param("bizOp", BIZ_OP)
                 .param("key", idempotencyKey)
                 .query(Long.class)
                 .single();

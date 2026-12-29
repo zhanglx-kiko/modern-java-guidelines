@@ -1,6 +1,7 @@
 package com.lingxiao.guidelines.compliant;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
 
@@ -72,6 +73,7 @@ public final class RefundDecisionShowcase {
             public Approved {
                 Objects.requireNonNull(refundNo, "refundNo must not be null");
                 Objects.requireNonNull(amount, "amount must not be null");
+                amount = amount.setScale(2, RoundingMode.UNNECESSARY);
             }
         }
 

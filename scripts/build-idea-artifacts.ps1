@@ -23,6 +23,71 @@ function Resolve-RepoPath {
     return $p
 }
 
+function Read-SafeXml {
+    param([Parameter(Mandatory)][string]$Path)
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.XmlResolver = $null
+    $reader = [System.Xml.XmlReader]::Create($Path, $settings)
+    try {
+        $document = [System.Xml.XmlDocument]::new()
+        $document.XmlResolver = $null
+        $document.Load($reader)
+        return $document
+    } finally {
+        $reader.Dispose()
+    }
+}
+
+function Assert-InspectionProfile {
+    param([Parameter(Mandatory)][xml]$Document, [Parameter(Mandatory)][string]$ExpectedName)
+    if ($Document.DocumentElement.LocalName -cne 'profile') {
+        throw "Expected an IDEA inspection profile named $ExpectedName"
+    }
+    $name = $Document.SelectSingleNode("/profile/option[@name='myName']")
+    if ($null -eq $name -or $name.GetAttribute('value') -cne $ExpectedName) {
+        throw "Unexpected IDEA inspection profile name. Expected $ExpectedName"
+    }
+    if ($Document.SelectNodes('/profile/inspection_tool').Count -eq 0) {
+        throw "IDEA inspection profile $ExpectedName has no inspection_tool entries"
+    }
+    foreach ($tool in $Document.SelectNodes('/profile/inspection_tool')) {
+        if (!$tool.GetAttribute('class') -or !$tool.GetAttribute('enabled') -or !$tool.GetAttribute('level')) {
+            throw "Incomplete inspection_tool entry in IDEA profile $ExpectedName"
+        }
+    }
+}
+
+# Validate every XML source that is copied into the distributable archive before any output is changed.
+$profileSources = @(
+    @{ Name = 'Lingxiao-JDK8'; Path = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk8.xml')) }
+    @{ Name = 'Lingxiao-JDK21'; Path = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk21.xml')) }
+    @{ Name = 'Lingxiao-JDK25'; Path = (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk25.xml')) }
+)
+foreach ($item in $profileSources) {
+    $profileDocument = Read-SafeXml $item.Path
+    Assert-InspectionProfile $profileDocument $item.Name
+}
+$codeStyleDocument = Read-SafeXml (Resolve-RepoPath @('idea', 'codestyle', 'lingxiao-codestyle.xml'))
+if ($codeStyleDocument.DocumentElement.LocalName -cne 'code_scheme' -or
+        $codeStyleDocument.DocumentElement.GetAttribute('name') -cne 'Lingxiao') {
+    throw 'Expected code_scheme name Lingxiao in lingxiao-codestyle.xml'
+}
+$templateDocument = Read-SafeXml (Resolve-RepoPath @('idea', 'templates', 'Lingxiao.xml'))
+if ($templateDocument.DocumentElement.LocalName -cne 'templateSet' -or
+        $templateDocument.DocumentElement.GetAttribute('group') -cne 'Lingxiao' -or
+        $templateDocument.SelectNodes('/templateSet/template').Count -eq 0) {
+    throw 'Expected non-empty templateSet group Lingxiao in idea/templates/Lingxiao.xml'
+}
+$scopeFile = Resolve-RepoPath @('examples', '.idea', 'scopes', 'Lingxiao_Example_Scenarios.xml')
+$scopeDocument = Read-SafeXml $scopeFile
+if ($scopeDocument.DocumentElement.LocalName -cne 'component' -or
+        $scopeDocument.DocumentElement.GetAttribute('name') -cne 'DependencyValidationManager' -or
+        $null -eq $scopeDocument.SelectSingleNode('/component/scope[@name]')) {
+    throw 'Expected a named IDEA scope in Lingxiao_Example_Scenarios.xml'
+}
+$scopeName = $scopeDocument.SelectSingleNode('/component/scope').GetAttribute('name')
+
 function Indent-XmlLines {
     param([string]$Text, [string]$Prefix = '  ')
     $normalized = $Text -replace "`r`n", "`n"
@@ -42,15 +107,8 @@ $projectCodeStyleDest = Resolve-RepoPath @('idea', 'project-template', '.idea', 
 [System.IO.Directory]::CreateDirectory((Split-Path -Parent $projectCodeStyleDest)) | Out-Null
 [System.IO.File]::WriteAllText($projectCodeStyleDest, $projectCodeStyleXml, $utf8NoBom)
 
-# 团队模板和示例项目的检查配置均来自 JDK 21 方案。
-$sourceXml = [System.Xml.XmlDocument]::new()
-$sourcePath = Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk21.xml')
-$reader = [System.Xml.XmlReader]::Create($sourcePath)
-try {
-    $sourceXml.Load($reader)
-} finally {
-    $reader.Dispose()
-}
+# 团队模板和示例项目的检查配置均来自已验证的 JDK 21 方案。
+$sourceXml = Read-SafeXml (Resolve-RepoPath @('idea', 'inspections', 'lingxiao-jdk21.xml'))
 
 function Write-ProjectInspectionProfile([string]$Destination, [string]$Name, [xml]$Source) {
     $profile = $Source.DocumentElement.CloneNode($true)
@@ -83,8 +141,6 @@ $exampleInspDest = Resolve-RepoPath @('examples', '.idea', 'inspectionProfiles',
 Write-ProjectInspectionProfile $projectInspDest 'Project Default' $sourceXml
 
 # 对公开正反例启用相同的七个上下文检查，使配对样例在同一条件下接受验证。
-$scopeFile = Resolve-RepoPath @('examples', '.idea', 'scopes', 'Lingxiao_Example_Scenarios.xml')
-$scopeName = ([xml][IO.File]::ReadAllText($scopeFile, $utf8NoBom)).component.scope.name
 $contextChecks = @($sourceXml.SelectNodes("//inspection_tool[@class='SSBasedInspection']/searchConfiguration") |
     Where-Object { $_.name -match '^\[(TIM-06|COL-09|AGT-08|SEC-04|RES-04)\]' })
 if ($contextChecks.Count -ne 7) { throw 'Expected seven scoped example inspections' }

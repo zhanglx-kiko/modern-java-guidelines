@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +18,18 @@ import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class LockedTransactionExecutorTest {
+
+    @Test
+    void shouldRejectWaitDurationsThatCannotBeRepresentedAsPositiveMilliseconds() {
+        TransactionTemplate template = new TransactionTemplate(new RecordingTransactionManager(new ArrayList<>()));
+
+        assertThatThrownBy(() -> new LockedTransactionExecutor(template, Duration.ofNanos(1)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("lockWait must be positive");
+        assertThatThrownBy(() -> new LockedTransactionExecutor(template, Duration.ofSeconds(Long.MAX_VALUE)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("lockWait exceeds the supported millisecond range");
+    }
 
     @Test
     void shouldUnlockAfterCommit() {

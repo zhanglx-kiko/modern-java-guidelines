@@ -14,7 +14,8 @@ const CODE_EXTENSIONS = new Set([
 const EXCLUDED_PREFIXES = [
   '.codex/', 'target/', 'build/', 'out/', 'dist/', '.gradle/', 'node_modules/', '.vitepress/cache/',
   'site/.vitepress/dist/', 'site/node_modules/', 'site/guide/', 'site/public/', 'evals/ai-usage/runs/artifacts/',
-  'evals/ai-usage/runs/candidate-', 'evals/ai-usage/runs/full-baseline/', 'full-baseline/', 'candidate/', 'candidates/'
+  'evals/ai-usage/runs/candidate-', 'evals/ai-usage/runs/full-baseline/', 'full-baseline/', 'candidate/', 'candidates/',
+  'examples/src/main/java/com/lingxiao/guidelines/violations/'
 ];
 const CANDIDATE_PREFIXES = ['candidate-', 'candidate_'];
 
@@ -25,6 +26,17 @@ function isExcluded(rel) {
   // package such as `org.sample.candidate` must remain in the scan scope.
   const firstDirectory = normalized.split('/')[1] ?? '';
   return CANDIDATE_PREFIXES.some((prefix) => firstDirectory.startsWith(prefix));
+}
+
+function isExcludedWithinRoots(rel, roots) {
+  if (isExcluded(rel)) return true;
+  return roots.some((dir) => {
+    if (!rel.startsWith(dir + '/')) return false;
+    // Source roots may legitimately contain packages named target, build, or
+    // candidate. Apply intra-root artifact exclusions only to broader roots.
+    if (/(?:^|\/)(?:src|source|sources)(?:\/|$)/i.test(dir)) return false;
+    return isExcluded(rel.slice(dir.length + 1));
+  });
 }
 
 function configuredRoots() {
@@ -61,7 +73,7 @@ export function buildQualityScope(rawPaths = trackedAndVisibleFiles()) {
   const files = [];
   let bytes = 0;
   for (const rel of rawPaths) {
-    if (!roots.some((dir) => rel.startsWith(dir + '/')) || isExcluded(rel)) continue;
+    if (!roots.some((dir) => rel.startsWith(dir + '/')) || isExcludedWithinRoots(rel, roots)) continue;
     if (!CODE_EXTENSIONS.has(path.extname(rel).toLowerCase())) continue;
     const stat = fs.lstatSync(path.join(root, rel), { throwIfNoEntry: false });
     if (!stat?.isFile()) continue;
@@ -82,7 +94,7 @@ export function buildQualityScope(rawPaths = trackedAndVisibleFiles()) {
 }
 
 export function checkQualityScope({ roots, files }) {
-  const violations = files.filter((rel) => isExcluded(rel) || !roots.some((dir) => rel.startsWith(dir + '/')));
+  const violations = files.filter((rel) => isExcludedWithinRoots(rel, roots) || !roots.some((dir) => rel.startsWith(dir + '/')));
   if (violations.length) throw new Error('Quality scan contains excluded or out-of-root files: ' + violations.join(', '));
 }
 

@@ -117,6 +117,7 @@ package com.lingxiao.order.application;
 
 import com.lingxiao.order.domain.OrderErrorCode;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 /** 用券业务裁决结果。适配层负责将 Rejected#reason 转为对外响应码字符串 [DOP-09]。 */
@@ -126,8 +127,8 @@ public sealed interface CouponApplyResult permits CouponApplyResult.Applied, Cou
     record Applied(Long orderId, BigDecimal discountAmount, BigDecimal payableAmount) implements CouponApplyResult {
         public Applied {
             Objects.requireNonNull(orderId);
-            Objects.requireNonNull(discountAmount);
-            Objects.requireNonNull(payableAmount);
+            discountAmount = Objects.requireNonNull(discountAmount).setScale(2, RoundingMode.UNNECESSARY);
+            payableAmount = Objects.requireNonNull(payableAmount).setScale(2, RoundingMode.UNNECESSARY);
         }
     }
 
@@ -223,6 +224,12 @@ public class OrderCouponApplicationService {
                     "Coupon applied after commit, orderId={}, discount={}",
                     applied.orderId(),
                     applied.discountAmount().toPlainString());
+        } else if (txResult instanceof CouponApplyResult.Rejected rejected) {
+            log.warn(
+                    "Coupon apply rejected after commit, code={}, buyerId={}, orderId={}",
+                    rejected.reason().code(),
+                    buyer.buyerId(),
+                    cmd.orderId());
         }
         return txResult;
     }
@@ -278,11 +285,6 @@ public class OrderCouponApplicationService {
     }
 
     private CouponApplyResult persistRejection(AuthenticatedBuyer buyer, ApplyCouponCmd cmd, OrderErrorCode errorCode) {
-        log.warn(
-                "Coupon apply rejected, code={}, buyerId={}, orderId={}",
-                errorCode.code(),
-                buyer.buyerId(),
-                cmd.orderId());
         CouponApplyResult.Rejected rejected = new CouponApplyResult.Rejected(errorCode);
         idempotencyRepository.completeKey(buyer.tenantId(), buyer.buyerId(), cmd.idempotencyKey(), cmd, rejected);
         return rejected;
@@ -412,7 +414,7 @@ public class OrderCouponApplicationService {
 | **`[CON-01]` / `[CON-02]`** | 阻塞任务迁移虚拟线程；禁设虚拟线程守护/优先级；JDK 21 防 `synchronized` 钉死 | `[版本分级]` | `java:S6881`、`java:S6901`；`[JDK 21]` 启用 `java:S6906`（不覆盖 JDK 25 `native` 阻塞） | 静态 + 人工 |
 | **`[CON-10]` / `[EXC-01]`** | 周期任务按异常类型处理，禁捕 `Throwable` | `[全版本]` | PMD `AvoidCatchingThrowable` 检查捕获类型，`PreserveStackTrace` 辅助检查异常链。`Error` 捕获位置、可恢复性和异常完成由评审及 `PeriodicTaskTest` 确认 | 静态 + 测试 + 人工 |
 | **`[CON-11]` / `[TST-07]`** | 失权拒写、接管恢复及测试时序证据 | `[全版本]` | 让旧执行者在新代提交后恢复，核验受影响行数和持久结果。另测到期、重启和故障注入 | 测试 + 人工 |
-| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[JDK 25]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
+| **`[CON-04]`** | 严禁丢弃 `ScopedValue.where` 载体；私有化身份 Key 与绑定入口；禁 `orElse(null)` | `[版本分级]` | `java:S8432`（需新版 SonarJava 插件）；`ArchUnit` 禁公开 `ScopedValue` 字段（绑定入口靠审查） | 静态 + 架构 + 人工 |
 | **`[CTL-01]` ~ `[CTL-03]`** | 认知复杂度 ≤ 15、嵌套 ≤ 3 层、箭头 `switch ->`、防穿透、防正则 ReDoS | `[全版本]` / `[JDK 21+]` | `java:S3776`、`java:S134`、`java:S6880`、`java:S6208`、`java:S128`、`java:S5852`；箭头语法偏好、输入长度上限及正则在具体输入下的耗时由评审或专项测试核验 | 静态 + 人工 |
 | **`[CMT-04]`** | 严禁提交被注释掉的大段废弃代码 | `[全版本]` | `java:S125` | 静态 |
 | **`[EXC-02]` / `[EXC-04]`** | 严禁创建异常不抛出；严禁吞没 `InterruptedException` | `[全版本]` | `java:S3984`、`java:S2142` | 静态 |
@@ -434,4 +436,4 @@ public class OrderCouponApplicationService {
    * **导入后核对导出的规则键、优先级与阈值**。即使 Restore 报告零失败，分析器仍可能跳过不支持的规则。缺项须登记并补充相应检查，如资源关闭检查、日志与文件路径的边界测试和评审。首次扫描应同时检查实际问题清单和 Quality Gate，默认新代码门禁通过不能证明存量代码没有问题。
    * **本地与 AI 增量门禁执行**：Spotless 在 PR 增量任务中可用 `<ratchetFrom>origin/main</ratchetFrom>` 按变更文件控制格式化范围，主分支推送和定期主干检查必须另跑全量检查（应用后仍须核对文件 Diff）；PMD、NullAway、ArchUnit 与单测统一绑定至构建验证阶段（Maven `./mvnw verify` / Gradle `./gradlew check`），防止 `pmd:check` 先于编译执行缺失类型字节码；
    * **行数例外处理**。保留 `java:S138` 与 `java:S104` 原阈值和扫描结果。仅对 `[AGT-09]` 审批记录覆盖的具体命中按项目流程处置并复跑门禁。禁止用全局排除或关闭规则替代审批，审批不替代 CI 通过。
-   * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置并确认违反【强制】条款的新增问题也必须阻断，包括低于上述级别的命中（如 `java:S107` 超出团队形参上限）。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。
+   * **CI 硬阻断准则**：流水线执行项目 Wrapper 的验证生命周期（Maven `./mvnw verify` 或 Gradle `./gradlew check`），由已绑定任务执行 Spotless、PMD 等只读检查，并检查 Sonar 新代码质量门禁（New Code Quality Gate）——新增代码凡触发 **Blocker / Critical**（SonarQube MQR 多维模式下对应 **Blocker / High**）问题，一律阻断合并。命中已配置且确认违反【强制】条款的新增问题也必须阻断，不因其低于质量门禁级别而豁免。必跑门禁被跳过或无报告时阻断合并。静态工具未覆盖的【强制】要求由专项测试与评审验收。

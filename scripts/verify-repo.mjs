@@ -42,6 +42,37 @@ const visibleGitPaths = new Set(rawPaths);
 try {
   const scope = buildQualityScope(rawPaths);
   checkQualityScope(scope);
+  for (const rel of [
+    'module-a/target/generated/Leaked.java',
+    'module-a/.codex/generated/Leaked.java',
+    'module-a/build/generated/Leaked.java',
+    'module-a/candidate-1/src/Leaked.java'
+  ]) {
+    try {
+      checkQualityScope({ roots: ['module-a'], files: [rel] });
+      fail(`[QualityScan] Excluded artifact entered scope under custom root: ${rel}`);
+    } catch (error) {
+      if (!String(error.message).startsWith('Quality scan contains excluded or out-of-root files:')) {
+        fail(`[QualityScan] Unexpected custom-root exclusion check error for ${rel}: ${error.message}`);
+      }
+    }
+  }
+  for (const [root, rel] of [
+    ['src', 'src/build/com/example/Build.java'],
+    ['src', 'src/target/com/example/Target.java'],
+    ['module-a/src', 'module-a/src/build/com/example/Build.java'],
+    ['module-a/src', 'module-a/src/target/com/example/Target.java']
+  ]) {
+    try {
+      checkQualityScope({ roots: [root], files: [rel] });
+    } catch (error) {
+      fail('[QualityScan] Legitimate source package was excluded under ' + root + ': ' + rel + ' (' + error.message + ')');
+    }
+  }
+  const teachingViolationPrefix = 'examples/src/main/java/com/lingxiao/guidelines/violations/';
+  if (scope.files.some((rel) => rel.startsWith(teachingViolationPrefix))) {
+    fail('[QualityScan] Teaching violation examples entered the default quality scan scope');
+  }
   if (qualityScopeOnly) {
     console.log(JSON.stringify(scope, null, 2));
   } else {
@@ -93,7 +124,12 @@ for (const relPath of rawPaths) {
     const line = text.slice(0, replacement).split('\n').length;
     fail(`[Encoding] U+FFFD replacement character in text file: ${relPath}:${line}`);
   }
-  if (!CRLF_EXTS.has(ext) && text.includes('\r')) {
+  if (CRLF_EXTS.has(ext)) {
+    const withoutCrLf = text.replace(/\r\n/g, '');
+    if (withoutCrLf.includes('\r') || withoutCrLf.includes('\n')) {
+      fail(`[EOL] CRLF-only file contains a bare CR or LF: ${relPath}`);
+    }
+  } else if (text.includes('\r')) {
     fail(`[EOL] CR detected in LF-only file: ${relPath}`);
   }
   if (text.length > 0 && !text.endsWith('\n')) {
@@ -116,7 +152,19 @@ const levels = new Map([['强制', 'Mandatory'], ['推荐', 'Recommended'], ['�
 const scopes = new Map([['全版本', 'All'], ['版本分级', 'Versioned'], ['JDK 8', 'JDK 8'],
   ['JDK 21', 'JDK 21'], ['JDK 21+', 'JDK 21+'], ['JDK 25', 'JDK 25']]);
 const manualRules = new Map();
-for (const [, id, suffix] of manualText.matchAll(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\](.*)$/gm)) {
+let manualFence = null;
+for (const line of manualText.split('\n')) {
+  const fence = line.match(/^\s*(`{3,}|~{3,})/);
+  if (fence) {
+    if (!manualFence) manualFence = fence[1];
+    else if (fence[1][0] === manualFence[0] && fence[1].length >= manualFence.length && line.trim() === fence[1]) {
+      manualFence = null;
+    }
+    continue;
+  }
+  if (manualFence) continue;
+  const [, id, suffix] = line.match(/^\s*\d+\.\s+\*\*\[([A-Z]+-\d+)\](.*)$/) ?? [];
+  if (!id) continue;
   if (manualRules.has(id)) fail(`[Manual] Duplicate rule ID found: ${id}`);
   const [, level, scope] = suffix.match(/^【([^】]+)】\*\*\s*`\[([^\]]+)\]`/) || [];
   if (!levels.has(level) || !scopes.has(scope)) fail(`[Manual] Invalid level or JDK scope for ${id}`);
@@ -517,6 +565,15 @@ function githubSlug(headingText) {
   return clean.replace(/[^\p{L}\p{N}_\s-]/gu, '').replace(/ /g, '-');
 }
 
+function vitepressSlug(headingText) {
+  const clean = headingText
+    .replace(/<[^>]+>/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .trim()
+    .toLowerCase();
+  return clean.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+}
+
 const slugCache = new Map();
 function getSlugs(absPath) {
   if (slugCache.has(absPath)) return slugCache.get(absPath);
@@ -528,13 +585,15 @@ function getSlugs(absPath) {
     const fm = line.match(/^\s*(`{3,}|~{3,})/);
     if (fm) {
       if (!fence) fence = fm[1];
-      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fence) fence = null;
+      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fm[1]) fence = null;
       continue;
     }
     if (fence) continue;
+    for (const [, anchor] of line.matchAll(/\bid=["']([^"']+)["']/g)) slugs.add(anchor);
     const m = line.match(/^#{1,6}\s+(.+)$/);
     if (m) {
-      const baseSlug = githubSlug(m[1]);
+      const isSiteMarkdown = absPath.startsWith(path.join(repoRoot, 'site') + path.sep);
+      const baseSlug = isSiteMarkdown ? vitepressSlug(m[1]) : githubSlug(m[1]);
       const prev = counts.get(baseSlug) || 0;
       counts.set(baseSlug, prev + 1);
       slugs.add(prev === 0 ? baseSlug : `${baseSlug}-${prev}`);
@@ -592,6 +651,8 @@ const mdFilesToVerify = [
   'docs/ai-governance.md',
   upgradeChecklist,
   'evals/ai-usage/README.md',
+  ...fs.readdirSync(path.join(repoRoot, 'site')).filter((name) => name.endsWith('.md')).map((name) => `site/${name}`),
+  ...fs.readdirSync(path.join(repoRoot, 'site/en')).filter((name) => name.endsWith('.md')).map((name) => `site/en/${name}`),
   ...fs
     .readdirSync(path.join(repoRoot, 'skills/modern-java-guidelines/references'))
     .map((f) => `skills/modern-java-guidelines/references/${f}`)
@@ -627,7 +688,7 @@ for (const relMd of mdFilesToVerify) {
     const fm = line.match(/^\s*(`{3,}|~{3,})/);
     if (fm) {
       if (!fence) fence = fm[1];
-      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fence) fence = null;
+      else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && line.trim() === fm[1]) fence = null;
       return;
     }
     if (fence) return;
@@ -651,7 +712,18 @@ for (const relMd of mdFilesToVerify) {
       }
 
       const [relPart, hashPart] = rawUrl.split('#');
-      const targetAbs = path.resolve(baseDir, decodeURIComponent(relPart));
+      let targetAbs;
+      if (relMd.startsWith('site/') && relPart.startsWith('/')) {
+        const siteRoute = decodeURIComponent(relPart).replace(/^\/+|\/+$/g, '');
+        const candidates = [
+          path.join(repoRoot, 'site', `${siteRoute}.md`),
+          path.join(repoRoot, 'site', siteRoute, 'index.md'),
+          path.join(repoRoot, 'site', 'public', siteRoute)
+        ];
+        targetAbs = candidates.find((candidate) => fs.existsSync(candidate)) || candidates[0];
+      } else {
+        targetAbs = path.resolve(baseDir, decodeURIComponent(relPart));
+      }
       if (!fs.existsSync(targetAbs)) {
         fail(`[Links] ${relMd}:${idx + 1} missing target path: ${rawUrl}`);
         continue;
@@ -787,7 +859,7 @@ if (withSite) {
         const fm = l.match(/^\s*(`{3,}|~{3,})/);
         if (fm) {
           if (!fence) fence = fm[1];
-          else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && l.trim() === fence) fence = null;
+          else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && l.trim() === fm[1]) fence = null;
           continue;
         }
         if (fence) continue;
@@ -1045,8 +1117,8 @@ if (withSite) {
         ['HKDF-SHA256', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
         ['OutOfMemoryError', (r) => r[0]?.id.includes('/en/rule-reference#42-')],
         ['java:S2111', (r) => r[0]?.id.includes('/en/rule-reference#13-')],
-        ['deserialization', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
-        ['deserialize', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['untrusted deserialization', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
+        ['untrusted deserialize', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
         ['path traversal', (r) => r[0]?.id.includes('/en/rule-reference#61-')],
         ['field injection', (r) => r[0]?.id.includes('/en/rule-reference#15-')],
         ['@Nullable', (r) => r[0]?.id.includes('/en/rule-reference#16-')],

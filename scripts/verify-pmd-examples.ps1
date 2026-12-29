@@ -10,10 +10,28 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
+    $classesPath = Join-Path (Get-Location) 'examples/target/classes'
+    if (-not (Test-Path -LiteralPath $classesPath -PathType Container)) {
+        throw 'Run Maven verify for examples/pom.xml before verifying PMD examples.'
+    }
     # 只生成报告，包含平时 verify 明确排除的教学反例。按类、方法和规则比对，避免依赖易漂移的行号。
     mvn -f examples/pom.xml -B pmd:pmd '-Dlingxiao.pmd.exclude=none' '-Dpmd.analysisCache=false'
     if ($LASTEXITCODE -ne 0) { throw 'PMD report generation failed' }
-    [xml]$report = Get-Content -LiteralPath examples/target/pmd.xml -Encoding utf8 -Raw
+    $reportPath = Join-Path (Get-Location) 'examples/target/pmd.xml'
+    if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+        throw 'PMD did not write examples/target/pmd.xml.'
+    }
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.XmlResolver = $null
+    $reader = [System.Xml.XmlReader]::Create($reportPath, $settings)
+    try {
+        $report = [System.Xml.XmlDocument]::new()
+        $report.XmlResolver = $null
+        $report.Load($reader)
+    } finally {
+        $reader.Dispose()
+    }
     if ($report.SelectNodes("//*[local-name()='error' or local-name()='configerror']").Count) {
         throw 'PMD reported processing or configuration errors. See examples/target/pmd.xml.'
     }

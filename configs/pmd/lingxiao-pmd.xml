@@ -51,10 +51,13 @@
     <description>业务方法和普通构造器最多五个形参。Spring 注入构造器豁免。</description>
     <priority>3</priority>
     <properties>
-      <!-- [AGT-09] 注入构造器豁免。只有使用下列组件注解且仅有一个构造器时，才按隐式注入处理。
+      <!-- [AGT-09] 只检查业务方法与构造器，不检查 Lambda 的函数式接口参数列表。
+           注入构造器豁免。只有使用下列组件注解且仅有一个构造器时，才按隐式注入处理。
            使用自定义组合注解的项目可将其全限定名加入组件列表。 -->
       <property name="xpath">
-        <value>//FormalParameters[count(FormalParameter) gt 5][not(parent::ConstructorDeclaration[
+        <value>//FormalParameters[count(FormalParameter) gt 5][
+          parent::MethodDeclaration or parent::ConstructorDeclaration
+        ][not(parent::ConstructorDeclaration[
           (some $a in ('org.springframework.beans.factory.annotation.Autowired', 'jakarta.inject.Inject', 'javax.inject.Inject')
            satisfies pmd-java:hasAnnotation($a))
           or ../parent::ClassDeclaration[count(ClassBody/ConstructorDeclaration) = 1][

@@ -129,6 +129,31 @@ class OrderCouponApplicationServiceIntegrationTest extends OrderCouponIntegratio
     }
 
     @Test
+    void shouldRejectUnknownPersistedOutcomeInsteadOfReplayingItAsRejected() {
+        db.seedUnpaidOrder(1007L, BUYER_ID, "100.00");
+        db.seedUsableCoupon(5007L, "CPN-UNKNOWN-OUTCOME", 9007L, "10.00");
+        ApplyCouponCmd cmd = new ApplyCouponCmd(1007L, "CPN-UNKNOWN-OUTCOME", "idem-unknown-outcome-01");
+
+        assertThat(endpoint.applyCoupon(cmd).code()).isEqualTo("00000");
+        jdbcClient
+                .sql("""
+                        UPDATE t_idempotency_record
+                        SET outcome_type = 'UNRECOGNIZED', error_code = 'A7101'
+                        WHERE tenant_id = :tenantId AND buyer_id = :buyerId
+                          AND biz_op = 'ORDER_APPLY_COUPON' AND idempotency_key = :idempotencyKey
+                        """)
+                .param("tenantId", TENANT_ID)
+                .param("buyerId", BUYER_ID)
+                .param("idempotencyKey", cmd.idempotencyKey())
+                .update();
+
+        assertThatThrownBy(() -> new JdbcIdempotencyRepository(jdbcClient)
+                        .findCommittedResult(TENANT_ID, BUYER_ID, cmd.idempotencyKey(), cmd))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Unknown persisted outcomeType: UNRECOGNIZED");
+    }
+
+    @Test
     void shouldRejectSameIdempotencyKeyWhenReusedWithDifferentParameters() {
         db.seedUnpaidOrder(1003L, BUYER_ID, "100.00");
         db.seedUnpaidOrder(1004L, BUYER_ID, "100.00");

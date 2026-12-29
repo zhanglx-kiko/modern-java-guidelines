@@ -153,6 +153,7 @@
             <includes>
               <include>src/main/java/**/*.java</include>
               <include>src/test/java/**/*.java</include>
+              <include>src/test/resources/wildcard-imports/**/*.java</include>
             </includes>
             <excludes>
               <exclude>src/main/java/com/lingxiao/guidelines/violations/**/*.java</exclude>
@@ -162,7 +163,25 @@
               <style>PALANTIR</style>
             </palantirJavaFormat>
             <removeUnusedImports />
+            <forbidWildcardImports />
           </java>
+          <lintSuppressions>
+            <lintSuppression>
+              <path>src/test/resources/wildcard-imports/SpotlessWildcardImportSuppressionFixture.java</path>
+              <step>forbidWildcardImports</step>
+              <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+            </lintSuppression>
+            <lintSuppression>
+              <path>src/test/resources/wildcard-imports/SpotlessWildcardImportSuppressionFixture.java</path>
+              <step>forbidWildcardImports</step>
+              <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+            </lintSuppression>
+            <lintSuppression>
+              <path>src/test/resources/wildcard-imports/SpotlessWildcardImportSuppressionFixture.java</path>
+              <step>forbidWildcardImports</step>
+              <shortCode>import static org.mockito.Mockito.*;</shortCode>
+            </lintSuppression>
+          </lintSuppressions>
         </configuration>
         <executions>
           <execution>
@@ -181,6 +200,23 @@
                 </excludes>
                 <forbidWildcardImports />
               </java>
+              <lintSuppressions>
+                <lintSuppression>
+                  <path>*</path>
+                  <step>forbidWildcardImports</step>
+                  <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+                </lintSuppression>
+                <lintSuppression>
+                  <path>*</path>
+                  <step>forbidWildcardImports</step>
+                  <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+                </lintSuppression>
+                <lintSuppression>
+                  <path>*</path>
+                  <step>forbidWildcardImports</step>
+                  <shortCode>import static org.mockito.Mockito.*;</shortCode>
+                </lintSuppression>
+              </lintSuppressions>
             </configuration>
           </execution>
           <execution>
@@ -193,26 +229,10 @@
               <java>
                 <includes combine.self="override">
                   <include>src/test/java/**/*.java</include>
+                  <include>src/test/resources/wildcard-imports/**/*.java</include>
                 </includes>
                 <forbidWildcardImports />
               </java>
-              <lintSuppressions>
-                <lintSuppression>
-                  <path>*</path>
-                  <step>forbidWildcardImports</step>
-                  <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
-                </lintSuppression>
-                <lintSuppression>
-                  <path>*</path>
-                  <step>forbidWildcardImports</step>
-                  <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
-                </lintSuppression>
-                <lintSuppression>
-                  <path>*</path>
-                  <step>forbidWildcardImports</step>
-                  <shortCode>import static org.mockito.Mockito.*;</shortCode>
-                </lintSuppression>
-              </lintSuppressions>
             </configuration>
           </execution>
         </executions>

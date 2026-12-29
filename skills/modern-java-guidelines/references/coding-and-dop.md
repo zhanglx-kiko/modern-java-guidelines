@@ -225,6 +225,10 @@
    * **跨单元演进边界**：“不写 `default`”**仅限于与消费侧同库同版本编译部署的内部 `sealed` / `enum` 类型**！若被匹配类型来自独立发版的外部二方包或远程协议，提供方新增子类型后未重编的旧消费方会在运行期抛出 `MatchException`——跨单元契约必须按 `[DOP-09]` 在防腐层显式保留 `default` 兜底映射；此外若待匹配引用可空，须显式处理 `null`。
    * **正例（100% 兼容 `[JDK 21+]`）**：
      ```java
+     import java.math.BigDecimal;
+     import java.math.RoundingMode;
+     import java.util.Objects;
+
      /** 退款裁决结果格式化器。 */
      public final class RefundDecisionFormatter {
          /** 退款驳回原因枚举。 */
@@ -259,6 +263,7 @@
                  public Approved {
                      Objects.requireNonNull(refundNo);
                      Objects.requireNonNull(amount);
+                     amount = amount.setScale(2, RoundingMode.UNNECESSARY);
                  }
              }
 
@@ -270,7 +275,11 @@
              }
 
              /** 退款已转人工审核，以工单号跟踪。 */
-             record ManualReview(String ticketId) implements RefundDecision {}
+             record ManualReview(String ticketId) implements RefundDecision {
+                 public ManualReview {
+                     Objects.requireNonNull(ticketId);
+                 }
+             }
          }
 
          public String formatDecision(RefundDecision decision) {
@@ -326,7 +335,7 @@
    * **命名映射**：确需保留外部旧字段名时，在适配层显式声明序列化名、数据库列名或映射别名，内部模型可使用符合 `[NAM-03]` 的名称。是否采用过渡期双写或别名，须按调用方迁移证据和支持期限决定，不能为了摘要完整而默认双写。
    1. **二方包返回值与消息体禁裸传 `enum`**（阿里黄山版核心红线）：RPC 二方包出参 DTO 及 MQ 消息体中禁止直接使用 `enum` 类型字段（提供方新增枚举值会导致未升级消费方反序列化直接报错），应传输稳定的 `String` 编码并在消费方防腐层映射为本地枚举（未知编码显式降级为 `UNKNOWN` 或按协议拒绝）；
    2. **数据库严禁存枚举 `ordinal()`**：持久化枚举必须存储显式业务编码（配合 MyBatis `TypeHandler` 或 JPA `AttributeConverter`），**严禁使用 `EnumOrdinalTypeHandler` 或 JPA 默认的 `@Enumerated(EnumType.ORDINAL)`**（调整枚举声明顺序即造成历史数据全部错位）；
-   3. **已发布模型演进保护**：已上线的 HTTP / MQ / SDK 模型只允许新增可选字段，严禁删除、重命名字段或将外部仍通过 `getXxx()` 二进制调用的存量 JavaBean 擅自替换为 `record`；**公开二方包中的 `record` 若确需新增可选组件，必须同时保留旧签名的重载构造器委托调用新构造器**（否则未重新编译的消费方在运行期会直接抛出 `NoSuchMethodError`）；JSON Mapper 保持忽略未知属性（严禁全局开启 `FAIL_ON_UNKNOWN_PROPERTIES`）；
+   3. **已发布模型演进保护**：已上线的 HTTP / MQ / SDK 模型只允许新增可选字段，严禁删除、重命名字段或将外部仍通过 `getXxx()` 二进制调用的存量 JavaBean 擅自替换为 `record`。公开二方包中的 `record` 若确需新增可选组件，保留旧签名的重载构造器只能维持旧构造调用点的链接；新增组件仍会改变规范构造器、`getRecordComponents()` 反射结果、序列化形状及生成的 `equals` / `hashCode` / `toString` 行为。旧构造器若以 `null` 填充新组件，在 `@NullMarked` 下须将该组件标注为 `@Nullable`。JSON Mapper 保持忽略未知属性（严禁全局开启 `FAIL_ON_UNKNOWN_PROPERTIES`）；
    4. **缓存与消息禁带全限定类名**：Redis 缓存与 MQ 严禁使用 JDK 原生序列化，严禁写入 `@class` / `activateDefaultTyping` 多态类名（重构包名即引发全量反序列化雪崩且构成安全漏洞）。
 
 10. **[DOP-10]【强制】** `[全版本]` **依赖注入与 Lombok 受控白名单规范**：
@@ -445,7 +454,7 @@
 
 1. **[CON-01]【强制】** `[版本分级]` 线程与执行器创建双轨铁律：
    * **平台线程池（`[全版本]`）**：**严禁使用 `Executors` 创建 `FixedThreadPool`、`SingleThreadExecutor`（无界队列 `Integer.MAX_VALUE`）、`CachedThreadPool`（最大线程数 `Integer.MAX_VALUE`）或 `ScheduledThreadPool`（底层 `DelayedWorkQueue` 无界堆积导致 OOM）**；必须通过 `ThreadPoolExecutor`（或 Spring `ThreadPoolTaskExecutor`）显式指定核心/最大线程数、有界队列、明确拒绝策略及带业务域前缀的 `ThreadFactory`。
-   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`（本条对 `Executors` 的**唯一豁免**）或 `Thread.ofVirtual().name("order-vt-", 0).factory()`（参考 Sonar `java:S6881`）。虚拟线程严守<strong>“三禁一限”</strong>：
+   * **虚拟线程执行器（`[JDK 21+]`）**：I/O 密集型高并发场景推荐使用 `Executors.newVirtualThreadPerTaskExecutor()`，或通过 `Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("order-vt-", 0).factory())` 创建带前缀的虚拟线程执行器（参考 Sonar `java:S6881`）。本条对 `Executors` 的受控白名单仅包括这两个方法。虚拟线程严守<strong>“三禁一限”</strong>：
      1. **严禁池化复用虚拟线程**（虚拟线程是一次性轻量任务载体，用完即弃）；
      2. **严禁用于纯 CPU 密集型长计算**（加解密、音视频转码、内存大排序仍使用定长平台线程池，防占满 Carrier 载体线程）；
      3. **严禁调用 `setDaemon(false)`、`setPriority()` 或依赖 `getThreadGroup()`**（恒为守护线程且固定 `NORM_PRIORITY`，调 `setDaemon(false)` 直接抛 `IllegalArgumentException`，Sonar `java:S6901`）；

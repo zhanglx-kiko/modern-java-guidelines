@@ -79,6 +79,12 @@ public class OrderCouponApplicationService {
                     "Coupon applied after commit, orderId={}, discount={}",
                     applied.orderId(),
                     applied.discountAmount().toPlainString());
+        } else if (txResult instanceof CouponApplyResult.Rejected rejected) {
+            log.warn(
+                    "Coupon apply rejected after commit, code={}, buyerId={}, orderId={}",
+                    rejected.reason().code(),
+                    buyer.buyerId(),
+                    cmd.orderId());
         }
         return txResult;
     }
@@ -134,11 +140,6 @@ public class OrderCouponApplicationService {
     }
 
     private CouponApplyResult persistRejection(AuthenticatedBuyer buyer, ApplyCouponCmd cmd, OrderErrorCode errorCode) {
-        log.warn(
-                "Coupon apply rejected, code={}, buyerId={}, orderId={}",
-                errorCode.code(),
-                buyer.buyerId(),
-                cmd.orderId());
         CouponApplyResult.Rejected rejected = new CouponApplyResult.Rejected(errorCode);
         idempotencyRepository.completeKey(buyer.tenantId(), buyer.buyerId(), cmd.idempotencyKey(), cmd, rejected);
         return rejected;

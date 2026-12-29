@@ -29,7 +29,13 @@ public final class LockedTransactionExecutor {
     public LockedTransactionExecutor(TransactionTemplate transactionTemplate, Duration lockWait) {
         this.transactionTemplate = Objects.requireNonNull(transactionTemplate, "transactionTemplate");
         this.lockWait = Objects.requireNonNull(lockWait, "lockWait");
-        if (lockWait.isNegative() || lockWait.isZero()) {
+        final long lockWaitMillis;
+        try {
+            lockWaitMillis = lockWait.toMillis();
+        } catch (ArithmeticException overflow) {
+            throw new IllegalArgumentException("lockWait exceeds the supported millisecond range", overflow);
+        }
+        if (lockWaitMillis <= 0) {
             throw new IllegalArgumentException("lockWait must be positive");
         }
     }

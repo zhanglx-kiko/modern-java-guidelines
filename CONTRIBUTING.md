@@ -71,7 +71,9 @@ pwsh -File ./scripts/verify-sonar-profile.ps1
 
 # 3. 使用锁定的依赖构建在线文档站，并运行全仓一致性与站内搜索回归校验
 npm --prefix site ci
+npm --prefix site audit --audit-level=low
 npm --prefix site run docs:build
+node --test scripts/zip-entries.test.mjs
 node ./scripts/verify-repo.mjs --with-site
 
 # 4. 检查工作区变更，确保脚本更新的派生文件（如 references/、.idea/、.zip）一并纳入 git add

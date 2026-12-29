@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildQualityScope, checkQualityScope, trackedAndVisibleFiles } from './quality-scan-scope.mjs';
+import { MAX_ZIP_BYTES, readZipEntries } from './zip-entries.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -757,52 +757,17 @@ for (const siteDoc of [
 console.log(`✓ Checked ${totalLinksChecked} Markdown & repository links (including badge & nested links)`);
 
 // 5. 跨平台校验 idea/dist/lingxiao-idea-settings.zip 内部条目与源文件字节一致性
-function readZipEntries(zipBuffer) {
-  let eocdOffset = -1;
-  for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
-    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  if (eocdOffset === -1) throw new Error('Invalid ZIP: EOCD not found');
-  const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
-  const cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
-
-  const entries = [];
-  let ptr = cdOffset;
-  for (let idx = 0; idx < totalEntries; idx++) {
-    if (zipBuffer.readUInt32LE(ptr) !== 0x02014b50) {
-      throw new Error('Invalid ZIP: Central Directory signature mismatch');
-    }
-    const method = zipBuffer.readUInt16LE(ptr + 10);
-    const compressedSize = zipBuffer.readUInt32LE(ptr + 20);
-    const uncompressedSize = zipBuffer.readUInt32LE(ptr + 24);
-    const nameLen = zipBuffer.readUInt16LE(ptr + 28);
-    const extraLen = zipBuffer.readUInt16LE(ptr + 30);
-    const commentLen = zipBuffer.readUInt16LE(ptr + 32);
-    const localHeaderOffset = zipBuffer.readUInt32LE(ptr + 42);
-    const name = zipBuffer.subarray(ptr + 46, ptr + 46 + nameLen).toString('utf8');
-
-    if (zipBuffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
-      throw new Error(`Invalid ZIP local header for ${name}`);
-    }
-    const localNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
-    const localExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
-    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
-    const rawSlice = zipBuffer.subarray(dataStart, dataStart + compressedSize);
-    const data = method === 0 ? rawSlice : method === 8 ? zlib.inflateRawSync(rawSlice) : null;
-    if (!data || data.length !== uncompressedSize) {
-      throw new Error(`Failed to decompress ZIP entry ${name}`);
-    }
-    entries.push({ name, data });
-    ptr += 46 + nameLen + extraLen + commentLen;
-  }
-  return entries;
-}
-
 const zipPath = path.join(repoRoot, 'idea/dist/lingxiao-idea-settings.zip');
-const zipEntries = readZipEntries(fs.readFileSync(zipPath));
+let zipEntries;
+try {
+  const zipStat = fs.statSync(zipPath);
+  if (!zipStat.isFile() || zipStat.size > MAX_ZIP_BYTES) {
+    throw new Error('ZIP archive exceeds the compressed size limit');
+  }
+  zipEntries = readZipEntries(fs.readFileSync(zipPath));
+} catch {
+  fail('[ZIP] Could not safely read idea/dist/lingxiao-idea-settings.zip');
+}
 const expectedZipMap = [
   ['IntelliJ IDEA Global Settings', null],
   ['codestyles/Lingxiao.xml', 'idea/codestyle/lingxiao-codestyle.xml'],
@@ -812,13 +777,15 @@ const expectedZipMap = [
   ['templates/Lingxiao.xml', 'idea/templates/Lingxiao.xml']
 ];
 
-if (zipEntries.length !== expectedZipMap.length) {
+if (!zipEntries) {
+  // The read failure above is sufficient and avoids follow-on diagnostics from an absent archive.
+} else if (zipEntries.length !== expectedZipMap.length) {
   fail(`[ZIP] Expected ${expectedZipMap.length} entries in lingxiao-idea-settings.zip, got ${zipEntries.length}`);
 } else {
   expectedZipMap.forEach(([expectedName, srcRel], i) => {
     const actual = zipEntries[i];
     if (actual.name !== expectedName) {
-      fail(`[ZIP] Entry #${i} expected "${expectedName}", got "${actual.name}"`);
+      fail(`[ZIP] Entry #${i} expected "${expectedName}"`);
       return;
     }
     if (srcRel === null) {

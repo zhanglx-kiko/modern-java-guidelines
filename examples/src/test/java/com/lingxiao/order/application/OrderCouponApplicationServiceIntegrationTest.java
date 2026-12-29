@@ -12,8 +12,10 @@ import com.lingxiao.order.application.OrderCouponDbSupport.SameKeyRaceCoordinato
 import com.lingxiao.order.domain.AuthenticatedBuyer;
 import com.lingxiao.order.domain.CouponQuote;
 import com.lingxiao.order.domain.OrderStatus;
+import com.lingxiao.order.domain.UserCouponRepository;
 import com.lingxiao.order.infrastructure.JdbcCouponQuoteGateway;
 import com.lingxiao.order.infrastructure.JdbcIdempotencyRepository;
+import com.lingxiao.order.infrastructure.JdbcUserCouponRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
@@ -298,15 +300,33 @@ class OrderCouponApplicationServiceIntegrationTest extends OrderCouponIntegratio
         db.seedUnpaidOrder(1010L, BUYER_ID, "100.00");
         db.seedUsableCoupon(5009L, "CPN-ONCE25", 9009L, "25.00");
 
+        CountDownLatch bothAtRedemption = new CountDownLatch(2);
+        CountDownLatch redemptionGate = new CountDownLatch(1);
+        JdbcUserCouponRepository jdbcCouponRepository = new JdbcUserCouponRepository(jdbcClient);
+        UserCouponRepository competingRepository = (tenantId, buyerId, couponCode, orderId, quote) -> {
+            bothAtRedemption.countDown();
+            awaitGate(redemptionGate, "Both transactions must reach coupon redemption");
+            return jdbcCouponRepository.redeemIfUnusedAndUnexpired(tenantId, buyerId, couponCode, orderId, quote);
+        };
+        OrderCouponEndpoint racingEndpoint = new OrderCouponEndpoint(new OrderCouponApplicationService(
+                () -> new AuthenticatedBuyer(TENANT_ID, BUYER_ID),
+                quoteGateway,
+                new JdbcIdempotencyRepository(jdbcClient),
+                competingRepository,
+                orderRepository,
+                transactionTemplate));
+
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch startGate = new CountDownLatch(1);
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Future<CouponApplyResponse> f1 = executor.submit(OrderCouponDbSupport.awaitGateAndApply(
-                    endpoint, ready, startGate, new ApplyCouponCmd(1009L, "CPN-ONCE25", "idem-race-1009")));
+                    racingEndpoint, ready, startGate, new ApplyCouponCmd(1009L, "CPN-ONCE25", "idem-race-1009")));
             Future<CouponApplyResponse> f2 = executor.submit(OrderCouponDbSupport.awaitGateAndApply(
-                    endpoint, ready, startGate, new ApplyCouponCmd(1010L, "CPN-ONCE25", "idem-race-1010")));
+                    racingEndpoint, ready, startGate, new ApplyCouponCmd(1010L, "CPN-ONCE25", "idem-race-1010")));
             assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
             startGate.countDown();
+            assertThat(bothAtRedemption.await(5, TimeUnit.SECONDS)).isTrue();
+            redemptionGate.countDown();
 
             CouponApplyResponse r1 = f1.get(5, TimeUnit.SECONDS);
             CouponApplyResponse r2 = f2.get(5, TimeUnit.SECONDS);
@@ -317,6 +337,17 @@ class OrderCouponApplicationServiceIntegrationTest extends OrderCouponIntegratio
         assertThat(coupon.status()).isEqualTo("USED");
         assertThat(coupon.version()).isEqualTo(1L);
         assertThat(coupon.orderId()).isIn(1009L, 1010L);
+    }
+
+    private static void awaitGate(CountDownLatch gate, String failureMessage) {
+        try {
+            if (!gate.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException(failureMessage);
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(failureMessage, interrupted);
+        }
     }
 
     @Test

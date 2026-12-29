@@ -23,8 +23,8 @@ jobs:
       matrix:
         jdk: [8, 11, 17, 21, 25]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: ${{ matrix.jdk }}
@@ -43,10 +43,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Java 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -54,7 +54,7 @@ jobs:
           cache-dependency-path: examples/pom.xml
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -94,7 +94,10 @@ jobs:
       - name: Resolve Pages base for the exact build to publish
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         id: pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+
+      - name: Audit locked site dependencies
+        run: npm --prefix site audit --audit-level=low
 
       - name: Build VitePress site and run repository & search regression checks
         env:
@@ -103,11 +106,12 @@ jobs:
         run: |
           npm --prefix site ci
           npm --prefix site run docs:build
+          node --test scripts/zip-entries.test.mjs
           node ./scripts/verify-repo.mjs --with-site
 
       - name: Upload the verified Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site/.vitepress/dist
 

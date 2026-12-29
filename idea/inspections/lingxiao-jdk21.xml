@@ -391,7 +391,7 @@
                          pattern_context="default"
                          search_injected="false">
       <constraint name="__context__" within="" contains="" />
-      <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
+      <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newSingleThreadScheduledExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
       <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
     </searchConfiguration>
 

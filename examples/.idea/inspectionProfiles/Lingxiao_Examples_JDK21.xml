@@ -145,7 +145,7 @@
       </searchConfiguration>
       <searchConfiguration name="[CON-01] 限制平台线程池的线程数和排队任务数" uuid="0f5d42a1-1016-4e7a-9b01-7e5c30010016" description="Executors 的固定、单线程和调度线程池使用无界队列，缓存线程池可以持续创建线程。" suppressId="LingxiaoCon01Executors" problemDescriptor="[CON-01] 显式配置平台线程池的线程数、有界队列、拒绝策略和线程工厂" text="java.util.concurrent.Executors.$method$($args$)" recursive="false" caseInsensitive="false" type="JAVA" pattern_context="default" search_injected="false">
         <constraint name="__context__" within="" contains="" />
-        <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
+        <constraint name="method" regexp="newFixedThreadPool|newSingleThreadExecutor|newSingleThreadScheduledExecutor|newCachedThreadPool|newScheduledThreadPool" within="" contains="" />
         <constraint name="args" minCount="0" maxCount="2147483647" within="" contains="" />
       </searchConfiguration>
       <searchConfiguration name="[RES-04] 格式化机器可读文本时显式指定协议区域" uuid="0f5d42a1-1017-4e7a-9b01-7e5c30010017" description="String.formatted() 使用默认区域设置。协议中的小数分隔符等字符可能随运行环境变化。" suppressId="LingxiaoRes04StringFormatted" problemDescriptor="[RES-04] 使用协议指定的区域。区域中立格式使用 String.format(Locale.ROOT, ...)" text="$str$.formatted($args$)" recursive="false" caseInsensitive="false" type="JAVA" pattern_context="default" search_injected="false">

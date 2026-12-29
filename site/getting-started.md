@@ -110,10 +110,10 @@ pwsh -File ./scripts/verify-mysql.ps1
 ```
 
 - [订单用券集成测试](https://github.com/zhanglx-kiko/modern-java-guidelines/tree/main/examples/src/test/java/com/lingxiao/order/application) 默认使用 H2，共 25 项。覆盖数据库时间裁决、等额与超额、已有优惠、损坏金额、标识符精确匹配、同键争抢、事务回滚及原键重放。
-- [恢复协议测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 6 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
+- [恢复协议测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/RecoveryProtocolIntegrationTest.java) 共 7 项。验证失权写入影响 0 行、结果缺失时检查点一起回滚、外部写入中断后按原身份补登记、重复匹配对象保持待核验，以及游标不能越过尚未移交的失败项。测试使用可控时钟和独立数据库模拟到期、中断与对象存储，未重启真实进程或访问对象存储服务。
 - 8 项[锁与事务顺序单测](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/LockedTransactionExecutorTest.java)使用记录调用顺序的锁和事务管理器替身，检查 [`LockedTransactionExecutor`](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/main/java/com/lingxiao/order/application/LockedTransactionExecutor.java)（`[CON-08]`）。覆盖提交或回滚后解锁、拒绝外层事务、抢锁失败、等待中断和解锁异常，未连接真实分布式锁服务。
-- `verify` 本轮实测运行 68 项测试（20 项正例示例测试、1 项 `CouponApplyResult` 单测、31 项 H2 集成测试、8 项锁与事务顺序单测和 8 项 ArchUnit 检查），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
-- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑 25 项用券测试和 6 项恢复测试，并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 32 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
+- `verify` 本轮实测运行 69 项测试（20 项正例示例测试、1 项 `CouponApplyResult` 单测、32 项 H2 集成测试、8 项锁与事务顺序单测和 8 项 ArchUnit 检查），并执行 NullAway、Spotless 与 PMD 检查。PMD 脚本另行核对 12 项预期违规，多报或漏报均失败。样板未运行 Lombok 注解处理器。
+- MySQL 脚本在一次性 `mysql:8.4.11` 容器中复跑 25 项用券测试和 7 项恢复测试，并增加 1 项[旧表升级测试](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/examples/src/test/java/com/lingxiao/order/application/OrderCouponUpgradeIT.java)，共 33 项。Connector/J 仅用于测试。已有样板表请先阅读[升级说明](https://github.com/zhanglx-kiko/modern-java-guidelines/blob/main/README.md#3-已复用旧版订单用券样板时如何升级)，在副本上验证。
 
 `[COL-05]` 允许显式传入整数字面量固定容量（如 `new HashMap<>(16)`，无诊断）；直接传入 `orderNos.size()` 会被标出（需手动改写）；在具备明确目标类型（非 `var` 推断）时使用钻石语法 `new HashMap<>((int) (orderNos.size() / 0.75F + 1.0F))`，或使用显式键值类型 `new HashMap<K, V>((int) (orderNos.size() / 0.75F + 1.0F))` 手算容量公式均会被标出，并支持 `Alt+Enter` 自动替换为 `HashMap.newHashMap(orderNos.size())`（显式类型保留为 `HashMap.<K, V>newHashMap(...)`）：
 

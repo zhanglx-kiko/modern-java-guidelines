@@ -205,6 +205,23 @@ class RecoveryProtocolIntegrationTest {
                 .containsExactly("Portrait", "portrait");
     }
 
+    @Test
+    void shouldKeepIntentPendingWhenMultipleObjectsMatchTheSameIdentity() {
+        JdbcClient store = JdbcClient.create(OrderCouponIntegrationFixture.createDataSource());
+        seedIntent(store);
+        assertThat(store.sql("INSERT INTO objects (op_id, contents) VALUES (8, 'portrait'), (8, 'portrait')")
+                        .update())
+                .isEqualTo(2);
+
+        assertThatThrownBy(() -> reconcilePending(store))
+                .isInstanceOf(org.springframework.dao.IncorrectResultSizeDataAccessException.class);
+        assertThat(intentState()).isEqualTo("PENDING");
+        assertThat(store.sql("SELECT contents FROM objects WHERE op_id = 8 ORDER BY write_id")
+                        .query(String.class)
+                        .list())
+                .containsExactly("portrait", "portrait");
+    }
+
     private void seedIntent(JdbcClient store) {
         store.sql("CREATE TABLE objects (write_id INT AUTO_INCREMENT PRIMARY KEY, op_id INT, contents VARCHAR(20))")
                 .update();

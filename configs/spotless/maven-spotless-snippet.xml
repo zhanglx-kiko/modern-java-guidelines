@@ -43,6 +43,16 @@
         <step>forbidWildcardImports</step>
         <shortCode>import static org.mockito.Mockito.*;</shortCode>
       </lintSuppression>
+      <lintSuppression>
+        <path>src/test/java/com/lingxiao/guidelines/compliant/SpotlessWildcardImportSuppressionsTest.java</path>
+        <step>forbidWildcardImports</step>
+        <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+      </lintSuppression>
+      <lintSuppression>
+        <path>src/test/java/com/lingxiao/guidelines/compliant/SpotlessWildcardImportSuppressionsTest.java</path>
+        <step>forbidWildcardImports</step>
+        <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+      </lintSuppression>
     </lintSuppressions>
   </configuration>
   <executions>
@@ -77,23 +87,23 @@
           </includes>
           <forbidWildcardImports />
         </java>
-          <lintSuppressions>
-            <lintSuppression>
-              <path>*</path>
-              <step>forbidWildcardImports</step>
-              <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
-            </lintSuppression>
-            <lintSuppression>
-              <path>*</path>
-              <step>forbidWildcardImports</step>
-              <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
-            </lintSuppression>
-            <lintSuppression>
-              <path>*</path>
-              <step>forbidWildcardImports</step>
-              <shortCode>import static org.mockito.Mockito.*;</shortCode>
-            </lintSuppression>
-          </lintSuppressions>
+        <lintSuppressions>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+          </lintSuppression>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+          </lintSuppression>
+          <lintSuppression>
+            <path>*</path>
+            <step>forbidWildcardImports</step>
+            <shortCode>import static org.mockito.Mockito.*;</shortCode>
+          </lintSuppression>
+        </lintSuppressions>
       </configuration>
     </execution>
   </executions>

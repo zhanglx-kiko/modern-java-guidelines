@@ -181,6 +181,16 @@
               <step>forbidWildcardImports</step>
               <shortCode>import static org.mockito.Mockito.*;</shortCode>
             </lintSuppression>
+            <lintSuppression>
+              <path>src/test/java/com/lingxiao/guidelines/compliant/SpotlessWildcardImportSuppressionsTest.java</path>
+              <step>forbidWildcardImports</step>
+              <shortCode>import static org.assertj.core.api.Assertions.*;</shortCode>
+            </lintSuppression>
+            <lintSuppression>
+              <path>src/test/java/com/lingxiao/guidelines/compliant/SpotlessWildcardImportSuppressionsTest.java</path>
+              <step>forbidWildcardImports</step>
+              <shortCode>import static org.junit.jupiter.api.Assertions.*;</shortCode>
+            </lintSuppression>
           </lintSuppressions>
         </configuration>
         <executions>
@@ -200,6 +210,22 @@
                 </excludes>
                 <forbidWildcardImports />
               </java>
+            </configuration>
+          </execution>
+          <execution>
+            <id>spotless-check-test</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <java>
+                <includes combine.self="override">
+                  <include>src/test/java/**/*.java</include>
+                  <include>src/test/resources/wildcard-imports/**/*.java</include>
+                </includes>
+                <forbidWildcardImports />
+              </java>
               <lintSuppressions>
                 <lintSuppression>
                   <path>*</path>
@@ -217,22 +243,6 @@
                   <shortCode>import static org.mockito.Mockito.*;</shortCode>
                 </lintSuppression>
               </lintSuppressions>
-            </configuration>
-          </execution>
-          <execution>
-            <id>spotless-check-test</id>
-            <phase>verify</phase>
-            <goals>
-              <goal>check</goal>
-            </goals>
-            <configuration>
-              <java>
-                <includes combine.self="override">
-                  <include>src/test/java/**/*.java</include>
-                  <include>src/test/resources/wildcard-imports/**/*.java</include>
-                </includes>
-                <forbidWildcardImports />
-              </java>
             </configuration>
           </execution>
         </executions>

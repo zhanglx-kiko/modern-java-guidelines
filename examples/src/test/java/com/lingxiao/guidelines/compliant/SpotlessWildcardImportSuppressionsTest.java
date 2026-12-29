@@ -1,6 +1,7 @@
 package com.lingxiao.guidelines.compliant;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,5 +25,6 @@ class SpotlessWildcardImportSuppressionsTest {
         assertThat(imports)
                 .containsExactlyInAnyOrder(
                         "org.assertj.core.api.Assertions", "org.junit.jupiter.api.Assertions", "org.mockito.Mockito");
+        assertTrue(imports.size() == 3);
     }
 }

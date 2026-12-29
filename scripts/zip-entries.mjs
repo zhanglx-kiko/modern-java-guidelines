@@ -6,6 +6,23 @@ const MAX_ENTRY_UNCOMPRESSED_BYTES = 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 4 * 1024 * 1024;
 const EOCD_MIN_BYTES = 22;
 const EOCD_MAX_COMMENT_BYTES = 65_535;
+const CRC32_TABLE = new Uint32Array(256);
+
+for (let value = 0; value < CRC32_TABLE.length; value++) {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit++) {
+    crc = (crc & 1) !== 0 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+  }
+  CRC32_TABLE[value] = crc >>> 0;
+}
+
+function calculateCrc32(data) {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function readZipEntryName(buffer, start, length) {
   return buffer.subarray(start, start + length).toString('utf8');
@@ -71,6 +88,7 @@ export function readZipEntries(zipBuffer) {
 
     const flags = zipBuffer.readUInt16LE(pointer + 8);
     const method = zipBuffer.readUInt16LE(pointer + 10);
+    const expectedCrc32 = zipBuffer.readUInt32LE(pointer + 16);
     const compressedSize = zipBuffer.readUInt32LE(pointer + 20);
     const uncompressedSize = zipBuffer.readUInt32LE(pointer + 24);
     const nameLength = zipBuffer.readUInt16LE(pointer + 28);
@@ -96,11 +114,13 @@ export function readZipEntries(zipBuffer) {
     }
     const localFlags = zipBuffer.readUInt16LE(localHeaderOffset + 6);
     const localMethod = zipBuffer.readUInt16LE(localHeaderOffset + 8);
+    const localCrc32 = zipBuffer.readUInt32LE(localHeaderOffset + 14);
     const localNameLength = zipBuffer.readUInt16LE(localHeaderOffset + 26);
     const localExtraLength = zipBuffer.readUInt16LE(localHeaderOffset + 28);
     const dataStart = localHeaderOffset + 30 + localNameLength + localExtraLength;
     const dataEnd = dataStart + compressedSize;
-    if ((localFlags & 0x0001) !== 0 || localMethod !== method ||
+    if (localFlags !== flags || localMethod !== method ||
+        ((flags & 0x0008) === 0 && localCrc32 !== expectedCrc32) ||
         readZipEntryName(zipBuffer, localHeaderOffset + 30, localNameLength) !== name ||
         dataStart > centralDirectoryOffset || dataEnd > centralDirectoryOffset) {
       throw new Error(`Invalid ZIP: local header for entry #${index} does not match`);
@@ -110,6 +130,9 @@ export function readZipEntries(zipBuffer) {
     const data = method === 0 ? compressed : inflateEntry(compressed, index);
     if (data.length !== uncompressedSize || (method === 0 && compressedSize !== uncompressedSize)) {
       throw new Error(`Invalid ZIP: expanded size for entry #${index} does not match`);
+    }
+    if (calculateCrc32(data) !== expectedCrc32) {
+      throw new Error(`Invalid ZIP: checksum for entry #${index} does not match`);
     }
     actualTotalUncompressedBytes += data.length;
     if (actualTotalUncompressedBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {

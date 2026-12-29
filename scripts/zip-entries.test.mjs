@@ -12,10 +12,12 @@ function buildZip(entries) {
     const name = Buffer.from(`entry-${index}.txt`, 'utf8');
     const compressed = zlib.deflateRawSync(entry.data);
     const declaredSize = entry.declaredUncompressedSize ?? entry.data.length;
+    const declaredCrc32 = entry.declaredCrc32 ?? 0;
     const localHeader = Buffer.alloc(30);
     localHeader.writeUInt32LE(0x04034b50, 0);
     localHeader.writeUInt16LE(20, 4);
     localHeader.writeUInt16LE(8, 8);
+    localHeader.writeUInt32LE(declaredCrc32, 14);
     localHeader.writeUInt32LE(compressed.length, 18);
     localHeader.writeUInt32LE(declaredSize, 22);
     localHeader.writeUInt16LE(name.length, 26);
@@ -26,6 +28,7 @@ function buildZip(entries) {
     centralDirectory.writeUInt16LE(20, 4);
     centralDirectory.writeUInt16LE(20, 6);
     centralDirectory.writeUInt16LE(8, 10);
+    centralDirectory.writeUInt32LE(declaredCrc32, 16);
     centralDirectory.writeUInt32LE(compressed.length, 20);
     centralDirectory.writeUInt32LE(declaredSize, 24);
     centralDirectory.writeUInt16LE(name.length, 28);
@@ -47,10 +50,15 @@ function buildZip(entries) {
 
 test('reads a valid deflated ZIP entry', () => {
   const expected = Buffer.from('bounded zip parsing', 'utf8');
-  const entries = readZipEntries(buildZip([{ data: expected }]));
+  const entries = readZipEntries(buildZip([{ data: expected, declaredCrc32: 0xc946bc87 }]));
   assert.equal(entries.length, 1);
   assert.equal(entries[0].name, 'entry-0.txt');
   assert.deepEqual(entries[0].data, expected);
+});
+
+test('rejects an entry whose declared CRC does not match its contents', () => {
+  const invalidChecksum = buildZip([{ data: Buffer.from('checksum mismatch'), declaredCrc32: 0 }]);
+  assert.throws(() => readZipEntries(invalidChecksum), /checksum.*does not match/);
 });
 
 test('rejects an entry whose actual expansion exceeds the inflater limit', () => {
@@ -59,7 +67,10 @@ test('rejects an entry whose actual expansion exceeds the inflater limit', () =>
 });
 
 test('rejects an archive whose declared total expansion exceeds the archive limit', () => {
-  const entries = Array.from({ length: 5 }, () => ({ data: Buffer.alloc(1024 * 1024, 0x41) }));
+  const entries = Array.from({ length: 5 }, () => ({
+    data: Buffer.alloc(1024 * 1024, 0x41),
+    declaredCrc32: 0x81f6bec9
+  }));
   assert.throws(() => readZipEntries(buildZip(entries)), /total expansion limit/);
 });
 

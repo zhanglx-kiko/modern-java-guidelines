@@ -22,7 +22,7 @@
 
 ## 2. 编写与审查要求
 
-来源冲突时按以下顺序裁决：宿主安全与权限边界 > 用户当前明确指令 > 项目规则与已发布契约 > 当前构建事实 > 手册正文 > Skill 与 AI 摘要 > 历史局部风格。先用构建和契约事实判断条款是否适用。优先级不能代替授权。
+来源冲突时按以下顺序裁决：宿主安全与权限边界 > 用户当前明确指令 > 项目规则、已发布契约与当前构建事实 > 适用的手册正文 > Skill 与 AI 摘要 > 历史风格。先用构建和契约事实判断条款是否适用。优先级不能代替授权。
 
 - **命名与格式（`[NAM-03]`、`[FMT-01]`、`[FMT-02]`、`[CTL-01]`）** 布尔字段和 `record` 组件禁用 `is` 前缀。用 4 个空格缩进，单行最多 120 列，不可截断的长 URL 或协议常量除外。生产代码禁用通配符导入，测试中的静态通配符导入须符合手册白名单。控制语句的执行体必须使用大括号。
 - **金额与时间（`[NUM-02]` 至 `[NUM-05]`、`[TIM-01]` 至 `[TIM-06]`、`[RES-04]`）** 禁用 `new BigDecimal(double)`。比较数值相等使用 `compareTo`，调用 `divide` 时显式传入协议标度与舍入模式。金额以文本传输、入库或构成验签原文时使用 `toPlainString()`。相同包装类型比较使用 `Objects.equals`，溢出敏感整数运算使用 `Math.*Exact`。新业务代码禁用 `Date` 和 `SimpleDateFormat`，不得以 `YYYY` 表示日历年。禁止调用 `ZoneId.systemDefault()`。通过构造器注入 `Clock` 获取业务当前时间，禁用无参 `LocalDate.now()`、`LocalDateTime.now()` 和 `Instant.now()`。显式指定协议要求的区域，区域中立格式和大小写转换用 `Locale.ROOT`，英文日期名称用 `Locale.ENGLISH`，不得用 `String.formatted(...)` 拼接协议数字。
@@ -58,11 +58,11 @@
 - `[FMT-02]` 禁止通配符导入；`[CON-07]` 禁止生产构建启用 `--enable-preview` 或 `jdk.incubator.*`。JDK 25 企业服务和二方包也禁用 `import module`。`[DOP-07]` 禁止企业服务和二方包使用紧凑源文件及实例 `void main()`，本地运维脚本和原型除外。
 - 金额和费率按 `[NUM-02]` 全程使用精确十进制，不经过 `float` 或 `double`。按 `[NUM-07]` 分摊时必须守恒总额且每行不超过上限，部分退款使用已落库的正向分摊结果。
 - `[TIM-06]` 用构造器注入、线程安全的 `Clock`，业务代码不得调用无参 `ZonedDateTime.now()`。不得用应用节点本地时间戳裁决跨节点状态顺序或最终有效期写入，使用数据库时间、版本或单调序列裁决。
-- `[DOP-03]` 的 `record` 集合组件在紧凑构造器中不可变复制，禁止数组组件并校验业务不变量。`[NUL-03]` 的 `Optional` 只用于可能缺失的跨层单值查询结果，不放字段、组件、参数或集合元素，也不裸调 `get()`。`[DOP-10]` 使用构造器注入和 `private final` 字段，禁止字段或 Setter 注入。新项目可将 Lombok 黑名单配置为编译错误，存量分批治理。
+- `[DOP-03]` 的 `record` 集合组件在紧凑构造器中不可变复制，禁止数组组件并校验业务不变量。`[NUL-03]` 的 `Optional` 只用于可能缺失的跨层单值查询结果，不放字段、组件、参数或集合元素，也不裸调 `get()`。`[DOP-10]` 使用构造器注入和 `private final` 字段，禁止字段或 Setter 注入。新项目推荐在根目录的 `lombok.config` 中将禁用项设为 `flagUsage = error`。存量项目必须分批治理，禁止一次性全局启用导致编译失败。
 - `[COL-02]` 使用 `isEmpty()`。两参 `Collectors.toMap` 遇到重复键会失败且值映射必须非空；允许重复时须定义确定性合并，无序流禁止 `(v1, v2) -> v2`。允许空值且重复键非法时用顺序循环先 `containsKey` 再 `put`；仅按输入顺序 last-wins 时可用有序流的 `LinkedHashMap::put`。`[COL-05]` 在 JDK 21+ 使用 `HashMap.newHashMap` / `LinkedHashMap.newLinkedHashMap` / `HashSet.newHashSet`，旧版使用手册公式。
 - `[CON-02]` JDK 21 虚拟线程链路不可在 `synchronized` 中执行阻塞 I/O 或 `Object.wait()`；JDK 25 仍检查 JNI/FFM 回调和类初始化等待。`[CON-03]` 加锁后立即进入 `try` 并在 `finally` 首行解锁。`[CON-04]` 清理 `ThreadLocal`；JDK 25 认证 `ScopedValue` 键与绑定入口只在可信认证包内可见，禁止 `orElse(null)`。
-- `[CON-05]` 每个 `CompletableFuture` 链显式指定 `Executor`、超时和异常收口，底层 I/O 仍须单独设连接/读取超时。`[CON-09]` 映射函数保持轻量，不执行远程或数据库阻塞 I/O。Redis 和外部租约失权必须由目标端按 fencing token 拒绝，见 `[CON-08]`。`[TXN-04]` 中，业务表修改前的 `rows == 0` 可落盘拒绝回执，已有业务表修改后 `rows == 0` 必须回滚。`[TXN-05]` 重放首次结果（包括拒绝），不以 `afterCommit` 替代事务内回执，也必须保留消费去重。
-- `[ERR-01]` 保留异常原因并传播中断。`[ERR-02]` 使用五位错误码，按责任源区分 `A/B/C`。`[ERR-03]` 对外响应不得泄露异常、SQL、表列、内网地址或文件路径。日志按 `[LOG-02]` 使用参数化占位符；高成本 `debug`/`trace` 参数须用 `isDebugEnabled()` 守卫，或用 SLF4J 2 `atDebug().addArgument(() -> ...)` 延迟求值，禁止把 `Supplier` 传给经典 `log.debug("{}", ...)`（`[LOG-02]`）。`Axxxx` 预期拒绝记 `WARN`（`[LOG-03]`），脱敏敏感字段并避免反射序列化敏感对象（`[LOG-05]`）。
+- `[CON-05]` 每个 `CompletableFuture` 链显式指定 `Executor`、超时和异常收口，底层 I/O 仍须单独设连接/读取超时。`[CON-09]` 映射函数保持轻量，不执行远程或数据库阻塞 I/O。`[TXN-04]` 中，业务表修改前的 `rows == 0` 可落盘拒绝回执，已有业务表修改后 `rows == 0` 必须回滚。`[TXN-05]` 重放首次结果（包括拒绝），不以 `afterCommit` 替代事务内回执，也必须保留消费去重。
+- `[EXC-02]` 转译异常时保留原始 `cause`。`[EXC-04]` 直接重抛 `InterruptedException`，或立即恢复中断标志再转译退出。`[ERR-01]` 对外响应由全局异常处理器统一封装，内部 RPC 和统一网关接口使用 `Result<T>`，纯 REST 错误响应可使用 RFC 9457 `ProblemDetail`。`[ERR-02]` 使用五位错误码，按责任源区分 `A/B/C`。`[ERR-03]` 对外响应不得泄露异常、SQL、表列、内网地址或文件路径。日志按 `[LOG-02]` 使用参数化占位符；高成本 `debug`/`trace` 参数须用 `isDebugEnabled()` 守卫，或用 SLF4J 2 `atDebug().addArgument(() -> ...)` 延迟求值，禁止把 `Supplier` 传给经典 `log.debug("{}", ...)`（`[LOG-02]`）。`Axxxx` 预期拒绝记 `WARN`（`[LOG-03]`），脱敏敏感字段并避免反射序列化敏感对象（`[LOG-05]`）。
 - `[RES-03]` 外部调用设置连接和请求/读取超时。JDK 21+ 复用全局单例 `HttpClient` 并显式配置 `.executor(...)`；JDK 21/25 的 `HttpRequest.timeout(...)` 只计至响应头，不覆盖响应体读取，须另设响应体读取总期限和字节上限并关闭响应流。异步 Future 超时不能替代底层网络超时。
 - `[TST-05]` Spring Boot 3.4+ 使用 `@MockitoBean` / `@MockitoSpyBean`。验证真实提交和事务回调时避免测试事务自动回滚。`[TST-06]` 兼容性测试使用历史脱敏报文，不用单个新 Mapper 自写自读。
 - `[SQL-02]` 业务唯一键须有数据库唯一索引，唯一列均为 `NOT NULL`。`[SQL-03]` 禁止 `SELECT *`、超过三表关联和超过 500 项的 `IN`，索引列保持可检索，深分页使用游标或延迟关联。`[SQL-05]` MyBatis 写语句的核心定位条件必须静态必传。`[SQL-06]` 多数据库按方言边界、能力矩阵和真实集成测试分别验证。
@@ -73,7 +73,7 @@
 - `[NAM-03]` 不要求破坏已经发布的 JavaBean getter、序列化字段或外部协议字段。存量外部契约保留旧名时，在适配层显式声明映射并按 `[DOP-09]` 记录边界。内部类型仍按命名规则演进。返回布尔值的业务谓词方法可使用 `isXxx()`、`hasXxx()`、`canXxx()` 或 `shouldXxx()`。
 - `[DOP-09]` 只约束已发布的跨进程协议、持久化格式和独立发版二方包，不得套到同库同版本部署的内部类型。
 - `[CON-08]` Redis 或外部租约锁包住事务的默认路径是无活跃外层事务的非事务入口、限时加锁、`TransactionTemplate` 包纯数据库事务、模板返回后在 `finally` 原子校验持有者并解锁。外层事务、声明式代理、自调用和解锁异常必须单独核对。
-- Redis 续租与释放都要原子核验唯一 owner/token，并处理 TTL 到期。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
+- Redis 续租与释放都要原子核验唯一 owner/token，处理 TTL 到期、续租失败和进程失联。涉及外部副作用时按需携带 fencing token。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
 - 按手册 §4.5 的 `[SDK-02]` 核对 Boot 3/Jackson 2 与 Boot 4 默认 Jackson 3。公共 API 保持中立。双栈过渡时隔离 Mapper、模块及转换器，按通道显式绑定并登记退出条件。按 `[TST-06]` 用历史脱敏报文验证兼容性，禁止只用同一 Mapper 自写自读。对外模型查 `[DOP-01]`，结构化日志查 `[LOG-05]`。
 ## 读取证据、项目覆盖与扫描范围
 

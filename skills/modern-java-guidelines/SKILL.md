@@ -28,9 +28,9 @@ license: Apache-2.0
 - **金额、时间与区域** [NUM-02] [NUM-03] [NUM-04] [NUM-05] [TIM-01] [TIM-02] [TIM-03] [TIM-04] [TIM-05] [TIM-06] [RES-04]。禁止 new BigDecimal(double)。金额比较用 compareTo，除法显式标度和 RoundingMode，金额文本用 toPlainString()。新业务代码使用不可变线程安全的 `java.time` 类型；业务时间通过构造器注入线程安全的 `Clock` 并调用 `now(clock)` 获取，禁止无参 LocalDate/LocalDateTime/ZonedDateTime/Instant.now()；跨节点状态顺序和有效期落库使用权威数据库时间、版本或单调序列裁决。显式指定区域，协议中立格式用 Locale.ROOT，禁止 Date、SimpleDateFormat、ZoneId.systemDefault() 和误用 YYYY。
 - **并发、锁与事务** [CON-01] [CON-02] [CON-08] [CON-09] [TXN-01] [TXN-04] [TXN-05] [TST-03]。Redis 锁或外部租约锁包住事务时，先排除活跃外层事务，事务前限时加锁，提交或回滚后在 finally 原子校验持有者并解锁。事务内零远程 HTTP/RPC/MQ I/O。状态写使用带前置状态的条件更新并校验影响行数；`rows > 1` 立即抛错回滚，`rows == 0` 按是否已修改业务表区分拒绝回执与回滚。可靠事件写同事务 Outbox。重放返回首次结果（包括拒绝），保留消费去重，不以 `afterCommit` 作为持久回执。不要用 Thread.sleep 等待异步结果或编排测试时序。
 - **持久任务与外部写入** [CON-11] [TXN-06] [TXN-07]。每次领取原子换代并保持业务幂等键稳定。续租、进度、业务结果、失败、补偿、审计和确认的写事务都要原子核验任务、领取者、代次、状态和适用租约；拒绝失权写入并隔离迟到的外部结果。需要自动恢复时，提供在重启后可重复触发、且租约到期后可重新领取任务的恢复入口。外部结果不明时按原身份核验，禁止盲重试或误删。批处理要限制读取、参数、内存、并发、超时、重试和结果明细。
-- **异常、资源与日志** [EXC-01] [EXC-02] [EXC-03] [EXC-04] [LOG-01] [LOG-02] [RES-01]。禁止空 catch、finally 中 return、System.out 和 printStackTrace。捕获 InterruptedException 时立即恢复中断位。局部独占流用 try-with-resources，编码显式 StandardCharsets.UTF_8，异常在边界统一记录一次。
+- **异常、资源与日志** [EXC-01] [EXC-02] [EXC-03] [EXC-04] [LOG-01] [LOG-02] [RES-01]。禁止空 catch、finally 中 return、System.out 和 printStackTrace。转译异常时保留原始 cause。直接重抛 InterruptedException，或立即恢复中断标志再转译退出。局部独占流用 try-with-resources，编码显式 StandardCharsets.UTF_8，异常在边界统一记录一次。
 - **安全、数据库方言与最小变更** [SEC-01] [SEC-02] [SEC-03] [SEC-04] [SEC-05] [SEC-06] [SQL-05] [SQL-06] [AGT-03] [AGT-09] [ARC-01] [GATE-01]。身份来自可信认证上下文，禁止 IDOR、SQL 拼接、SSRF、路径穿越和敏感信息泄露。单库声明数据库版本、字符集、排序规则和能力边界。支持多个数据库时按 [SQL-06] 维护方言适配边界、能力矩阵、迁移脚本和真实集成测试，不能把 MySQL 示例直接泛化。复杂度和行数按正文阈值处理，例外必须有实测证据、批准人和复审条件，不能机械拆分或顺手重排无关代码。
-- **锁的生命周期** [CON-08]。Redis 续租与释放都要原子核验唯一 owner/token，并处理 TTL 到期。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
+- **锁的生命周期** [CON-08]。Redis 续租与释放都要原子核验唯一 owner/token，处理 TTL 到期、续租失败和进程失联。涉及外部副作用时按需携带 fencing token。外部租约在续租、写入及外部副作用执行时核验租约代次或 fencing token，由目标端拒绝失权请求。PostgreSQL transaction-level advisory lock（`pg_advisory_xact_lock` / `pg_try_advisory_xact_lock`）在业务事务内用同一物理连接获取，事务结束自动释放。试锁失败不得写入。session-level advisory lock（`pg_advisory_lock` / `pg_try_advisory_lock`）回滚后仍持有，每次获取都要在原物理连接上配对解锁后才能归池。保留唯一约束和条件写入。
 - **JSON 适配与兼容** 按手册 §4.5 的 `[SDK-02]` 核对 Boot 3/Jackson 2 与 Boot 4 默认 Jackson 3。公共 API 保持中立。双栈过渡时隔离 Mapper、模块及转换器，按通道显式绑定并登记退出条件。按 `[TST-06]` 用历史脱敏报文验证兼容性，禁止只用同一 Mapper 自写自读。对外模型查 `[DOP-01]`，结构化日志查 `[LOG-05]`。
 
 ## 3. 按需读取和来源优先级
@@ -43,7 +43,7 @@ license: Apache-2.0
 - SQL、事务、Outbox、外部写入、批处理和安全在 references/mysql-tx-security.md
 - 治理、验收、反模式和门禁在 references/ai-guardrails-and-gates.md
 
-来源冲突按以下顺序裁决：宿主安全与权限边界 > 用户当前明确指令 > 项目规则与已发布契约 > 当前构建事实 > 手册正文 > Skill 与 AI 摘要 > 历史局部风格。优先级不能代替授权，Skill 不能覆盖项目规则或手册强制条款。
+来源冲突按以下顺序裁决：宿主安全与权限边界 > 用户当前明确指令 > 项目规则、已发布契约与当前构建事实 > 适用的手册正文 > Skill 与 AI 摘要 > 历史风格。优先级不能代替授权，Skill 不能覆盖项目规则或手册强制条款。
 
 项目覆盖与逐项例外按同包 `rule-routing.md` 的[项目规则覆盖登记模板](./rule-routing.md#项目规则覆盖登记模板)裁决和登记。
 

@@ -1,12 +1,12 @@
-# 下游项目 v2.4.5 升级清单
+# 下游项目 v2.4.6 升级清单
 
-本清单用于指导下游 Java 项目从 v2.4.4 升级至《现代 Java 开发手册（凌霄版）》v2.4.5。它描述需要同步的入口、门禁、文档和验证证据，不把本仓库的示例测试结果当作下游项目已经通过的证据。
+本清单用于指导下游 Java 项目从 v2.4.5 升级至《现代 Java 开发手册（凌霄版）》v2.4.6。它描述需要同步的入口、门禁、文档和验证证据，不把本仓库的示例测试结果当作下游项目已经通过的证据。
 
-从 v2.4.4 升级时，保留原标签和已记录的 SHA，单独登记 v2.4.5 的提交与材料摘要。§4.5 现以 `[SDK-02]` 定位。使用 Skill 时一起更新路由与切片，避免混用不同版本。
+从 v2.4.5 升级时，保留原标签和已记录的 SHA，单独登记 v2.4.6 的提交与材料摘要。请同时更新 AI 指引、Skill 路由和切片，重点核对 `[CON-08]` 的锁类型、`[TXN-04]` 的回滚条件和 `[DOP-10]` 的分批治理要求。
 
 ## 1. 版本与输入冻结
 
-- [ ] 确认手册版本 `v2.4.5` 及 Skill 来源，核对 `SKILL.md`、`rule-routing.md` 和 `references/` 的实际内容。分别记录手册来源仓库的 Git commit SHA（`git rev-parse HEAD`）、Git tree SHA（`git rev-parse "HEAD^{tree}"`）。进入实际读取的 Skill 目录后，记录每个文件的 SHA-256（`Get-FileHash -LiteralPath rule-routing.md -Algorithm SHA256`）。未提交改动另记工作区文件摘要。取不到时说明原因，不得用下游仓库的 HEAD、占位值或历史值代填。
+- [ ] 确认手册版本 `v2.4.6` 及 Skill 来源，核对 `SKILL.md`、`rule-routing.md` 和 `references/` 的实际内容。分别记录手册来源仓库的 Git commit SHA（`git rev-parse HEAD`）、Git tree SHA（`git rev-parse "HEAD^{tree}"`）。进入实际读取的 Skill 目录后，按实际读取的文件列表分别记录 SHA-256，例如运行 `Get-FileHash -LiteralPath @('rule-routing.md', 'references/coding-and-dop.md') -Algorithm SHA256`。未提交改动另记工作区文件摘要。取不到时说明原因，不得用下游仓库的 HEAD、占位值或历史值代填。
 - [ ] 冻结下游项目的支持范围、目标 JDK、Spring Boot/Jackson 代际、发布契约和不在本次升级范围内的模块。
 - [ ] 若项目存在 `docs/ai-governance.md`，在删除兼容入口、改变已发布契约、数据迁移或阶段验收前先读取并按其授权边界执行。
 
@@ -38,7 +38,7 @@
 ## 4. 构建、IDEA 与质量门禁
 
 - [ ] 同步目标 JDK、`--release`、Maven/Gradle Toolchain、Spring Boot 和 Jackson 版本判断。
-- [ ] 同步 PMD、Spotless、NullAway/Error Prone、ArchUnit、SonarQube 或项目等价门禁配置。
+- [ ] 同步 PMD、Spotless、NullAway/Error Prone、ArchUnit、SonarQube 或项目等价门禁配置。直接运行 `mvn spotless:check` 和执行 `verify` 时均须检查通配符导入，测试例外只限允许的静态导入。
 - [ ] 代码质量扫描默认限定在受控源码目录或 Git 受控源码清单，明确记录实际扫描集合和排除项。`.codex`、候选副本、`target/`、`build/`、站点生成物和临时产物默认排除。
 - [ ] 秘密、许可证和供应链扫描单独定义范围，不能因代码扫描 allowlist 造成盲区。
 - [ ] 若使用 IDEA 设置 ZIP，按当前项目的 JDK、作用域和检查方案核对，不把编辑器诊断当作构建门禁或业务验收。
@@ -54,7 +54,7 @@
 
 按改动影响选择实际入口，不以构建成功或测试数量替代终态证据。
 
-- [ ] 运行受影响模块的编译和测试。
+- [ ] 运行受影响模块的编译和测试。复用订单用券样板时，验证同券并发只成功一次、未知回执类型报错、拒绝日志只在事务提交后记录，以及重复处理时的持久化结果。
 - [ ] 涉及 Jackson 时核对手册 §4.5 的 `[SDK-02]` 与 `[TST-06]`。按各自 BOM 启动适配模块，为同进程双栈核对各通道绑定、历史脱敏报文和退出条件。
 - [ ] 涉及 `[CON-08]` 时验证 Redis 过期与原子释放、外部租约失权拒写或 PostgreSQL 事务锁和会话锁的释放时机。根据项目实际锁类型选择用例。
 - [ ] 新增或切换数据库方言时按 `[SQL-06]` 在隔离的真实目标库复验迁移、冲突、并发和最终数据。

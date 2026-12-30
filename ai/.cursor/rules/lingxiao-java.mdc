@@ -1,5 +1,5 @@
 ---
-description: 现代 Java 开发手册（凌霄版 v2.4.5）编码规约：适用于 JDK 8 / 21 / 25、Spring Boot、MyBatis XML 与构建配置文件
+description: 现代 Java 开发手册（凌霄版 v2.4.6）编码规约：适用于 JDK 8 / 21 / 25、Spring Boot、MyBatis XML 与构建配置文件
 globs:
   - "**/*.java"
   - "**/pom.xml"
@@ -24,7 +24,7 @@ globs:
 alwaysApply: false
 ---
 
-# Modern Java Guidelines (Lingxiao v2.4.5)
+# Modern Java Guidelines (Lingxiao v2.4.6)
 
 遵循《现代 Java 开发手册（凌霄版）》（`现代 Java 开发手册（凌霄版）.md`）。
 

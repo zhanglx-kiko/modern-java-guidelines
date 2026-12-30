@@ -1,6 +1,6 @@
-# Java Engineering Rules (Lingxiao Standard v2.4.5)
+# Java Engineering Rules (Lingxiao Standard v2.4.6)
 
-Follow the **Modern Java Development Manual (Lingxiao Edition v2.4.5)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This file works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID (for example, `[TXN-04]`) for full clauses and code samples.
+Follow the **Modern Java Development Manual (Lingxiao Edition v2.4.6)** when generating, refactoring, migrating, or reviewing Java and Spring Boot code in this repository. This file works standalone in English-only repositories; if `现代 Java 开发手册（凌霄版）.md` is also present at the repository root, consult it by rule ID (for example, `[TXN-04]`) for full clauses and code samples.
 ## Rule routing and standalone distribution
 
 - When the repository contains `skills/modern-java-guidelines/rule-routing.md`, read the routing index first and then read only the referenced sections for the matched rule IDs. If the file is absent in a standalone copy, use the rule IDs and manual sections in this file and continue without weakening the rules.
